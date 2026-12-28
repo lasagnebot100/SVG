@@ -88,7 +88,7 @@ private fun mainClass(classes: File, loader: ClassLoader): Pair<Class<*>, java.l
 
 private class Runner(private val gart: File, private val resources: File) {
     private var compiledSource: String? = null
-    private var classes = File("")
+    private var classes: File? = null                          // never File(""): since Java 25 that is the current folder
 
     fun run(job: File) {
         val source = File(job, "skizze.kt")
@@ -97,14 +97,15 @@ private class Runner(private val gart: File, private val resources: File) {
             compiledSource = null
             val target = File(job.parentFile, "classes-" + job.name)
             compile(source, target, System.getProperty("java.class.path") + File.pathSeparator + gart.path)
-            classes.deleteRecursively()
+            classes?.deleteRecursively()                       // only ever a folder "classes-…" that we made ourselves
             classes = target
             compiledSource = text
         }
+        val compiled = classes!!
         val (seed, frames, limit) = File(job, "job.txt").readText().trim().split(' ').map { it.toLong() }
         val values = File(job, "values.tsv").readLines().filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t') }
         // a fresh class loader per run: no state of the last run is left in gȧrt or in the piece
-        URLClassLoader(arrayOf(classes.toURI().toURL(), gart.toURI().toURL(), resources.toURI().toURL()), Runner::class.java.classLoader).use { loader ->
+        URLClassLoader(arrayOf(compiled.toURI().toURL(), gart.toURI().toURL(), resources.toURI().toURL()), Runner::class.java.classLoader).use { loader ->
             Thread.currentThread().contextClassLoader = loader
             seedEverything(seed)
             val type = loader.loadClass("plotart.Studio")
@@ -116,7 +117,7 @@ private class Runner(private val gart: File, private val resources: File) {
             set("deadline", System.nanoTime() + limit * 1_000_000)
             set("values", values)
             try {
-                val (_, main) = mainClass(classes, loader)
+                val (_, main) = mainClass(compiled, loader)
                 main.isAccessible = true
                 if (main.parameterCount == 0) main.invoke(null) else main.invoke(null, emptyArray<String>())
                 type.getMethod("finish").invoke(studio)

@@ -289,7 +289,7 @@ class _Host:
         self.lines: queue.Queue = queue.Queue()
         self.lock = threading.Lock()
 
-    def _start(self, java: str, cache: Path):
+    def _start(self, java: str, cache: Path, folder: Path):
         gart, host = _jars(cache)
         self.log = tempfile.TemporaryFile()
         self.proc = subprocess.Popen(
@@ -298,7 +298,9 @@ class _Host:
              "--enable-native-access=ALL-UNNAMED",
              "--add-opens", "java.base/java.lang=ALL-UNNAMED", "--add-opens", "java.base/java.util=ALL-UNNAMED",
              "-cp", os.pathsep.join([str(host), _classpath(cache)]), "plotart.host.HostKt", str(gart), str(cache / "res")],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, env=_java_env(), **NO_WINDOW)
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, env=_java_env(),
+            cwd=folder,                       # our own temporary folder, never the one the user works in
+            **NO_WINDOW)
         self.lines = queue.Queue()
         threading.Thread(target=self._read, args=(self.proc, self.lines), daemon=True).start()
         if not self._wait("bereit", 60):
@@ -329,7 +331,7 @@ class _Host:
         """→ "ok", "timeout" or "ended" (the piece ended the JVM, e.g. with exitProcess())."""
         if self.proc is None or self.proc.poll() is not None:
             self.stop()
-            self._start(java, cache)
+            self._start(java, cache, job.parent)
         try:
             self.proc.stdin.write(f"{job}\n".encode("utf-8"))
             self.proc.stdin.flush()

@@ -175,6 +175,23 @@ fun main() {
         self.assertIn("vier", r["log"])
         self.assertEqual([(p["name"], p["min"], p["max"]) for p in r["params"]], [("radius", 1, 9)])
 
+    def test_working_folder_stays_untouched(self):
+        # File("").deleteRecursively() empties the current folder since Java 25
+        old = os.getcwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "ordner").mkdir()
+            Path(tmp, "ordner", "wichtig.txt").write_text("bleibt", encoding="utf-8")
+            os.chdir(tmp)
+            try:
+                K.shutdown()
+                for i in range(3):                                                     # a changed piece removes the old classes
+                    r = K.run_kotlin(f"fun main() {{ println({i}); println(java.io.File(\"\").absolutePath) }}")
+                    self.assertNotIn(os.path.realpath(tmp), os.path.realpath(r["log"].splitlines()[1]))
+                self.assertEqual(Path(tmp, "ordner", "wichtig.txt").read_text(encoding="utf-8"), "bleibt")
+                self.assertEqual(len(list(Path(tmp).iterdir())), 1)
+            finally:
+                os.chdir(old)
+
     def test_errors(self):
         self.assertEqual(K.run_kotlin("fun main() {\n  val a = 1\n  foo(a)\n}\n")["error"]["line"], 3)
         r = K.run_kotlin("fun main() {\n  val a = intArrayOf(1)\n  println(\"vorher\")\n  a[3] = 2\n}\n")
