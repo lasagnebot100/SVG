@@ -55,11 +55,18 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ **Fraktale:** `mandelbrot()`, `julia()` (auch als Shader, Beispiel 59), `newton_fractal()`, `ifs()`, `fractal_flame()`, `colorize()`
 - ✅ **Komplexe Funktionen:** `domain_coloring()` in drei Stilen
 
+### ✅ VII – Farbe & Material (Version 1.18.0, Modul `algorithms/material.py`, Beispiele 65–68)
+
+- ✅ **Aquarell:** `watercolor()` mit geschichteten, verformten Polygonen
+- ✅ **Marmorpapier:** `Marbling()` mit Tropfen, Ringen, Strichen, Kämmen und Wirbeln, als reine Vektoren
+- ✅ **Domain Warping:** `domain_warp()`, auch als nahtlose Schleife
+- ✅ **Farbmischung:** `mode="oklab"` und `mode="pigment"` bei `lerp_color()`, `color_ramp()`, `colorize()`; `mix_paint()`
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ⬜ Physarum (Schleimpilz-Simulation)
 - ⬜ Langtons Ameise und Turmiten
-- ⬜ Aquarell-Simulation (geschichtete, verformte Polygone)
+- ✅ Aquarell-Simulation (geschichtete, verformte Polygone) – siehe Block VII
 - ⬜ Glitch-Baukasten:
   - Pixel-Sortierung als Funktion
   - Kanalverschiebung, Slit-Scan

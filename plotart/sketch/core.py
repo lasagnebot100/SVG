@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from ..core import PAPER_SIZES
 from ..noise import Perlin
 from ..params import Param
-from .color import PALETTES, Color, Gradient, color_ramp, hsb, lerp_color, to_color
+from .color import PALETTES, Color, Gradient, color_ramp, hsb, lerp_color, mix_paint, to_color
 from .png import to_png
 from .three import (I4, Scene3D, from_2d, geo_box, geo_cylinder, geo_ellipsoid, geo_plane, geo_torus, m4_apply,
                     m4_mul, m4_rot_x, m4_rot_y, m4_rot_z, m4_scale, m4_translate)
@@ -22,7 +22,7 @@ IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 OSC_VALUES: dict = {}       # address → list of values (latest message), shared by all sketches
 
 CATEGORIES = ["Leinwand", "Farbe & Stil", "Formen", "Eigene Formen", "Geometrie", "Transformation", "3D",
-              "Text & Bild", "Bilder & Daten", "Pixel & Filter", "Shader", "Animation", "Ton & Interaktion", "Wachstum", "Simulation", "Muster", "Mathe-Kunst", "Zufall & Noise", "Mathe",
+              "Text & Bild", "Bilder & Daten", "Pixel & Filter", "Shader", "Animation", "Ton & Interaktion", "Wachstum", "Simulation", "Muster", "Mathe-Kunst", "Farbe & Material", "Zufall & Noise", "Mathe",
               "Parameter", "Edition", "Werkzeuge"]
 
 
@@ -241,14 +241,19 @@ class Sketch:
         return hsb(h, s, b, a)
 
     @api("Farbe & Stil")
-    def lerp_color(self, c1, c2, t) -> Color:
-        """Mischt zwei Farben (t = 0 … 1)."""
-        return lerp_color(c1, c2, t)
+    def lerp_color(self, c1, c2, t, mode="rgb") -> Color:
+        """Mischt zwei Farben (t = 0 … 1). mode: "rgb", "oklab" (gleichmäßig fürs Auge) oder "pigment" (wie Malfarbe)."""
+        return lerp_color(c1, c2, t, mode)
 
     @api("Farbe & Stil")
-    def color_ramp(self, colors, t) -> Color:
-        """Weicher Farbverlauf durch eine Liste von Farben, abgefragt bei t (0 … 1)."""
-        return color_ramp(colors, t)
+    def color_ramp(self, colors, t, mode="rgb") -> Color:
+        """Weicher Farbverlauf durch eine Liste von Farben, abgefragt bei t (0 … 1); mode wie bei lerp_color()."""
+        return color_ramp(colors, t, mode)
+
+    @api("Farbe & Stil")
+    def mix_paint(self, colors, weights=None) -> Color:
+        """Mischt beliebig viele Farben wie Malfarbe (Blau + Gelb = Grün); weights = Anteile, z. B. [2, 1]."""
+        return mix_paint(colors, weights)
 
     @api("Farbe & Stil")
     def palette(self, name=None, shuffle=False) -> list:

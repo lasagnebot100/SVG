@@ -38,7 +38,8 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
   - Funktions-Plotter mit Formeln als Text, numerische Integration als Bild (Riemann, Trapez, Simpson)
   - Differentialgleichungen: RK4, Phasenporträts, seltsame Attraktoren
   - Fraktale: Mandelbrot, Julia, Newton, IFS, Fractal Flames; Domain Coloring komplexer Funktionen
-- **63 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **Farbe & Material:** Aquarell, Marmorpapier, Domain Warping; Farben mischen wie Malfarbe (Blau + Gelb = Grün) oder gleichmäßig in OKLab
+- **67 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -309,6 +310,34 @@ Mathematik als Bild: Kurven, Flächen, Bahnen und Fraktale. Kurven und Bahnen si
 - **Mit und ohne numpy:** Die Pixel-Funktionen nutzen numpy, wenn es installiert ist; sonst rechnen sie in reinem Python.
 - **Auch auf der GPU:** Beispiel 59 rechnet die Julia-Menge als Shader in Echtzeit.
 - **Beispiele:** Skizzen 51–59.
+
+## Farbe & Material
+
+Bilder, die nach Papier, Tinte und Pigment aussehen. Aquarell und Marmorpapier sind reine Umrisse und bleiben im SVG scharf; Domain Warping ist ein Pixelfeld für `image()`.
+
+| Funktion | Was entsteht |
+|---|---|
+| `watercolor((x, y, r), layers, spread)` | Aquarellfleck: Liste leicht verschiedener Polygone, fast durchsichtig zeichnen; statt des Kreises geht jede Punktliste |
+| `Marbling()` · `.drop()` · `.drops()` · `.rings()` | Farbtropfen, die einander flächentreu verdrängen |
+| `.line()` · `.comb(winkel, abstand, zug)` · `.swirl()` · `.shapes` | Striche, Kämme und Wirbel; `.shapes` liefert (Farbe, Punkte) in Malreihenfolge |
+| `domain_warp(w, h, scale, strength, levels, t=…)` | verzerrtes Noise für `colorize()`; `t` von 0 bis 1 ergibt eine nahtlose Schleife |
+| `lerp_color(a, b, t, mode)` · `color_ramp(farben, t, mode)` · `colorize(…, mode=…)` | Mischung in `"rgb"` (wie bisher), `"oklab"` oder `"pigment"` |
+| `mix_paint(farben, anteile)` | beliebig viele Farben wie im Malkasten mischen |
+
+```python
+m = Marbling()
+m.drops(80, width, height, 40, palette("ozean"))
+m.comb(90, 50, 80)
+no_stroke()
+for farbe, punkte in m.shapes:
+    fill(farbe)
+    polygon(punkte)
+```
+
+- **Aquarell zeichnen:** `fill(color("#1f5fbf").alpha(0.04))`, dann `for p in watercolor((400, 400, 150)): polygon(p)`.
+- **Pigment** ist eine Näherung nach Kubelka und Munk mit 16 Wellenlängen-Bändern, keine Messung echter Farben.
+- **Quellen:** [Aquarell, Tyler Hobbs](https://www.tylerxhobbs.com/words/a-guide-to-simulating-watercolor-paint-with-generative-art) · [Marmorieren, Aubrey Jaffer](https://people.csail.mit.edu/jaffer/Marbling/Mathematics) · [Domain Warping, Inigo Quilez](https://iquilezles.org/articles/warp)
+- **Beispiele:** Skizzen 65–68.
 
 ## Shader (GPU)
 
@@ -588,6 +617,10 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 61 | Live-Coding: Der Zustand bleibt | Teilchenfeld zum Ändern im laufenden Betrieb |
 | 62 | Edition: Fenster ins Raster | `feature()` mit gewichteten Merkmalen, seltener Goldrand |
 | 63 | Großformat: Höhenlinien-Plakat in A2 | in mm, für `--tiles A4` bzw. „Großformat drucken“ |
+| 65 | Material: Aquarell | `watercolor()`, Schichten im Multiply-Modus |
+| 66 | Material: Marmorpapier | `Marbling()`: Tropfen, Kamm, Wirbel, als reine Vektoren |
+| 67 | Material: Domain Warping | `domain_warp()`, nahtloser Loop |
+| 68 | Material: Farben mischen wie Malfarbe | `lerp_color(…, "pigment")` im Vergleich mit OKLab und RGB |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
