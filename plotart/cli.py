@@ -238,6 +238,15 @@ def _run_sketch_cmd(args) -> int:
             with open(base + ".html", "w", encoding="utf-8") as f:
                 f.write(build_viewer(source, seed, params))
             written.append(base + ".html")
+        if args.embed:
+            from .embed import EmbedError, build_embed, write_files
+            try:
+                folder = write_files(build_embed(source, seed, params, url=args.url), base + "_einbetten")
+            except EmbedError as exc:
+                print(f"✗ {exc}", file=sys.stderr)
+                status = 1
+            else:
+                written.append(f"{folder} (einbetten.html öffnen: dort stehen die Schnipsel zum Kopieren)")
         if args.export3d and sk.meshes3d:
             from .sketch.export3d import to_glb, to_obj
             if args.export3d == "glb":
@@ -256,6 +265,21 @@ def _run_sketch_cmd(args) -> int:
         if written:
             print(f"✓ Seed {seed} in {ms:.0f} ms → " + ", ".join(written))
     return status
+
+
+def _react_cmd(args) -> int:
+    """plotart react [skizze]: a starter project with <PlotartWerk> and React Three Fiber."""
+    from .embed import EmbedError, build_react_project, write_files
+    source, stem = _load_sketch_source(args.file)
+    try:
+        files = build_react_project(source, args.seed, _parse_sets(args.param))
+        folder = write_files(files, args.out or os.path.join("output", f"react-{stem}"), keep_existing=True)
+    except EmbedError as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 1
+    print(f"✓ {folder}\n  Starten (braucht Node.js ab 22.12), Zeile für Zeile:\n"
+          f"    cd \"{folder}\"\n    npm install\n    npm run dev")
+    return 0
 
 
 def _pde_cmd(args) -> int:
@@ -358,6 +382,9 @@ def main(argv=None):
     sk.add_argument("--3d", dest="export3d", choices=("glb", "obj"), help="3D-Formen als .glb oder .obj exportieren")
     sk.add_argument("--html", action="store_true",
                     help="zusätzlich eigenständige Web-Seite (Seed-Navigation, Regler; Python per Pyodide)")
+    sk.add_argument("--embed", action="store_true",
+                    help="zusätzlich Ordner zum Einbetten in Websites: Werk, Vorschaubild, iframe-Schnipsel, React-Komponente")
+    sk.add_argument("--url", help="--embed: Adresse, unter der werk.html liegen wird (steht dann in den Schnipseln)")
     sk.add_argument("--no-svg", action="store_true", help="kein Farb-SVG schreiben")
     sk.add_argument("--sheet", action="store_true",
                     help="Serie: alle Seeds (-s, -n) in einen Ordner mit Kontaktbogen und serie.json "
@@ -396,6 +423,13 @@ def main(argv=None):
     td = sub.add_parser("touchdesigner", aliases=["td"],
                         help="Callbacks-Datei für einen Script TOP in TouchDesigner schreiben")
     td.add_argument("-o", "--out", default=os.path.join("output", "plotart_script_top.py"))
+
+    re_ = sub.add_parser("react", help="React-Projekt mit deinem Werk und einer 3D-Szene (React Three Fiber) anlegen")
+    re_.add_argument("file", nargs="?", default="25_3d_saeulenstadt",
+                     help="Skizzen-Datei oder Name eines Beispiels (Standard: 25)")
+    re_.add_argument("-s", "--seed", type=int, default=1)
+    re_.add_argument("-p", "--param", action="append", metavar="NAME=WERT", help="Regler-Wert setzen")
+    re_.add_argument("-o", "--out", help="neuer Ordner (Standard: output/react-<skizze>)")
 
     pd = sub.add_parser("pde", help="Processing-Sketch (.pde) nach plotart übertragen oder mit Processing ausführen")
     pd.add_argument("file", help="Pfad zur .pde-Datei")
@@ -438,6 +472,9 @@ def main(argv=None):
 
     if args.cmd == "sketch":
         sys.exit(_run_sketch_cmd(args))
+
+    if args.cmd == "react":
+        sys.exit(_react_cmd(args))
 
     if args.cmd == "pde":
         sys.exit(_pde_cmd(args))

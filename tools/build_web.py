@@ -152,6 +152,9 @@ def python_files() -> dict[str, str]:
         if "__pycache__" in path.parts:
             continue
         files[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
+    for path in sorted((PKG / "embed").rglob("*")):           # templates for embedding (React component, starter project)
+        if path.is_file() and path.suffix != ".py" and not {"__pycache__", "node_modules"} & set(path.parts):
+            files[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
     return files
 
 

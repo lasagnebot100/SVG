@@ -274,6 +274,22 @@ def viewer_html(req: dict) -> dict:
                                  title=req.get("title") or None)}
 
 
+def embed_package(req: dict) -> dict:
+    """Everything to embed the sketch in a website as ZIP: {"name", "zip_base64"}; "react": true = whole project."""
+    from . import embed
+    source, seed, params = req.get("source", ""), int(req.get("seed") or 1), req.get("params") or {}
+    title = req.get("title") or None
+    try:
+        if req.get("react"):
+            files = embed.build_react_project(source, seed, params, title)
+        else:
+            files = embed.build_embed(source, seed, params, title, url=req.get("url"))
+    except embed.EmbedError as exc:
+        return {"error": str(exc)}
+    name = embed.folder_name(title or embed.sketch_doc(source)[0]) + ("_react" if req.get("react") else "_einbetten")
+    return {"name": name, "zip_base64": base64.b64encode(embed.to_zip(files, name)).decode()}
+
+
 def sketch_export(req: dict) -> dict:
     """Render a whole animation to a file (used by the CLI-less desktop export jobs)."""
     from .sketch.video import export_animation
@@ -307,11 +323,12 @@ COMMANDS = {
     "node_open": node_open,
     "audio_data": audio_data,
     "viewer_html": viewer_html,
+    "embed_package": embed_package,
     "export_capabilities": export_capabilities,
 }
 # commands that execute user code (the server runs them in a separate process)
 USER_CODE_COMMANDS = {"sketch_run", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
-                      "anim_live", "audio_data", "edition_features"}
+                      "anim_live", "audio_data", "edition_features", "embed_package"}
 
 
 def dispatch(cmd: str, req: dict) -> dict:

@@ -43,9 +43,10 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
   - ✅ Kotlin-Programme mit gȧrt und Skia im Studio: Seed, Regler, Animationen, Fehlerzeile; braucht nur Java 21 oder neuer
   - ✅ gȧrt statt OPENRNDR, weil OPENRNDR zum Zeichnen ein OpenGL-Fenster braucht und Skia direkt Bilder liefert
   - ⬜ Kotlin-Farbhervorhebung im Editor, SVG-Export aus Kotlin, Maus und Tastatur
-- ⬜ **React:**
-  - React-Komponente `<PlotartWerk>`, um interaktive Werke in Websites und React-Apps einzubetten (passt zur Website-Anbindung)
-  - Vorlage für React Three Fiber (3D-Generativkunst)
+- ✅ **React** – Version 1.27.0, `plotart/embed/`:
+  - ✅ React-Komponente `<PlotartWerk>` mit Seed, Reglern, Pause und PNG (`plotart sketch … --embed`)
+  - ✅ Startprojekt mit React Three Fiber (`plotart react`): generative 3D-Szene und 3D-Modell der Skizze
+  - ⬜ Knopf im Studio (Befehl `embed_package` in `bridge.py` ist fertig)
 
 ### ✅ II – Mathe-Kunst (Version 1.11.0, Modul `algorithms/mathart.py`, Beispiele 51–59)
 
@@ -213,7 +214,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
   - ✅ Serie mit `galerie.html`, `edition.json` und Metadaten je Werk (Titel, Konzept-Text, Seed, Merkmale) – Block D
   - ⬜ Bilder zusätzlich in Web-Größe (Vorschaubilder), Datum
   - ⬜ Favoriten als Galerie-Paket
-- ⬜ **Einbettbare Werke:** Web-Seite einer Skizze als `<iframe>`-Schnipsel zum Kopieren
+- ✅ **Einbettbare Werke** – Version 1.27.0: `<iframe>`-Schnipsel zum Kopieren (`einbetten.html`), Vorschaubild, Start auf Klick, Maus und Finger
 - ⬜ **Automatisch veröffentlichen**, je nach Plattform:
   - GitHub Pages / Netlify: per Git-Push
   - WordPress: über die REST-API

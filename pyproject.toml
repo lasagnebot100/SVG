@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plotart"
-version = "1.26.0"
+version = "1.27.0"
 description = "Generative Kunst mit Python – p5-ähnliche Skizzen-Sprache, Live-Studio, SVG/PNG/Plotter-Export"
 requires-python = ">=3.11"
 readme = "README.md"
@@ -26,4 +26,5 @@ plotart = "plotart.cli:main"
 include = ["plotart*"]
 
 [tool.setuptools.package-data]
-plotart = ["static/*.html", "static/*.js", "static/*.css", "static/vendor/*", "sketch/examples/*.py", "languages/examples/*.pde", "languages/examples/*.js", "languages/examples/*.R", "languages/examples/*.kt", "languages/kotlin_src/*"]
+plotart = ["static/*.html", "static/*.js", "static/*.css", "static/vendor/*", "sketch/examples/*.py", "languages/examples/*.pde", "languages/examples/*.js", "languages/examples/*.R", "languages/examples/*.kt", "languages/kotlin_src/*",
+    "embed/component/*", "embed/react/*", "embed/react/src/*", "embed/react/src/three/*"]
