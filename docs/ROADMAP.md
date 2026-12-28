@@ -62,14 +62,29 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ **Domain Warping:** `domain_warp()`, auch als nahtlose Schleife
 - ✅ **Farbmischung:** `mode="oklab"` und `mode="pigment"` bei `lerp_color()`, `color_ramp()`, `colorize()`; `mix_paint()`
 
+### ✅ VIII – Lebende Systeme (Version 1.19.0, Modul `algorithms/life.py`, Beispiele 69–71)
+
+- ✅ `ParticleLife()`, `PrimordialParticles()`, `Lenia()` mit vier Stilen
+
+### ✅ IX – Ornament & Muster (Version 1.19.0, Modul `algorithms/ornament.py`, Beispiele 72–75)
+
+- ✅ **Parkettierungen:** `tiling()` mit acht regelmäßigen Netzen, Spectre-Kachel, Penrose und Quasikristallen
+- ✅ **Sternmuster:** `star_pattern()` nach Hankin
+- ✅ **17 Wandmuster:** `wallpaper()`, dazu `apply_matrix()`
+- ✅ **Klangfiguren:** `chladni()`, `ChladniSand()`
+
+### ✅ X – Glitch & Bild (Version 1.19.0, Modul `algorithms/glitch.py`, Beispiele 76–78)
+
+- ✅ `pixel_sort()`, `channel_shift()`, `slice_shift()`, `SlitScan()`, `stipple()`
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
 - ⬜ Langtons Ameise und Turmiten
 - ✅ Aquarell-Simulation (geschichtete, verformte Polygone) – siehe Block VII
 - ⬜ Glitch-Baukasten:
-  - Pixel-Sortierung als Funktion
-  - Kanalverschiebung, Slit-Scan
+  - ✅ Pixel-Sortierung als Funktion (Block X)
+  - ✅ Kanalverschiebung, Slit-Scan (Block X)
   - JPEG- und Daten-Glitch, Datamosh
 - ⬜ „Pixel-Noise-Malerei“
 - ⬜ Kleinformat-Plots: Postkarte, A6, Visitenkarte; Presets für feine Stifte
@@ -89,21 +104,21 @@ Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space 
 - ⬜ **Wachstum:**
   - Dielectric Breakdown (Lichtenberg-Figuren)
   - Eden-Wachstum
-  - Particle Life
-  - Primordial Particle System
+  - ✅ Particle Life (1.19.0)
+  - ✅ Primordial Particle System (1.19.0)
   - ✅ Physarum (1.17.0)
   - Spinodale Entmischung (Cahn-Hilliard)
-- ⬜ **Kontinuierliche Automaten:** Lenia, SmoothLife
+- ⬜ **Kontinuierliche Automaten:** ✅ Lenia (1.19.0), SmoothLife
 - ⬜ **Mathe & Physik:**
   - Phyllotaxis (goldener Winkel)
   - Fourier-Reihen
-  - Chladni-Figuren (Cymatik)
+  - ✅ Chladni-Figuren (1.19.0)
   - Metaballs und Signed Distance Fields
   - Perkolation
   - Kinematik (Arme, Ketten, Tentakel)
   - Medial-Achse (Skelett einer Form)
 - ⬜ **Code-Muster:**
-  - gewichtetes Voronoi-Stippling
+  - ✅ gewichtetes Voronoi-Stippling (1.19.0)
   - Fluid-Simulation
   - Soft-Body-Physik
   - Polygon-Clipping und CSG

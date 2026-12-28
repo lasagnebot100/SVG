@@ -174,9 +174,9 @@ class PrimordialParticles:
 
 _LENIA = {                                                   # mu, sigma, kernel rings
     "wesen": (0.15, 0.0145, (1.0,)),
-    "zellen": (0.26, 0.036, (1.0,)),
-    "labyrinth": (0.2, 0.034, (1.0,)),
-    "koralle": (0.23, 0.028, (0.5, 1.0)),
+    "zellen": (0.15, 0.024, (1.0,)),
+    "labyrinth": (0.26, 0.036, (1.0,)),
+    "koralle": (0.3, 0.045, (1.0, 0.5)),
 }
 # a glider for "wesen" (kernel radius 13, one hex digit per cell), found by letting random blobs evolve
 _GLIDER = """

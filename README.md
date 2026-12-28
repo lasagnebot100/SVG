@@ -39,7 +39,10 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
   - Differentialgleichungen: RK4, Phasenporträts, seltsame Attraktoren
   - Fraktale: Mandelbrot, Julia, Newton, IFS, Fractal Flames; Domain Coloring komplexer Funktionen
 - **Farbe & Material:** Aquarell, Marmorpapier, Domain Warping; Farben mischen wie Malfarbe (Blau + Gelb = Grün) oder gleichmäßig in OKLab
-- **68 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **Lebende Systeme:** Particle Life, Urzellen (Primordial Particles) und Lenia, das stufenlose Game of Life
+- **Ornament & Muster:** Spectre-Kachel, Penrose und Quasikristalle, islamische Sternmuster, alle 17 Wandmuster-Gruppen, Chladnische Klangfiguren
+- **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
+- **78 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -340,6 +343,77 @@ for farbe, punkte in m.shapes:
 - **Quellen:** [Aquarell, Tyler Hobbs](https://www.tylerxhobbs.com/words/a-guide-to-simulating-watercolor-paint-with-generative-art) · [Marmorieren, Aubrey Jaffer](https://people.csail.mit.edu/jaffer/Marbling/Mathematics) · [Domain Warping, Inigo Quilez](https://iquilezles.org/articles/warp)
 - **Beispiele:** Skizzen 65–68.
 
+## Lebende Systeme
+
+Einfache Regeln, aus denen sich Zellen, Schwärme und Wesen bilden. Alle drei brauchen numpy (`pip install numpy`).
+
+| Funktion | Was entsteht |
+|---|---|
+| `ParticleLife(n, w, h, kinds, radius)` | Teilchenarten ziehen einander an oder stoßen sich ab; `.matrix` enthält das Regelwerk |
+| `PrimordialParticles(w, h, radius, density)` | eine einzige Drehregel, daraus Sporen und Zellen; `.neighbors` eignet sich zum Einfärben |
+| `Lenia(spalten, zeilen, style)` | stufenloses Game of Life: `"wesen"`, `"zellen"`, `"labyrinth"`, `"koralle"`; `.paint(x, y)` setzt Leben |
+
+```python
+animation(frames=300)
+leben = ParticleLife(1500, width, height, kinds=5)
+pal = palette("ozean")
+
+def draw():
+    leben.step()
+    background(pal[0])
+    no_stroke()
+    for x, y, art in leben:
+        fill(pal[1 + art % 4])
+        circle(x, y, 5)
+```
+
+- **Neues Regelwerk:** 🎲 im Studio drücken, der Seed bestimmt die Matrix.
+- **Quellen:** [Particle Life](https://nerlfield.github.io/posts/particle-life/) · [Primordial Particle System, Schmickl u. a. 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5346932) · [Lenia, Bert Wang-Chak Chan](https://arxiv.org/abs/1812.05433)
+- **Beispiele:** Skizzen 69–71.
+
+## Ornament & Muster
+
+Geometrische Muster als reine Vektoren, ohne Zusatzpakete.
+
+| Funktion | Was entsteht |
+|---|---|
+| `tiling(name, w, h, size)` | Parkettierung als Liste von Vielecken mit `.kind` und `.center`: `"quadrate"`, `"dreiecke"`, `"sechsecke"`, `"4.8.8"`, `"3.6.3.6"`, `"3.12.12"`, `"4.6.12"`, `"3.4.6.4"`, `"spectre"`, `"penrose"` |
+| `star_pattern(kacheln, winkel)` | islamisches Sternmuster auf jeder Parkettierung aus konvexen Vielecken |
+| `wallpaper(motiv, gruppe, size)` | wiederholt eine eigene Zeichenfunktion in einer der 17 Symmetriegruppen (`"p1"` bis `"p6m"`) |
+| `chladni(spalten, zeilen, (n, m))` | Schwingungsfeld einer Platte; die ruhigen Linien liefert `contour_lines(feld, 0)` |
+| `ChladniSand(n, w, h, (n, m))` | Sandkörner, die sich auf den ruhigen Linien sammeln; `.play((4, 7))` wechselt den Ton |
+
+```python
+no_fill()
+for stern in star_pattern(tiling("4.8.8", width, height, 60), 65):
+    polygon(stern)
+```
+
+- **Quasikristalle:** `tiling("penrose", w, h, 40, symmetry=8)`; 5 ergibt das Penrose-Muster, möglich ist 4 bis 15.
+- **Eigene Transformation:** `apply_matrix(a, b, c, d, e, f)` wie in p5.js.
+- **Quellen:** [Sternmuster, Craig S. Kaplan](https://cs.uwaterloo.ca/~csk/other/starpatterns/) · [Spectre, Smith u. a. 2023](https://arxiv.org/abs/2305.17743) · [Chladni-Figuren](https://barbegenerativediary.com/en/tutorials/how-to-create-a-chladni-figure-with-processing/)
+- **Beispiele:** Skizzen 72–75.
+
+## Glitch & Bild
+
+Bilder absichtlich stören oder in Punkte verwandeln. Eingabe ist ein Bild aus `load_image()`, `snapshot()` oder `colorize()`, Ergebnis ein neues Bild. Braucht numpy und Pillow.
+
+| Funktion | Was entsteht |
+|---|---|
+| `pixel_sort(bild, key, intervals, angle=90)` | sortierte Abschnitte nach Helligkeit, Farbton, Sättigung oder Kanal; Abschnitte: `"threshold"`, `"edges"`, `"random"`, `"waves"`, `"all"` |
+| `channel_shift(bild, dx, dy)` | Rot und Blau rutschen auseinander |
+| `slice_shift(bild, amount, slices, chance, blocks)` | Streifen und Blöcke springen zur Seite |
+| `SlitScan(depth, axis)` · `.push(bild)` · `.image()` | jede Zeile oder Spalte zeigt einen anderen Moment |
+| `stipple(bild, n, w, h)` | n Punkte `(x, y, radius)`, dicht im Dunklen; als SVG und für den Plotter geeignet |
+
+```python
+foto = load_image("beispiel:portrait").resize(800)
+image(channel_shift(pixel_sort(foto, angle=90), 8), 0, 0, width, height)
+```
+
+- **Quellen:** [Pixel-Sortierung, satyarth/pixelsort](https://github.com/satyarth/pixelsort) · [Weighted Voronoi Stippling, Adrian Secord 2002](https://www.cs.ubc.ca/labs/imager/tr/2002/secord2002b/secord.2002b.pdf)
+- **Beispiele:** Skizzen 76–78.
+
 ## Shader (GPU)
 
 Ein Fragment-Shader rechnet **jedes Pixel gleichzeitig auf der Grafikkarte**. Damit sind Effekte in Echtzeit möglich, die Form für Form zu langsam wären: fließende Farbfelder, Fraktale, Verzerrungen, Rückkopplung.
@@ -535,7 +609,7 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Farbe & Stil** | `fill()` · `no_fill()` · `stroke()` · `no_stroke()` · `stroke_weight()` · `stroke_cap()` · `stroke_join()` · `blend_mode()` · `color_mode(HSB)` · `color()` · `hsb()` · `lerp_color()` · `color_ramp()` · `palette()` · `palettes()` · `linear_gradient()` · `radial_gradient()` |
 | **Formen** | `point` · `line` · `rect` · `square` · `ellipse` · `circle` · `arc` · `triangle` · `quad` · `polygon` · `polyline` · `bezier` · `curve` · `rect_mode()` · `ellipse_mode()` |
 | **Eigene Formen** | `begin_shape()` · `vertex()` · `curve_vertex()` · `bezier_vertex()` · `quadratic_vertex()` · `begin_contour()`/`end_contour()` (Löcher) · `end_shape(CLOSE)` |
-| **Transformation** | `push()`/`pop()` bzw. `with push():` · `translate()` · `rotate()` · `scale()` · `shear_x()` · `shear_y()` · `reset_matrix()` |
+| **Transformation** | `push()`/`pop()` bzw. `with push():` · `translate()` · `rotate()` · `scale()` · `shear_x()` · `shear_y()` · `apply_matrix()` · `reset_matrix()` |
 | **Text & Bild** | `text()` · `text_size()` · `text_font()` · `text_align()` · `text_style()` · `image(numpy_array \| PIL-Bild, x, y, w, h)` |
 | **Zufall & Noise** | `random()` · `random_int()` · `random_gaussian()` · `random_choice()` · `chance(p)` · `shuffle()` · `noise(x, y, z)` · `noise_detail()` · `noise_seed()` |
 | **Mathe** | `map_range()` · `lerp()` · `constrain()` · `dist()` · `smoothstep()` · `ease_in_out()` · `radians()` · `degrees()` · `Vector` · `sin`, `cos`, `sqrt`, … · `PI`, `TAU`, `HALF_PI` |
@@ -544,8 +618,9 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
 | **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
 | **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` |
-| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` |
-| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` |
+| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` |
+| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` |
+| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
 | **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` |
 
@@ -623,6 +698,16 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 66 | Material: Marmorpapier | `Marbling()`: Tropfen, Kamm, Wirbel, als reine Vektoren |
 | 67 | Material: Domain Warping | `domain_warp()`, nahtloser Loop |
 | 68 | Material: Farben mischen wie Malfarbe | `lerp_color(…, "pigment")` im Vergleich mit OKLab und RGB |
+| 69 | Leben: Particle Life | `ParticleLife()`: Farben mögen oder meiden einander; Maus schiebt Teilchen weg (Animation) |
+| 70 | Leben: Urzellen | `PrimordialParticles()`: eine Regel, daraus Sporen und Zellen (Animation) |
+| 71 | Leben: Lenia | `Lenia()`: gleitende Wesen, Zellen, Labyrinth, Koralle; Maus malt Leben (Animation) |
+| 72 | Ornament: Islamische Sternmuster | `tiling()` + `star_pattern()` mit einstellbarem Winkel |
+| 73 | Ornament: Spectre und Quasikristalle | Muster ohne Wiederholung, Farbe nach Noise |
+| 74 | Ornament: Die 17 Wandmuster | `wallpaper()`: ein Blattmotiv, 17 Symmetriegruppen |
+| 75 | Ornament: Chladnische Klangfiguren | `ChladniSand()` oder `chladni()` mit `contour_lines()` (Animation) |
+| 76 | Glitch: Pixel-Sortierung, Farbversatz und Sprünge | `pixel_sort()`, `channel_shift()`, `slice_shift()` |
+| 77 | Glitch: Slit-Scan | `SlitScan()` + `snapshot()`: jede Zeile ein anderer Moment (Animation) |
+| 78 | Bild: Punktierung (Stippling) | `stipple()`: gewichtete Voronoi-Punkte, als SVG scharf |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -740,7 +825,7 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth.py, simulation.py, patterns.py, mathart.py (Mathe-Kunst)
+│   ├── algorithms/    Baukasten: growth, simulation, life, patterns, ornament, mathart, material, glitch
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
 ├── osc.py             OSC über UDP (reines Python)

@@ -22,7 +22,7 @@ IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 OSC_VALUES: dict = {}       # address → list of values (latest message), shared by all sketches
 
 CATEGORIES = ["Leinwand", "Farbe & Stil", "Formen", "Eigene Formen", "Geometrie", "Transformation", "3D",
-              "Text & Bild", "Bilder & Daten", "Pixel & Filter", "Shader", "Animation", "Ton & Interaktion", "Wachstum", "Simulation", "Muster", "Mathe-Kunst", "Farbe & Material", "Zufall & Noise", "Mathe",
+              "Text & Bild", "Bilder & Daten", "Pixel & Filter", "Shader", "Animation", "Ton & Interaktion", "Wachstum", "Simulation", "Muster", "Mathe-Kunst", "Farbe & Material", "Glitch & Bild", "Zufall & Noise", "Mathe",
               "Parameter", "Edition", "Werkzeuge"]
 
 
@@ -331,6 +331,29 @@ class Sketch:
         """Schert entlang der y-Achse."""
         self._matrix = mat_mul(self._matrix, (1, math.tan(angle), 0, 1, 0, 0))
         self._m4 = m4_mul(self._m4, from_2d((1, math.tan(angle), 0, 1, 0, 0)))
+
+    @api("Transformation")
+    def apply_matrix(self, a, b, c, d, e, f):
+        """Eigene Transformation: x' = a·x + c·y + e, y' = b·x + d·y + f (Reihenfolge wie bei p5.js und SVG)."""
+        m = tuple(float(v) for v in (a, b, c, d, e, f))
+        self._matrix = mat_mul(self._matrix, m)
+        self._m4 = m4_mul(self._m4, from_2d(m))
+
+    @api("Muster")
+    def wallpaper(self, motif, group="p6m", size=160, w=None, h=None):
+        """Wandmuster: zeichnet motif() in einer der 17 Symmetriegruppen über die Leinwand (oder w × h).
+
+        def motiv(): circle(40, 10, 20)
+        wallpaper(motiv, "p4g", 160)
+        Der Ursprung des Motivs ist die Ecke der Grundzelle, size ihre Kantenlänge.
+        """
+        from .algorithms.ornament import wallpaper_matrices
+        if not callable(motif):
+            raise SketchError("wallpaper(): motif ist eine Funktion ohne Klammern, z. B. wallpaper(motiv, \"p4\")")
+        for m in wallpaper_matrices(group, w or self.width, h or self.height, size):
+            with self.push():
+                self.apply_matrix(*m)
+                motif()
 
     @api("Transformation")
     def reset_matrix(self):
