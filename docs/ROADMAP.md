@@ -55,14 +55,45 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ **Fraktale:** `mandelbrot()`, `julia()` (auch als Shader, Beispiel 59), `newton_fractal()`, `ifs()`, `fractal_flame()`, `colorize()`
 - ✅ **Komplexe Funktionen:** `domain_coloring()` in drei Stilen
 
+### ✅ VII – Farbe & Material (Version 1.18.0, Modul `algorithms/material.py`, Beispiele 65–68)
+
+- ✅ **Aquarell:** `watercolor()` mit geschichteten, verformten Polygonen
+- ✅ **Marmorpapier:** `Marbling()` mit Tropfen, Ringen, Strichen, Kämmen und Wirbeln, als reine Vektoren
+- ✅ **Domain Warping:** `domain_warp()`, auch als nahtlose Schleife
+- ✅ **Farbmischung:** `mode="oklab"` und `mode="pigment"` bei `lerp_color()`, `color_ramp()`, `colorize()`; `mix_paint()`
+
+### ✅ VIII – Lebende Systeme (Version 1.19.0, Modul `algorithms/life.py`, Beispiele 69–71)
+
+- ✅ `ParticleLife()`, `PrimordialParticles()`, `Lenia()` mit vier Stilen
+
+### ✅ IX – Ornament & Muster (Version 1.19.0, Modul `algorithms/ornament.py`, Beispiele 72–75)
+
+- ✅ **Parkettierungen:** `tiling()` mit acht regelmäßigen Netzen, Spectre-Kachel, Penrose und Quasikristallen
+- ✅ **Sternmuster:** `star_pattern()` nach Hankin
+- ✅ **17 Wandmuster:** `wallpaper()`, dazu `apply_matrix()`
+- ✅ **Klangfiguren:** `chladni()`, `ChladniSand()`
+
+### ✅ X – Glitch & Bild (Version 1.19.0, Modul `algorithms/glitch.py`, Beispiele 76–78)
+
+- ✅ `pixel_sort()`, `channel_shift()`, `slice_shift()`, `SlitScan()`, `stipple()`
+
+### ✅ XI – Wachstum & Physik (Version 1.20.0, Modul `algorithms/physics.py`, Beispiele 79–81)
+
+- ✅ `Lightning()`, `Fluid()`, `SoftBodies()`
+
+### ✅ XII – 3D & organische Formen (Version 1.21.0, Modul `algorithms/organic.py`, Beispiele 82–85)
+
+- ✅ `metaballs()`, `isosurface()`, `SurfaceGrowth()`, `lathe()`, `phyllotaxis()`, `phyllotaxis3d()`
+- ✅ `mesh()` mit einer Farbe je Fläche
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
 - ⬜ Langtons Ameise und Turmiten
-- ⬜ Aquarell-Simulation (geschichtete, verformte Polygone)
+- ✅ Aquarell-Simulation (geschichtete, verformte Polygone) – siehe Block VII
 - ⬜ Glitch-Baukasten:
-  - Pixel-Sortierung als Funktion
-  - Kanalverschiebung, Slit-Scan
+  - ✅ Pixel-Sortierung als Funktion (Block X)
+  - ✅ Kanalverschiebung, Slit-Scan (Block X)
   - JPEG- und Daten-Glitch, Datamosh
 - ⬜ „Pixel-Noise-Malerei“
 - ⬜ Kleinformat-Plots: Postkarte, A6, Visitenkarte; Presets für feine Stifte
@@ -80,29 +111,29 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space Colonization, Zellautomaten, Boids, Verlet/Stoff, Delaunay/Voronoi, Lloyd, Marching Squares, WFC, Flow Fields.
 
 - ⬜ **Wachstum:**
-  - Dielectric Breakdown (Lichtenberg-Figuren)
+  - ✅ Dielectric Breakdown (Lichtenberg-Figuren, 1.20.0)
   - Eden-Wachstum
-  - Particle Life
-  - Primordial Particle System
+  - ✅ Particle Life (1.19.0)
+  - ✅ Primordial Particle System (1.19.0)
   - ✅ Physarum (1.17.0)
   - Spinodale Entmischung (Cahn-Hilliard)
-- ⬜ **Kontinuierliche Automaten:** Lenia, SmoothLife
+- ⬜ **Kontinuierliche Automaten:** ✅ Lenia (1.19.0), SmoothLife
 - ⬜ **Mathe & Physik:**
-  - Phyllotaxis (goldener Winkel)
+  - ✅ Phyllotaxis (goldener Winkel, 1.21.0)
   - Fourier-Reihen
-  - Chladni-Figuren (Cymatik)
-  - Metaballs und Signed Distance Fields
+  - ✅ Chladni-Figuren (1.19.0)
+  - ✅ Metaballs (1.21.0); Signed Distance Fields über `isosurface()`
   - Perkolation
   - Kinematik (Arme, Ketten, Tentakel)
   - Medial-Achse (Skelett einer Form)
 - ⬜ **Code-Muster:**
-  - gewichtetes Voronoi-Stippling
-  - Fluid-Simulation
-  - Soft-Body-Physik
+  - ✅ gewichtetes Voronoi-Stippling (1.19.0)
+  - ✅ Fluid-Simulation (1.20.0)
+  - ✅ Soft-Body-Physik (1.20.0)
   - Polygon-Clipping und CSG
-  - Kollisionen, Metaballs
+  - Kollisionen, ✅ Metaballs (1.21.0)
 - ⬜ **3D-Morphogenese:**
-  - Marching Cubes (Isoflächen)
+  - ✅ Isoflächen (1.21.0, Surface Nets statt Marching Cubes)
   - Laplace-Glättung von Meshes
   - Polyeder und Conway-Operatoren
   - Geodätische Kuppeln

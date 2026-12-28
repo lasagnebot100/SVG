@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import colorsys
+import math
 from dataclasses import dataclass
+from functools import lru_cache
 
 CSS_COLORS = {
     "black": "#000000", "white": "#ffffff", "gray": "#808080", "grey": "#808080",
@@ -120,10 +122,116 @@ def to_color(args, mode: str = "rgb") -> Color:
     return Color(nums[0], nums[1], nums[2], nums[3] / 255)
 
 
-def lerp_color(c1, c2, t: float) -> Color:
+MIX_MODES = ("rgb", "oklab", "pigment")
+
+# Pigment mixing (Kubelka–Munk) on 16 wavelength bands, 400–700 nm.
+# _REFLECTANCE: smooth spectra of the sRGB primaries that add up to 1 (white), idea after Mallett & Yuksel 2019,
+# "Spectral Primary Decomposition for Rendering with sRGB Reflectance"; computed for plotart from the analytic
+# CIE fits by Wyman, Sloan & Shirley 2013. _TO_LINEAR turns a spectrum back into linear sRGB.
+_REFLECTANCE = (
+    (0.0187, 0.021, 0.0191, 0.0277, 0, 0, 0, 0,
+     0, 0.0743, 0.6804, 1, 1, 1, 1, 0.9993),
+    (0, 0, 0, 0, 0.3244, 0.7694, 1, 1,
+     1, 0.8184, 0.251, 0, 0, 0, 0, 0.0002),
+    (0.9813, 0.979, 0.9809, 0.9723, 0.6756, 0.2306, 0, 0,
+     0, 0.1073, 0.0686, 0, 0, 0, 0, 0.0005),
+)
+_TO_LINEAR = (
+    (0.00008, 0.01291, 0.02411, -0.02479, -0.06479, -0.12061, -0.17154, -0.11325,
+     0.06244, 0.27998, 0.42653, 0.385, 0.21219, 0.0737, 0.01599, 0.00204),
+    (-0.00103, -0.01683, -0.04045, -0.01469, 0.03832, 0.11684, 0.23666, 0.28623,
+     0.24394, 0.14745, 0.04055, -0.01606, -0.01691, -0.00479, 0.00024, 0.00054),
+    (0.01325, 0.14257, 0.37877, 0.36301, 0.17134, 0.04637, -0.00778, -0.02921,
+     -0.0311, -0.02409, -0.01375, -0.00582, -0.0022, -0.0009, -0.00035, -0.00011),
+)
+
+
+def _to_linear(v: float) -> float:
+    v = max(0.0, min(255.0, v)) / 255
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def _from_linear(v: float) -> float:
+    v = max(0.0, min(1.0, v))
+    return 255 * (v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055)
+
+
+def _cbrt(v: float) -> float:
+    return v ** (1 / 3) if v >= 0 else -((-v) ** (1 / 3))
+
+
+def _oklab(c: Color) -> tuple[float, float, float]:
+    """Linear sRGB → OKLab (Björn Ottosson, https://bottosson.github.io/posts/oklab/)."""
+    r, g, b = _to_linear(c.r), _to_linear(c.g), _to_linear(c.b)
+    l = _cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    m = _cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    s = _cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+def _from_oklab(L: float, a: float, b: float) -> tuple[float, float, float]:
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    return (_from_linear(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+            _from_linear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+            _from_linear(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s))
+
+
+@lru_cache(maxsize=4096)
+def _pigment(r: float, g: float, b: float):
+    """Colour as paint: (K/S per band, tinting strength, linear RGB, rounding error of the spectrum)."""
+    lin = (_to_linear(r), _to_linear(g), _to_linear(b))
+    # a floor keeps K/S finite: no real paint swallows all light
+    spec = [max(0.01, min(1.0, sum(v * band for v, band in zip(lin, bands)))) for bands in zip(*_REFLECTANCE)]
+    ks = tuple((1 - v) ** 2 / (2 * v) for v in spec)
+    back = [sum(t * v for t, v in zip(row, spec)) for row in _TO_LINEAR]
+    # dark paints cover far more strongly than bright ones; the root of the luminance evens that out
+    strength = max(0.001, 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]) ** 0.5
+    return ks, strength, lin, tuple(v - w for v, w in zip(lin, back))
+
+
+def mix_paint(colors, weights=None) -> Color:
+    """Mix any number of colours like paint; weights = parts of each colour (default: equal parts)."""
+    cols = [to_color((c,)) for c in colors]
+    if not cols:
+        raise ValueError("mix_paint(): mindestens eine Farbe angeben")
+    w = [1.0] * len(cols) if weights is None else [float(v) for v in weights]
+    if len(w) != len(cols):
+        raise ValueError(f"mix_paint(): {len(cols)} Farben, aber {len(w)} Anteile")
+    if min(w) < 0 or sum(w) <= 0:
+        raise ValueError("mix_paint(): Anteile dürfen nicht negativ sein, und mindestens einer muss größer als 0 sein")
+    used = [(c, v / sum(w)) for c, v in zip(cols, w) if v > 0]
+    alpha = sum(c.a * v for c, v in used)
+    if len(used) == 1:
+        c = used[0][0]
+        return Color(c.r, c.g, c.b, alpha)
+    paints = [(_pigment(c.r, c.g, c.b), v) for c, v in used]
+    total = sum(p[1] * v for p, v in paints)
+    spec = []
+    for band in range(len(_REFLECTANCE[0])):
+        ks = sum(p[0][band] * p[1] * v for p, v in paints) / total
+        spec.append(1 + ks - math.sqrt(ks * ks + 2 * ks))
+    # adding the weighted rounding error makes the pure colours come out exactly
+    lin = [sum(t * v for t, v in zip(row, spec)) + sum(p[3][i] * v for p, v in paints)
+           for i, row in enumerate(_TO_LINEAR)]
+    return Color(*(_from_linear(v) for v in lin), alpha)
+
+
+def lerp_color(c1, c2, t: float, mode: str = "rgb") -> Color:
     a, b = to_color((c1,)), to_color((c2,))
-    return Color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t,
-                 a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t)
+    if mode == "rgb":
+        return Color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t,
+                     a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t)
+    if mode not in MIX_MODES:
+        raise ValueError(f"Unbekannte Farbmischung {mode!r}. Möglich: {', '.join(MIX_MODES)}")
+    t = max(0.0, min(1.0, t))
+    if mode == "pigment":
+        return mix_paint((a, b), (1 - t, t))
+    p, q = _oklab(a), _oklab(b)
+    return Color(*_from_oklab(*(u + (v - u) * t for u, v in zip(p, q))), a.a + (b.a - a.a) * t)
 
 
 def hsb(h: float, s: float = 100, b: float = 100, a: float = 1.0) -> Color:
@@ -131,14 +239,14 @@ def hsb(h: float, s: float = 100, b: float = 100, a: float = 1.0) -> Color:
     return to_color((h, s, b, a), "hsb")
 
 
-def color_ramp(colors, t: float) -> Color:
+def color_ramp(colors, t: float, mode: str = "rgb") -> Color:
     """Sample a smooth colour ramp through a list of colours at t (0–1)."""
     cols = [to_color((c,)) for c in colors]
     if len(cols) == 1:
         return cols[0]
     t = max(0.0, min(1.0, t)) * (len(cols) - 1)
     i = min(int(t), len(cols) - 2)
-    return lerp_color(cols[i], cols[i + 1], t - i)
+    return lerp_color(cols[i], cols[i + 1], t - i, mode)
 
 
 class Gradient:

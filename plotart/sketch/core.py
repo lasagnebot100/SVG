@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from ..core import PAPER_SIZES
 from ..noise import Perlin
 from ..params import Param
-from .color import PALETTES, Color, Gradient, color_ramp, hsb, lerp_color, to_color
+from .color import PALETTES, Color, Gradient, color_ramp, hsb, lerp_color, mix_paint, to_color
 from .png import to_png
 from .three import (I4, Scene3D, from_2d, geo_box, geo_cylinder, geo_ellipsoid, geo_plane, geo_torus, m4_apply,
                     m4_mul, m4_rot_x, m4_rot_y, m4_rot_z, m4_scale, m4_translate)
@@ -22,7 +22,7 @@ IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 OSC_VALUES: dict = {}       # address → list of values (latest message), shared by all sketches
 
 CATEGORIES = ["Leinwand", "Farbe & Stil", "Formen", "Eigene Formen", "Geometrie", "Transformation", "3D",
-              "Text & Bild", "Bilder & Daten", "Pixel & Filter", "Shader", "Animation", "Ton & Interaktion", "Wachstum", "Simulation", "Muster", "Mathe-Kunst", "Zufall & Noise", "Mathe",
+              "Text & Bild", "Bilder & Daten", "Pixel & Filter", "Shader", "Animation", "Ton & Interaktion", "Wachstum", "Simulation", "Muster", "Mathe-Kunst", "Farbe & Material", "Glitch & Bild", "Zufall & Noise", "Mathe",
               "Parameter", "Edition", "Werkzeuge"]
 
 
@@ -241,14 +241,19 @@ class Sketch:
         return hsb(h, s, b, a)
 
     @api("Farbe & Stil")
-    def lerp_color(self, c1, c2, t) -> Color:
-        """Mischt zwei Farben (t = 0 … 1)."""
-        return lerp_color(c1, c2, t)
+    def lerp_color(self, c1, c2, t, mode="rgb") -> Color:
+        """Mischt zwei Farben (t = 0 … 1). mode: "rgb", "oklab" (gleichmäßig fürs Auge) oder "pigment" (wie Malfarbe)."""
+        return lerp_color(c1, c2, t, mode)
 
     @api("Farbe & Stil")
-    def color_ramp(self, colors, t) -> Color:
-        """Weicher Farbverlauf durch eine Liste von Farben, abgefragt bei t (0 … 1)."""
-        return color_ramp(colors, t)
+    def color_ramp(self, colors, t, mode="rgb") -> Color:
+        """Weicher Farbverlauf durch eine Liste von Farben, abgefragt bei t (0 … 1); mode wie bei lerp_color()."""
+        return color_ramp(colors, t, mode)
+
+    @api("Farbe & Stil")
+    def mix_paint(self, colors, weights=None) -> Color:
+        """Mischt beliebig viele Farben wie Malfarbe (Blau + Gelb = Grün); weights = Anteile, z. B. [2, 1]."""
+        return mix_paint(colors, weights)
 
     @api("Farbe & Stil")
     def palette(self, name=None, shuffle=False) -> list:
@@ -328,6 +333,29 @@ class Sketch:
         self._m4 = m4_mul(self._m4, from_2d((1, math.tan(angle), 0, 1, 0, 0)))
 
     @api("Transformation")
+    def apply_matrix(self, a, b, c, d, e, f):
+        """Eigene Transformation: x' = a·x + c·y + e, y' = b·x + d·y + f (Reihenfolge wie bei p5.js und SVG)."""
+        m = tuple(float(v) for v in (a, b, c, d, e, f))
+        self._matrix = mat_mul(self._matrix, m)
+        self._m4 = m4_mul(self._m4, from_2d(m))
+
+    @api("Muster")
+    def wallpaper(self, motif, group="p6m", size=160, w=None, h=None):
+        """Wandmuster: zeichnet motif() in einer der 17 Symmetriegruppen über die Leinwand (oder w × h).
+
+        def motiv(): circle(40, 10, 20)
+        wallpaper(motiv, "p4g", 160)
+        Der Ursprung des Motivs ist die Ecke der Grundzelle, size ihre Kantenlänge.
+        """
+        from .algorithms.ornament import wallpaper_matrices
+        if not callable(motif):
+            raise SketchError("wallpaper(): motif ist eine Funktion ohne Klammern, z. B. wallpaper(motiv, \"p4\")")
+        for m in wallpaper_matrices(group, w or self.width, h or self.height, size):
+            with self.push():
+                self.apply_matrix(*m)
+                motif()
+
+    @api("Transformation")
     def reset_matrix(self):
         """Setzt alle Transformationen zurück."""
         self._matrix = IDENTITY
@@ -339,7 +367,7 @@ class Sketch:
             self._s3d = Scene3D(self.width, self.height)
         return self._s3d
 
-    def _mesh(self, name, geo):
+    def _mesh(self, name, geo, colors=None):
         verts, faces, closed = geo
         world = [m4_apply(self._m4, v) for v in verts]
         st = self._style
@@ -354,8 +382,8 @@ class Sketch:
             faces = [list(reversed(f)) for f in faces]
         sc = self._scene()
         mid = len(self.meshes3d)
-        for f in faces:
-            sc.faces.append(([world[i] for i in f], fill, stroke if st.weight > 0 else None, st.weight,
+        for k, f in enumerate(faces):
+            sc.faces.append(([world[i] for i in f], colors[k] if colors else fill, stroke if st.weight > 0 else None, st.weight,
                              closed and fill is not None, mid))
         self.meshes3d.append({"name": name, "verts": world, "faces": [list(f) for f in faces], "closed": closed,
                               "color": (fill or stroke).rgba if (fill or stroke) else (255, 255, 255, 255)})
@@ -417,9 +445,14 @@ class Sketch:
         self._mesh("Ebene", geo_plane(w, w if h is None else h, max(1, int(detail_x)), max(1, int(detail_y))))
 
     @api("3D")
-    def mesh(self, vertices, faces, closed=False):
-        """Eigenes Mesh: vertices = [(x, y, z), …], faces = [(i, j, k, …), …]."""
-        self._mesh("Mesh", ([tuple(map(float, v)) for v in vertices], [list(f) for f in faces], bool(closed)))
+    def mesh(self, vertices, faces, closed=False, colors=None):
+        """Eigenes Mesh: vertices = [(x, y, z), …], faces = [(i, j, k, …), …]; colors: eine Farbe je Fläche."""
+        faces = [list(f) for f in faces]
+        if colors is not None:
+            colors = [c if isinstance(c, Color) else to_color((c,), self._color_mode) for c in colors]
+            if len(colors) != len(faces):
+                raise SketchError(f"mesh(): {len(faces)} Flächen, aber {len(colors)} Farben")
+        self._mesh("Mesh", ([tuple(map(float, v)) for v in vertices], faces, bool(closed)), colors)
 
     @api("3D")
     def line3d(self, x1, y1, z1, x2, y2, z2):

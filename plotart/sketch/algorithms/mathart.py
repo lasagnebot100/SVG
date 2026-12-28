@@ -784,13 +784,13 @@ def newton_fractal(w=400, h=400, roots=3, colors=None, center=(0, 0), zoom=1, ma
 
 
 @tool(CAT)
-def colorize(field, colors, cycles=1, inside=None):
+def colorize(field, colors, cycles=1, inside=None, mode="rgb"):
     """Färbt ein Feld (Werte 0 … 1) mit einem Farbverlauf → RGB-Feld für image().
 
     cycles > 1 wiederholt den Verlauf hin und zurück (feine Bänder bei Fraktalen); inside färbt Werte ≥ 1
-    (z. B. die Mandelbrot-Menge selbst).
+    (z. B. die Mandelbrot-Menge selbst). mode: Farbmischung "rgb", "oklab" oder "pigment".
     """
-    lut = [tuple(v / 255 for v in color_ramp(colors, i / 255).rgba[:3]) for i in range(256)]
+    lut = [tuple(v / 255 for v in color_ramp(colors, i / 255, mode).rgba[:3]) for i in range(256)]
     ins = tuple(v / 255 for v in to_color((inside,)).rgba[:3]) if inside is not None else None
 
     def t_of(v):

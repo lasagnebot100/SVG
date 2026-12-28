@@ -7,8 +7,14 @@ patterns.py    wave function collapse, Truchet, Delaunay, TSP art, contours,
                evenly spaced streamlines, L-systems, circle packing
 mathart.py     curves, function plots & numerical integration, ODEs & attractors,
                fractals (Mandelbrot, Julia, Newton, IFS, flames), domain colouring
+life.py        particle life, primordial particles, Lenia
+organic.py     isosurfaces, metaballs, growing surfaces, phyllotaxis
+physics.py     lightning (dielectric breakdown), fluids, soft bodies
+ornament.py    tilings (Archimedean, Spectre, Penrose), star patterns, wallpaper groups, Chladni
+glitch.py      pixel sorting, channel shift, slice glitches, slit scan, weighted Voronoi stippling
+material.py    watercolour, paper marbling, domain-warped noise
 
 Everything is pure Python (numpy/scipy are used for speed when available) and
 deterministic: functions that need randomness use the sketch's seeded generator.
 """
-from . import growth, mathart, patterns, simulation  # noqa: F401  (registers the tools)
+from . import glitch, growth, life, material, mathart, organic, ornament, patterns, physics, simulation  # noqa: F401  (registers the tools)

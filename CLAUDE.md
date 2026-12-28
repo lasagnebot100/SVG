@@ -5,7 +5,7 @@ plotart ist ein Werkzeug für **generative und algorithmische Kunst** in Python.
 - Export als PNG, SVG, Video, 3D, Blender und Web-Seite,
 - Plotter-Export als Zusatz-Feature.
 
-Version 1.17.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
+Version 1.21.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
 
 ## Vorgaben des Nutzers (immer einhalten)
 
@@ -52,9 +52,9 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `animation.py`: `setup()`/`draw()`, Live-Eingaben, Aufnahme
   - `render_svg.py`, `export.py`: Renderer und Exporte, PNG über Pillow
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
-  - `algorithms/`: growth.py, simulation.py, patterns.py
+  - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–64`: die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–85`: die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/studio.html`:** das gesamte Studio in einer Datei, mit CodeMirror 5.
@@ -80,7 +80,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **Zufall immer über `sk.rng`** bzw. `needs_rng=True`, damit derselbe Seed dasselbe Bild ergibt.
 - **Namen und Texte:** Texte für Nutzer und Funktionsbeschreibungen auf Deutsch; die API-Namen auf Englisch (snake_case).
 - **Neue Funktionen bekommen immer:**
-  - eine Beispiel-Skizze (fortlaufende Nummer, also als Nächstes 65),
+  - eine Beispiel-Skizze (fortlaufende Nummer, also als Nächstes 86),
   - Tests in `tests/`,
   - einen Eintrag im README.
 - **Browser-Version:** Braucht eine neue Funktion ein Pyodide-Paket (numpy, shapely, Pillow), die Erkennung in `tools/build_web.py` und `plotart/viewer.py` ergänzen.
@@ -97,6 +97,10 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **Werkzeuge am Rechner des Nutzers** (geprüft 21. Oktober 2026): Processing 4.5.7 unter `C:\Program Files\Processing` (CLI geht); R 4.6.1 unter `C:\Program Files\R\R-4.6.1`, nicht im PATH, ohne Pakete (ggplot2, aRtsy, jsonlite fehlen); Java nur 8 (Kotlin/OPENRNDR braucht 17+ und Gradle); Node über nvm, aber keine Version aktiv.
 - **Entscheidungen Block I** (21. Oktober 2026): p5.js 1.11.13 mitgeliefert (`static/vendor/p5.min.js`, wird ins iframe eingebettet, weil ein sandbox-iframe nicht von localhost laden darf); R-Pakete jsonlite, ggplot2, aRtsy, svglite in die R-Bibliothek des Nutzers installiert; Node 24 kommt über scoop (`%USERPROFILE%\scoop\apps\nodejs-lts\current`), nvm wurde nicht verändert; für Kotlin/Gradle gibt es ein JDK 25 in IntelliJ IDEA (`scoop\apps\idea\current\IDE\jbr`), Gradle 9.8 und Kotlin 2.4 über scoop.
 - **Schleimpilz (Physarum):** ✅ (1.17.0, Klasse `Physarum` in `algorithms/simulation.py`, braucht numpy).
+- **VII – Farbe & Material** (28. Dezember 2026, 1.18.0): Aquarell, Marmorpapier, Domain Warping, Farbmischung.
+- **VIII Lebende Systeme, IX Ornament & Muster, X Glitch & Bild** (28. Dezember 2026, 1.19.0): Module `life.py`, `ornament.py`, `glitch.py`, Beispiele 69–78. Der Nutzer will erst weiter ausbauen, bevor etwas nach `main` übernommen wird.
+- **XI Wachstum & Physik** (28. Dezember 2026, 1.20.0): Modul `physics.py`, Beispiele 79–81.
+- **XII 3D & organische Formen** (28. Dezember 2026, 1.21.0): Modul `organic.py`, Beispiele 82–85.
 - **III, V, VI** (weitere Algorithmen, Morphogenese, Processing-Bibliotheken) sind noch nicht eingeplant.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
