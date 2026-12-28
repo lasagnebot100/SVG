@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "plotart"
 STATIC = PKG / "static"
-DEFAULT_PYODIDE = "https://cdn.jsdelivr.net/npm/pyodide@0.26.4/"
+DEFAULT_PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
 PAGES = {"studio.html": "index.html", "generators.html": "generatoren.html"}
 
 WORKER_JS = r"""
@@ -49,7 +49,7 @@ self.onmessage = async (e) => {
         if (/load_image|create_image|snapshot\(|apply_shader|filter\(|load_svg|draw_svg|text_paths|text_shape/.test(source)) {
           await py.loadPackage("pillow", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
-        if (/reaction_diffusion\(|mandelbrot\(|julia\(|newton_fractal\(|domain_coloring\(|density\(|colorize\(/.test(source)) {
+        if (/reaction_diffusion\(|Physarum\(|mandelbrot\(|julia\(|newton_fractal\(|domain_coloring\(|density\(|colorize\(/.test(source)) {
           await py.loadPackage("numpy", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
         if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry/.test(source)) {

@@ -57,7 +57,7 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
-- ⬜ Physarum (Schleimpilz-Simulation)
+- ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
 - ⬜ Langtons Ameise und Turmiten
 - ⬜ Aquarell-Simulation (geschichtete, verformte Polygone)
 - ⬜ Glitch-Baukasten:
@@ -84,7 +84,7 @@ Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space 
   - Eden-Wachstum
   - Particle Life
   - Primordial Particle System
-  - Physarum
+  - ✅ Physarum (1.17.0)
   - Spinodale Entmischung (Cahn-Hilliard)
 - ⬜ **Kontinuierliche Automaten:** Lenia, SmoothLife
 - ⬜ **Mathe & Physik:**
