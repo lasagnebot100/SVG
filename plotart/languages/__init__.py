@@ -1,8 +1,10 @@
-"""Other languages in the Studio: Processing (.pde), p5.js (runs in the browser) and, later, R and Kotlin.
+"""Other languages in the Studio: Processing (.pde), p5.js (runs in the browser), R and Kotlin.
 
 processing.py  run .pde sketches with an installed Processing
 pde_convert.py convert simple Processing sketches to plotart Python
-examples/      bundled examples: *.pde (Processing), *.js (p5.js)
+r.py           run R scripts with an installed R
+kotlin.py      run Kotlin pieces (gȧrt, Skia) with an installed Java; Kotlin files in kotlin_src/
+examples/      bundled examples: *.pde (Processing), *.js (p5.js), *.R, *.kt
 """
 from __future__ import annotations
 
