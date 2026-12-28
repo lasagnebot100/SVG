@@ -19,10 +19,12 @@ engrave.py     guilloche, engraving, halftone, lens distortion, morphing, ASCII
 textile.py     weaves, tartans, sashiko, brick bonds
 technical.py   circuit boards, isometric boxes
 scenery.py     ordered dithering, hillshading, glass lights
+emergence.py   SmoothLife, Eden growth, percolation, medial axis
+databend.py    JPEG and raw-data glitches, datamoshing, smearing along noise
 glitch.py      pixel sorting, channel shift, slice glitches, slit scan, weighted Voronoi stippling
 material.py    watercolour, paper marbling, domain-warped noise
 
 Everything is pure Python (numpy/scipy are used for speed when available) and
 deterministic: functions that need randomness use the sketch's seeded generator.
 """
-from . import analog, engrave, glitch, growth, layout, life, material, mathart, meshes, motion, organic, ornament, patterns, physics, scenery, simulation, technical, textile  # noqa: F401  (registers the tools)
+from . import analog, databend, emergence, engrave, glitch, growth, layout, life, material, mathart, meshes, motion, organic, ornament, patterns, physics, scenery, simulation, technical, textile  # noqa: F401  (registers the tools)

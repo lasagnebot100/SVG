@@ -49,8 +49,9 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Textil, Gravur & Farbversatz:** Flechtwerk, Schottenkaro, Sashiko, Ziegelverbände, Guilloche, Kupferstich, Druckraster, Op-Art-Linse, Leiterplatte, isometrische Blöcke, ASCII, Formübergänge, RGB-Versatz
 - **Landschaft, Glas & Plakat:** Pixellandschaften, Wander-, See-, Mond- und Wetterkarten, leuchtendes Glas, Plakate und Messgeräte
 - **Polyeder, Kuppeln & Gitter:** Vielflächner aus Kurzschrift, geodätische Kuppeln, Minimalflächen, Körper ziehen, runden und zum Gitter machen
+- **Kolonien, Inseln & kaputte Daten:** SmoothLife, Flechten, Perkolation, Skelette, JPEG-Glitch, Datamosh, Malerei aus Pixeln
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **142 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **149 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
@@ -654,6 +655,31 @@ image(channel_shift(pixel_sort(foto, angle=90), 8), 0, 0, width, height)
 - **Quellen:** [Pixel-Sortierung, satyarth/pixelsort](https://github.com/satyarth/pixelsort) · [Weighted Voronoi Stippling, Adrian Secord 2002](https://www.cs.ubc.ca/labs/imager/tr/2002/secord2002b/secord.2002b.pdf)
 - **Beispiele:** Skizzen 76–78.
 
+## Kolonien, Inseln & kaputte Daten
+
+| Funktion | Was entsteht |
+|---|---|
+| `SmoothLife(cols, rows, stil)` · `.step()` · `.field()` | Game of Life ohne Kästchen: `"gleiter"`, `"waben"`, `"labyrinth"` (braucht numpy) |
+| `EdenGrowth(cols, rows, keime, mutation)` · `.step(n)` · `.traits()` · `.ages()` | Kolonien wie Flechten; jede Zelle erbt ein Merkmal, z. B. den Farbton |
+| `percolation(cols, rows, p)` | Inseln aus zufällig offenen Feldern und die Brücke, die alles verbindet |
+| `skeleton(form, spacing, prune)` | Mittellinie einer Form samt Abstand zum Rand, auch mit Löchern |
+| `jpeg_glitch(bild, schäden, qualität)` | beschädigt wirklich die Bytes einer JPEG-Datei (numpy, Pillow) |
+| `data_glitch(bild, menge, crush)` | behandelt das Bild als rohe Bytes (numpy, Pillow) |
+| `Datamosh(block, reach, leak)` · `.push(bild)` · `.key()` | das alte Bild fließt mit der Bewegung des neuen (numpy, Pillow) |
+| `noise_smear(bild, länge, scale)` | Malerei aus Pixeln, die entlang eines Noise-Feldes verwischt werden (numpy, Pillow) |
+
+```python
+size(800, 800)
+kolonie = EdenGrowth(200, 200, 6, 0.03)
+kolonie.step(30000)
+image(colorize(kolonie.traits(), palette("herbst")), 0, 0, width, height)
+```
+
+Neue Papierformate für kleine Plots: `size("Postkarte")`, `size("Visitenkarte")`, `size("Quadrat 15")`.
+
+- **Quellen:** [SmoothLife, Stephan Rafler 2011](https://arxiv.org/abs/1111.1567) · [Perkolationsschwelle](https://en.wikipedia.org/wiki/Percolation_threshold) · [Skelett aus Voronoi-Kanten, Ogniewicz & Kübler 1995](https://doi.org/10.1016/0031-3203(94)00105-U) · [Line Integral Convolution, Cabral & Leedom 1993](https://doi.org/10.1145/166117.166151)
+- **Beispiele:** Skizzen 150–156.
+
 ## Shader (GPU)
 
 Ein Fragment-Shader rechnet **jedes Pixel gleichzeitig auf der Grafikkarte**. Damit sind Effekte in Echtzeit möglich, die Form für Form zu langsam wären: fließende Farbfelder, Fraktale, Verzerrungen, Rückkopplung.
@@ -897,14 +923,14 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Text & Bild** | `text()` · `text_size()` · `text_font()` · `text_align()` · `text_style()` · `image(numpy_array \| PIL-Bild, x, y, w, h)` |
 | **Zufall & Noise** | `random()` · `random_int()` · `random_gaussian()` · `random_choice()` · `chance(p)` · `shuffle()` · `noise(x, y, z)` · `noise_detail()` · `noise_seed()` |
 | **Mathe** | `map_range()` · `lerp()` · `constrain()` · `dist()` · `smoothstep()` · `ease_in_out()` · `radians()` · `degrees()` · `bulge()` · `iso_point()` · `Vector` · `sin`, `cos`, `sqrt`, … · `PI`, `TAU`, `HALF_PI` |
-| **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` · `dashes()` · `morph_shapes()` |
+| **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` · `dashes()` · `morph_shapes()` · `skeleton()` |
 | **Parameter** | `param(name, standard, min, max, step)` · `param(name, "a", options=[…])` · `param(name, True)` · `param(name, "#1f5fbf")` |
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
 | **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `polyhedron()` · `conway()` · `geodesic()` · `minimal_surface()` · `extrude_faces()` · `subdivide_mesh()` · `smooth_mesh()` · `lattice()` · `mesh_edges()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
-| **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` |
-| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` |
-| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` |
-| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` · `dither_colors()` · `hillshade()` |
+| **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` · `EdenGrowth()` |
+| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` · `SmoothLife()` |
+| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` · `percolation()` |
+| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` · `dither_colors()` · `hillshade()` · `jpeg_glitch()` · `data_glitch()` · `Datamosh()` · `noise_smear()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
 | **GPU-Partikel** | `create_gpu_particles()` mit `.curl()` `.attract()` `.swirl()` `.gravity()` `.go_home()` `.clear_forces()` `.step()` · `draw_gpu_particles()` · `create_fractal_form()` · `draw_fractal_cloud()` · `gpu_info()` |
 | **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` |
@@ -1057,6 +1083,13 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 147 | 3D: Geodätische Kuppel bei Nacht | `geodesic()` + `lattice()` (Animation) |
 | 148 | 3D: Minimalflächen | `minimal_surface()`: Gyroid, Schwarz, Katenoid ↔ Helikoid (Animation) |
 | 149 | 3D: Seeanemone aus gezogenen Flächen | `extrude_faces()` + `subdivide_mesh()` + `lattice()` (Animation) |
+| 150 | Simulation: SmoothLife | `SmoothLife()`: Gleiter, Waben, Labyrinth (Animation) |
+| 151 | Wachstum: Flechten nach Murray Eden | `EdenGrowth()` mit vererbtem Farbton (Animation) |
+| 152 | Muster: Perkolation | `percolation()`: Fahrt über den Umschlagpunkt (Animation) |
+| 153 | Geometrie: Skelett und Rippen | `skeleton()`, plottertauglich |
+| 154 | Glitch: Beschädigte JPEG-Datei und rohe Bytes | `jpeg_glitch()`, `data_glitch()` |
+| 155 | Glitch: Datamosh | `Datamosh()`: Szenenwechsel ohne Schlüsselbild (Animation) |
+| 156 | Material: Malerei aus verwischten Pixeln | `noise_smear()` |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -1174,7 +1207,7 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, meshes, patterns, ornament, mathart, material, glitch
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, meshes, emergence, databend, patterns, ornament, mathart, material, glitch
 │   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
