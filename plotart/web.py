@@ -30,6 +30,10 @@ PAGES = {"/": "studio.html", "/index.html": "studio.html", "/studio": "studio.ht
          "/ausgabe": "ausgabe.html", "/ausgabe.html": "ausgabe.html"}
 FILES = {"/nodes.js": ("nodes.js", "text/javascript; charset=utf-8"),
          "/nodes.css": ("nodes.css", "text/css; charset=utf-8"),
+         "/studio.css": ("studio.css", "text/css; charset=utf-8"),
+         "/ui.js": ("ui.js", "text/javascript; charset=utf-8"),
+         "/icons.svg": ("icons.svg", "image/svg+xml"),
+         **{f"/fonts/{p.name}": (f"fonts/{p.name}", "font/woff2") for p in (STATIC / "fonts").glob("*.woff2")},
          "/vendor/codemirror.js": ("vendor/codemirror.js", "text/javascript; charset=utf-8"),
          "/vendor/codemirror.css": ("vendor/codemirror.css", "text/css; charset=utf-8"),
          "/vendor/p5.min.js": ("vendor/p5.min.js", "text/javascript; charset=utf-8")}
@@ -339,7 +343,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send((STATIC / PAGES[path]).read_bytes(), "text/html; charset=utf-8")
         elif path in FILES:
             rel, ctype = FILES[path]
-            self._send((STATIC / rel).read_bytes(), ctype, cache=rel.startswith("vendor/"))
+            self._send((STATIC / rel).read_bytes(), ctype, cache=rel.startswith(("vendor/", "fonts/")))
+        elif path.startswith("/thumbs/"):      # preview images of the example gallery (tools/build_thumbs.py)
+            name = unquote(path[len("/thumbs/"):])
+            if not re.fullmatch(r"\w+\.webp", name) or not (STATIC / "thumbs" / name).is_file():
+                return self._send(b"not found", "text/plain", 404)
+            self._send((STATIC / "thumbs" / name).read_bytes(), "image/webp", cache=True)
         elif path == "/backend.js":     # only used by the standalone web app
             self._send(b"", "text/javascript")
         elif path.startswith("/files/"):

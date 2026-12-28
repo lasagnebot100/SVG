@@ -268,6 +268,14 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 
 - ⬜ Eingebauter Kurs: 15 bis 20 Lektionen mit Aufgaben, vom ersten Kreis bis zum Shader
 
+## ✅ XIX – Neue Studio-Oberfläche (Version 1.28.0)
+
+- ✅ Klarer Aufbau: Code links, Bild in der Mitte, rechts Regler, Favoriten, Daten und Export
+- ✅ Helles und dunkles Aussehen, eigene Schrift, einheitliche Symbole statt Emojis
+- ✅ Beispiel-Galerie mit Vorschaubildern und Suche, Befehlssuche (Strg/⌘ + K)
+- ✅ Zoomen und Verschieben, Lineale, Regler-Werte eintippen, Fehler über dem Bild
+- ⬜ Test auf dem Rechner und dem iPad des Nutzers
+
 ## ⬜ Stufe 9 – Desktop-App
 
 - ⬜ Eigenes Programmfenster

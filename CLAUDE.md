@@ -5,7 +5,7 @@ plotart ist ein Werkzeug für **generative und algorithmische Kunst** in Python.
 - Export als PNG, SVG, Video, 3D, Blender und Web-Seite,
 - Plotter-Export als Zusatz-Feature.
 
-Version 1.26.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
+Version 1.28.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
 
 ## Vorgaben des Nutzers (immer einhalten)
 
@@ -57,7 +57,13 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `examples/01–145` (frei: 118, 119, 125–129): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
-- **`plotart/static/studio.html`:** das gesamte Studio in einer Datei, mit CodeMirror 5.
+- **`plotart/static/`** – das Studio:
+  - `studio.html`: Aufbau und Logik, mit CodeMirror 5
+  - `studio.css`: das gesamte Aussehen (Farben als Variablen für hell und dunkel; Gelb nur für Hauptaktion und aktiven Zustand)
+  - `ui.js` (`window.UI`): Menü, Dialog `ask()`, Hinweise, Suche (Strg+K), Beispiel-Galerie, Lineale, Trennlinien
+  - `icons.svg`: Symbole (Lucide), Verwendung `<svg class="ic"><use href="icons.svg#name"/></svg>`, keine Emojis in der Oberfläche
+  - `thumbs/`: Vorschaubilder der Beispiele, erzeugt mit `python tools/build_thumbs.py`
+  - Neue Bereiche rechts: Knopf in `.rail` und `<section>` in `.side`; neue Exporte: `<details class="exp">` im Bereich Export; Befehle zusätzlich in `openPalette()`
 - **`plotart/nodes/`:** Baustein-Editor. `catalog.py` = Grundbausteine, `media.py` = Bilder und Ton, `scenes.py` = 3D, Simulation, Shader (`@node(…)`, der Dekorator genügt für einen neuen), `shaders.py` = GLSL-Texte, `compiler.py` = Graph → Skizze, Graph steht als Kommentar am Ende der `.py`; Oberfläche in `static/nodes.js` und `static/nodes.css` (Haken in `studio.html`: `NodeEditor.codeLoaded()`, `.markLine()`). Beispiele 130–139.
 - **Weitere Module:**
   - `plotart/blender/`: Brücke zu Blender
@@ -82,7 +88,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **Zufall immer über `sk.rng`** bzw. `needs_rng=True`, damit derselbe Seed dasselbe Bild ergibt.
 - **Namen und Texte:** Texte für Nutzer und Funktionsbeschreibungen auf Deutsch; die API-Namen auf Englisch (snake_case).
 - **Neue Funktionen bekommen immer:**
-  - eine Beispiel-Skizze (fortlaufende Nummer, also als Nächstes 146),
+  - eine Beispiel-Skizze (fortlaufende Nummer, also als Nächstes 146) samt Vorschaubild (`python tools/build_thumbs.py`),
   - Tests in `tests/`,
   - einen Eintrag im README.
 - **Browser-Version:** Braucht eine neue Funktion ein Pyodide-Paket (numpy, shapely, Pillow), die Erkennung in `tools/build_web.py` und `plotart/viewer.py` ergänzen.
@@ -110,6 +116,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **XVII GPU-Partikel** (28. Dezember 2026, 1.26.0): Modul `sketch/gpu.py`, Beispiele 120–124. Jede Änderung an einem WGSL-Kernel auch in der numpy-Fassung nachziehen; `tests/test_gpu.py` vergleicht beide Bilder.
 - **XVIII Baustein-Editor** (28. Dezember 2026, 1.26.0): Paket `plotart/nodes`, Beispiele 130–139.
 - **1.26.0** führt außerdem Kotlin (Block I) mit allen anderen Teilen zusammen.
+- **XIX Neue Studio-Oberfläche** (28. Dezember 2026, 1.28.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.27.0 ist für die Einbettung in Websites und React vergeben.
 - **III, V, VI** (weitere Algorithmen, Morphogenese, Processing-Bibliotheken) sind noch nicht eingeplant.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.

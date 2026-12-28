@@ -200,8 +200,8 @@ def build(out: Path, pyodide_url: str) -> Path:
         "short_name": "plotart",
         "start_url": ".",
         "display": "standalone",
-        "background_color": "#ecebe7",
-        "theme_color": "#ecebe7",
+        "background_color": "#f3f4f5",
+        "theme_color": "#f3f4f5",
         "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}] if icons else [],
     }
     (out / "manifest.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=2),
@@ -222,8 +222,10 @@ def build(out: Path, pyodide_url: str) -> Path:
         html = html.replace("</head>", "\n".join(head) + "\n</head>", 1)
         (out / dst).write_text(html, encoding="utf-8")
     shutil.copy2(STATIC / "ausgabe.html", out / "ausgabe.html")    # output window: no Python needed
-    for name in ("nodes.js", "nodes.css"):                         # node editor
+    for name in ("nodes.js", "nodes.css", "studio.css", "ui.js", "icons.svg", "LIZENZEN.txt"):
         shutil.copy2(STATIC / name, out / name)
+    for folder in ("fonts", "thumbs"):                             # typefaces, preview images of the gallery
+        shutil.copytree(STATIC / folder, out / folder, dirs_exist_ok=True)
 
     vendor = out / "vendor"
     vendor.mkdir(exist_ok=True)
