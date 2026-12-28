@@ -10,6 +10,7 @@ mathart.py     curves, function plots & numerical integration, ODEs & attractors
 layout.py      rectangle tilings, grid worms, even points on surfaces
 life.py        particle life, primordial particles, Lenia
 motion.py      turmites (Langton's ant), kinematic chains, phase separation (Cahn-Hilliard)
+meshes.py      polyhedra, Conway operators, geodesic domes, subdivision, lattices, minimal surfaces
 organic.py     isosurfaces, metaballs, growing surfaces, phyllotaxis
 physics.py     lightning (dielectric breakdown), fluids, soft bodies
 ornament.py    tilings (Archimedean, Spectre, Penrose), star patterns, wallpaper groups, Chladni
@@ -24,4 +25,4 @@ material.py    watercolour, paper marbling, domain-warped noise
 Everything is pure Python (numpy/scipy are used for speed when available) and
 deterministic: functions that need randomness use the sketch's seeded generator.
 """
-from . import analog, engrave, glitch, growth, layout, life, material, mathart, motion, organic, ornament, patterns, physics, scenery, simulation, technical, textile  # noqa: F401  (registers the tools)
+from . import analog, engrave, glitch, growth, layout, life, material, mathart, meshes, motion, organic, ornament, patterns, physics, scenery, simulation, technical, textile  # noqa: F401  (registers the tools)

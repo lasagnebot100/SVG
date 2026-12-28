@@ -48,8 +48,9 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Analog & Fläche:** Fotogramm mit Tiefenschärfe und Korn, Tuschestriche mit Druckkurve, Wellenlinien aus zwei Bildern, Rechteck-Parkett, Rasterwürmer, gleichmäßige Punkte auf 3D-Körpern, Bewegungskurven für Parameter
 - **Textil, Gravur & Farbversatz:** Flechtwerk, Schottenkaro, Sashiko, Ziegelverbände, Guilloche, Kupferstich, Druckraster, Op-Art-Linse, Leiterplatte, isometrische Blöcke, ASCII, Formübergänge, RGB-Versatz
 - **Landschaft, Glas & Plakat:** Pixellandschaften, Wander-, See-, Mond- und Wetterkarten, leuchtendes Glas, Plakate und Messgeräte
+- **Polyeder, Kuppeln & Gitter:** Vielflächner aus Kurzschrift, geodätische Kuppeln, Minimalflächen, Körper ziehen, runden und zum Gitter machen
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **138 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **142 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
@@ -502,6 +503,36 @@ mesh(punkte, flaechen, True)
 - **Quellen:** [Surface Nets, Mikola Lysenko](https://0fps.net/2012/07/12/smooth-voxel-terrain-part-2/) · [Cellular Forms, Andy Lomas](https://research.gold.ac.uk/id/eprint/24732) (Vorbild, nicht nachgebaut) · [Phyllotaxis, The Algorithmic Beauty of Plants](https://www.algorithmicbotany.org/papers/abop/abop-ch4.pdf)
 - **Beispiele:** Skizzen 82–85.
 
+## Polyeder, Kuppeln & Gitter
+
+Alles hier liefert `(punkte, flächen)` für `mesh()` und lässt sich beliebig hintereinanderschalten: erst bauen, dann ziehen, runden, zum Gitter aufbrechen.
+
+| Funktion | Was entsteht |
+|---|---|
+| `polyhedron(name, size)` | die fünf platonischen Körper |
+| `conway("tI", size)` | Vielflächner aus John Conways Kurzschrift: `"tI"` Fußball, `"wD"` Wirbel, `"k5tI"` Pyramiden nur auf den Fünfecken; eigene Körper über `start=` |
+| `geodesic(teilung, size, dome)` | geodätische Kugel oder Kuppel |
+| `minimal_surface(name, size, detail)` | Enneper, Katenoid und Helikoid (mit Übergang `morph`), Bour, Scherk; Gyroid, Schwarz P und D (brauchen numpy) |
+| `extrude_faces(körper, höhe, scale, twist)` | zieht Flächen heraus, eine Höhe für alle oder je Fläche |
+| `subdivide_mesh(körper, schritte, smooth)` | unterteilt und rundet nach Catmull-Clark |
+| `smooth_mesh(körper, schritte)` | glättet, ohne merklich zu schrumpfen |
+| `lattice(körper, width, depth)` | Gitter aus Stegen mit echten Öffnungen, gut für GLB-Export und 3D-Druck |
+| `mesh_edges(körper)` | jede Kante einmal, für Drahtmodelle mit `line3d()` |
+
+```python
+size(800, 800)
+no_stroke()
+lights()
+translate(width / 2, height / 2)
+rotate_x(-0.5)
+körper = extrude_faces(conway("cD", 150), 70, 0.6, 0.3)     # aus jeder Fläche ein Arm
+fill("#e8a35c")
+mesh(*lattice(subdivide_mesh(körper), 0.4, 6), True)        # runden und zum Gitter machen
+```
+
+- **Quellen:** [Conway-Notation, George W. Hart](https://www.georgehart.com/virtual-polyhedra/conway_notation.html) · [Catmull & Clark 1978](https://doi.org/10.1016/0010-4485(78)90110-0) · [Glätten ohne Schrumpfen, Gabriel Taubin 1995](https://doi.org/10.1145/218380.218473)
+- **Beispiele:** Skizzen 146–149.
+
 ## Bewegung & Struktur
 
 | Funktion | Was entsteht |
@@ -869,7 +900,7 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` · `dashes()` · `morph_shapes()` |
 | **Parameter** | `param(name, standard, min, max, step)` · `param(name, "a", options=[…])` · `param(name, True)` · `param(name, "#1f5fbf")` |
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
-| **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
+| **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `polyhedron()` · `conway()` · `geodesic()` · `minimal_surface()` · `extrude_faces()` · `subdivide_mesh()` · `smooth_mesh()` · `lattice()` · `mesh_edges()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
 | **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` |
 | **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` |
 | **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` |
@@ -1022,6 +1053,10 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 143 | Plakat: Industrie-Etikett | `rect_tiling()`: Warnband, Codes, Zielscheiben, Nummern |
 | 144 | Plakat: Eine Form, ein Wort | Möbiusband, Rosette, Ringe, Fächer, Knoten (Animation) |
 | 145 | Plakat: Messgeräte | neun Instrumente mit Werten aus der Zeichnung (Animation) |
+| 146 | 3D: Polyeder-Familie aus Kurzschrift | `conway()`: neun Körper aus einem (Animation) |
+| 147 | 3D: Geodätische Kuppel bei Nacht | `geodesic()` + `lattice()` (Animation) |
+| 148 | 3D: Minimalflächen | `minimal_surface()`: Gyroid, Schwarz, Katenoid ↔ Helikoid (Animation) |
+| 149 | 3D: Seeanemone aus gezogenen Flächen | `extrude_faces()` + `subdivide_mesh()` + `lattice()` (Animation) |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -1139,7 +1174,7 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, patterns, ornament, mathart, material, glitch
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, meshes, patterns, ornament, mathart, material, glitch
 │   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
