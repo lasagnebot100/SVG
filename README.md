@@ -46,8 +46,9 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Bewegung & Struktur:** Langtons Ameise und Turmiten, Tentakel und Ketten, Entmischung wie Öl in Wasser
 - **Analog & Fläche:** Fotogramm mit Tiefenschärfe und Korn, Tuschestriche mit Druckkurve, Wellenlinien aus zwei Bildern, Rechteck-Parkett, Rasterwürmer, gleichmäßige Punkte auf 3D-Körpern, Bewegungskurven für Parameter
 - **Textil, Gravur & Farbversatz:** Flechtwerk, Schottenkaro, Sashiko, Ziegelverbände, Guilloche, Kupferstich, Druckraster, Op-Art-Linse, Leiterplatte, isometrische Blöcke, ASCII, Formübergänge, RGB-Versatz
+- **Landschaft, Glas & Plakat:** Pixellandschaften, Wander-, See-, Mond- und Wetterkarten, leuchtendes Glas, Plakate und Messgeräte
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **117 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **123 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -533,6 +534,23 @@ rgb_split(motiv, 6)
 - **Vorbilder** (Technik selbst nachgebaut, kein fremder Code, keine Werke kopiert): [linjal.app/patterns](https://linjal.app/patterns) · [Adam Fuhrer](https://adamfuhrer.com/)
 - **Beispiele:** Skizzen 100–117.
 
+## Landschaft, Glas & Plakat
+
+| Funktion | Was entsteht |
+|---|---|
+| `dither_colors(feld, farben)` | wenige Farben im Punktmuster alter Pixelgrafik, für `image(…, smooth=False)` |
+| `hillshade(feld, height, azimuth)` | Schummerung eines Höhenfelds wie auf Wanderkarten |
+| `glass_lights(w, h, [(x, y, r), …], form)` | dunkles Glas, dessen Ränder in Farben aufleuchten: Kugel, Stern, Herz, Tropfen (braucht numpy) |
+
+```python
+size(800, 800)
+feld = [[noise(x * 0.02, y * 0.02) for x in range(200)] for y in range(200)]
+image(colorize(hillshade(feld, 40), ["#1d2b3a", "#f4e9d0"]), 0, 0, width, height)
+```
+
+- **Vorbild** (Technik selbst nachgebaut, kein fremder Code): [linjal.app/patterns](https://linjal.app/patterns) · Schummerung nach [Horn 1981](https://doi.org/10.1109/PROC.1981.11918)
+- **Beispiele:** Skizzen 140–145. Die Nummern dazwischen sind für WebGPU und den Node-Editor reserviert.
+
 ## Glitch & Bild
 
 Bilder absichtlich stören oder in Punkte verwandeln. Eingabe ist ein Bild aus `load_image()`, `snapshot()` oder `colorize()`, Ergebnis ein neues Bild. Braucht numpy und Pillow.
@@ -759,7 +777,7 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` |
 | **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` |
 | **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` |
-| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` |
+| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` · `dither_colors()` · `hillshade()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
 | **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` |
 
@@ -886,6 +904,12 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 115 | Bild: Planet aus Zeichen | `ascii_art()` (Animation) |
 | 116 | Muster: Lichtbalken | Verläufe im Mischmodus SCREEN (Animation) |
 | 117 | Muster: Blumenranken | Blätter, Locken und Blüten entlang von Noise-Wegen |
+| 140 | Bild: Pixellandschaft | `dither_colors()`: Bergsee, Wüste, Stadt bei Tag, Abend und Nacht (Animation) |
+| 141 | Karte: Erfundenes Land | `hillshade()` + `contour_lines()`: Wander-, See-, Mond- und Wetterkarte |
+| 142 | Material: Glaslichter | `glass_lights()` (Animation) |
+| 143 | Plakat: Industrie-Etikett | `rect_tiling()`: Warnband, Codes, Zielscheiben, Nummern |
+| 144 | Plakat: Eine Form, ein Wort | Möbiusband, Rosette, Ringe, Fächer, Knoten (Animation) |
+| 145 | Plakat: Messgeräte | neun Instrumente mit Werten aus der Zeichnung (Animation) |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 

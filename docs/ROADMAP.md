@@ -101,6 +101,11 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ `guilloche()`, `engrave()`, `halftone()`, `bulge()`, `morph_shapes()`, `ascii_art()`
 - ✅ `circuit_board()`, `iso_point()`, `iso_box()`, `rgb_split()`
 
+### ✅ XVI – Landschaft, Glas & Plakat (Version 1.25.0, Modul `algorithms/scenery.py`, Beispiele 140–145)
+
+- ✅ `dither_colors()`, `hillshade()`, `glass_lights()`
+- ✅ Pixellandschaft, vier Kartenarten, Glaslichter, Industrie-Etikett, Plakat mit Form und Wort, Messgeräte
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
