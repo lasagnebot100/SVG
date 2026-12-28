@@ -108,7 +108,8 @@ def _glb(sk) -> bytes | None:
 
 def _template(folder: str) -> dict[str, bytes]:
     root = HERE / folder
-    return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*"))
+    # all templates are text; git may check them out with CRLF on Windows
+    return {p.relative_to(root).as_posix(): p.read_bytes().replace(b"\r\n", b"\n") for p in sorted(root.rglob("*"))
             if p.is_file() and "node_modules" not in p.parts}
 
 
