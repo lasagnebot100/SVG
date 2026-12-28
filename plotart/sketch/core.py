@@ -22,7 +22,7 @@ IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 OSC_VALUES: dict = {}       # address → list of values (latest message), shared by all sketches
 
 CATEGORIES = ["Leinwand", "Farbe & Stil", "Formen", "Eigene Formen", "Geometrie", "Transformation", "3D",
-              "Text & Bild", "Bilder & Daten", "Pixel & Filter", "Shader", "Animation", "Ton & Interaktion", "Wachstum", "Simulation", "Muster", "Mathe-Kunst", "Farbe & Material", "Glitch & Bild", "Zufall & Noise", "Mathe",
+              "Text & Bild", "Bilder & Daten", "Pixel & Filter", "Shader", "GPU-Partikel", "Animation", "Ton & Interaktion", "Wachstum", "Simulation", "Muster", "Mathe-Kunst", "Farbe & Material", "Glitch & Bild", "Zufall & Noise", "Mathe",
               "Parameter", "Edition", "Werkzeuge"]
 
 
@@ -182,6 +182,7 @@ class Sketch:
         self.bpm = 120.0
         self.beats_per_bar = 4
         self.beat = 0.0
+        self._cloud_count: tuple | None = None      # draw_fractal_cloud(): wanted and possible number of points
 
     # ------------------------------------------------------------------ helpers
     def _c(self, args):
@@ -1145,6 +1146,66 @@ class Sketch:
         self.items = []
         self.items.append(Item("image", {"png": to_png(rgba, pw, ph), "x": 0, "y": 0, "w": self.width,
                                          "h": self.height, "smooth": True}, self._style, None))
+
+    # ------------------------------------------------------------------ GPU particles (WebGPU)
+    def _gpu_picture(self, render, x, y, w, h, scale):
+        """Render pixels with render(pixel_width, pixel_height) and add them as an image."""
+        from .export import px_per_unit
+        from .gpu import picture_size
+        from .shader import to_png
+        w = self.width - x if w is None else w
+        h = self.height - y if h is None else h
+        pw, ph = picture_size(w, h, scale or px_per_unit(self, dpi=96))
+        self._add("image", {"png": to_png(render(pw, ph), pw, ph), "x": x, "y": y, "w": w, "h": h, "smooth": True})
+
+    @api("GPU-Partikel")
+    def create_gpu_particles(self, count=500_000, start="zufall", colors=None, drag=0.96, bounds="rand", life=0,
+                             wgsl=None, fallback=None):
+        """Bis zu 8 Millionen Teilchen auf der Grafikkarte (WebGPU, braucht numpy; ohne WebGPU rechnet der Prozessor
+        mit weniger). start: "zufall", "kreis", "ring", "mitte", Punkte oder ein Bild. bounds: "rand" (läuft drüben
+        weiter), "abprallen", "offen". life: mittlere Lebensdauer in Schritten (0 = ewig). colors: feste Farben.
+        Kräfte: .curl(stärke, scale) .attract(x, y, stärke, radius) .swirl(…) .gravity(x, y) .go_home(stärke),
+        .clear_forces(); dann .step(). wgsl: eigene Kraft fn force(pos, vel, time, id) -> vec2f."""
+        from .gpu import GPUParticles
+        return GPUParticles(count, self.width, self.height, start, colors, drag, bounds, life, wgsl, fallback, self.rng)
+
+    @api("GPU-Partikel")
+    def draw_gpu_particles(self, particles, colors=None, background=None, trail=0.0, brightness=1.0, glow=0.0,
+                           speed=4.0, scale=None):
+        """Zeichnet die Teilchen als Bild über die ganze Leinwand. colors: Farbverlauf nach Tempo (speed = Tempo der
+        letzten Farbe), ohne Angabe die eigenen Farben. trail: Nachleuchten 0–0.99, glow: dichte Stellen werden weiß."""
+        self._gpu_picture(lambda pw, ph: particles.render(pw, ph, colors, background, trail, brightness, glow, speed),
+                          0, 0, None, None, scale)
+
+    @api("GPU-Partikel")
+    def create_fractal_form(self, form="tetraeder", maps=5):
+        """Form für draw_fractal_cloud(): "tetraeder", "oktaeder", "schwamm" (Menger), "kreuz" (Vicsek), "zufall"
+        (maps Abbildungen) oder eine Liste von (Verkleinerung, (rx, ry, rz), (x, y, z))."""
+        from .gpu import FractalForm
+        return FractalForm.make(form, maps, self.rng)
+
+    @api("GPU-Partikel")
+    def draw_fractal_cloud(self, form, to=None, morph=0.0, count=1_000_000, rotate=(0.0, 0.0, 0.0), zoom=1.0,
+                           colors=None, background=None, light=(-0.5, -0.8, 0.6), ao=1.0, shadow=1.0, ambient=0.35,
+                           fog=0.25, brightness=1.0, x=0, y=0, w=None, h=None, scale=None):
+        """3D-Fraktal aus Millionen beleuchteter Punkte (WebGPU, braucht numpy). to + morph (0–1): Übergang zu einer
+        zweiten Form. rotate: Winkel um x (Neigung), y (Drehteller), z. light: Richtung zum Licht. ao: dunkle Winkel, shadow: Schatten."""
+        from .gpu import FractalForm, GPUError, limit_count, render_cloud
+        for f in (form, to):
+            if not (isinstance(f, FractalForm) or (f is None and f is to)):
+                raise GPUError("draw_fractal_cloud(): Formen entstehen mit create_fractal_form().")
+        if self._cloud_count is None or self._cloud_count[0] != count:      # check (and tell) only once
+            self._cloud_count = (count, limit_count(count, "draw_fractal_cloud()"))
+        n = self._cloud_count[1]
+        self._gpu_picture(lambda pw, ph: render_cloud(form, to, morph, pw, ph, n, int(self.seed) & 0xFFFFF, rotate, zoom,
+                                                      colors, background, light, ao, shadow, ambient, fog, brightness),
+                          x, y, w, h, scale)
+
+    @api("GPU-Partikel")
+    def gpu_info(self):
+        """Text, worauf GPU-Partikel gerade rechnen, z. B. „WebGPU: NVIDIA …“ oder „Prozessor (numpy)“."""
+        from .gpu import info
+        return info()
 
     # ------------------------------------------------------------------ sound & interaction
     @api("Ton & Interaktion")

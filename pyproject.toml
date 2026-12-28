@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plotart"
-version = "1.25.0"
+version = "1.26.0"
 description = "Generative Kunst mit Python – p5-ähnliche Skizzen-Sprache, Live-Studio, SVG/PNG/Plotter-Export"
 requires-python = ">=3.11"
 readme = "README.md"
@@ -12,9 +12,9 @@ dependencies = []
 
 [project.optional-dependencies]
 png = ["Pillow"]
-full = ["Pillow", "numpy", "imageio-ffmpeg", "shapely", "moderngl"]
+full = ["Pillow", "numpy", "imageio-ffmpeg", "shapely", "moderngl", "wgpu"]
 geometry = ["shapely"]
-gpu = ["moderngl"]
+gpu = ["moderngl", "wgpu", "numpy"]
 video = ["Pillow", "imageio-ffmpeg"]
 live = ["LinkPython-extern", "ndi-python", "numpy", "Pillow"]
 spout = ["SpoutGL; sys_platform == 'win32' and python_version < '3.14'", "moderngl", "numpy", "Pillow"]

@@ -39,7 +39,7 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
   - ✅ R-Skripte (aRtsy, ggplot2) über `Rscript` am Computer, mit Seed, Reglern (`plotart_param()`) und Fehlerzeile
   - ✅ R im Browser über webR 0.6.0
   - ✅ Beispiele: Basisgrafik, aRtsy, ggplot2
-- ✅ **Kotlin (gȧrt)** – Version 1.24.0, `plotart/languages/kotlin.py`:
+- ✅ **Kotlin (gȧrt)** – Version 1.26.0, `plotart/languages/kotlin.py`:
   - ✅ Kotlin-Programme mit gȧrt und Skia im Studio: Seed, Regler, Animationen, Fehlerzeile; braucht nur Java 21 oder neuer
   - ✅ gȧrt statt OPENRNDR, weil OPENRNDR zum Zeichnen ein OpenGL-Fenster braucht und Skia direkt Bilder liefert
   - ⬜ Kotlin-Farbhervorhebung im Editor, SVG-Export aus Kotlin, Maus und Tastatur
@@ -106,7 +106,14 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ `dither_colors()`, `hillshade()`, `glass_lights()`
 - ✅ Pixellandschaft, vier Kartenarten, Glaslichter, Industrie-Etikett, Plakat mit Form und Wort, Messgeräte
 
-### ✅ Baustein-Editor (Modul `plotart/nodes`, Beispiele 130–139)
+### ✅ XVII – GPU-Partikel (Version 1.26.0, Modul `sketch/gpu.py`, Beispiele 120–124)
+
+- ✅ `create_gpu_particles()`, `draw_gpu_particles()`: bis zu 8 Millionen Teilchen über WebGPU, eigene Kräfte in WGSL
+- ✅ `create_fractal_form()`, `draw_fractal_cloud()`: beleuchtete 3D-Fraktale mit Übergang zwischen zwei Formen
+- ✅ Ersatzweg über numpy, wenn es kein WebGPU gibt
+- ⬜ Auf echten Grafikkarten messen (Windows, Mac, Handy)
+
+### ✅ XVIII – Baustein-Editor (Version 1.26.0, Modul `plotart/nodes`, Beispiele 130–139)
 
 - ✅ Bausteine verbinden statt Code schreiben, Übersetzung in eine normale Skizze
 - ✅ Bausteine für Bilder, Ton, 3D, Simulationen und Shader (107 insgesamt)
