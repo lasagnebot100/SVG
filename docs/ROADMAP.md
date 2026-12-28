@@ -86,10 +86,10 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ `metaballs()`, `isosurface()`, `SurfaceGrowth()`, `lathe()`, `phyllotaxis()`, `phyllotaxis3d()`
 - ✅ `mesh()` mit einer Farbe je Fläche
 
-### ✅ Baustein-Editor (Modul `plotart/nodes`, Beispiele 130–133)
+### ✅ Baustein-Editor (Modul `plotart/nodes`, Beispiele 130–139)
 
 - ✅ Bausteine verbinden statt Code schreiben, Übersetzung in eine normale Skizze
-- ⬜ Weitere Bausteine: Bilder, Ton, 3D, Simulationen, Shader
+- ✅ Bausteine für Bilder, Ton, 3D, Simulationen und Shader (107 insgesamt)
 - ⬜ Eigene Bausteine aus einer Gruppe machen; Vorschau direkt im Baustein
 
 ### III – Weitere Algorithmen (Ergänzung zu B)

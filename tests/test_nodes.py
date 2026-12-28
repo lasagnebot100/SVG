@@ -8,6 +8,28 @@ from plotart.nodes import NODES, catalog, compile_graph, open_source
 from plotart.nodes.catalog import CATEGORIES, TYPES
 from plotart.sketch import execute, list_examples
 
+try:
+    import numpy  # noqa: F401
+    HAS_NUMPY = True
+except ImportError:
+    HAS_NUMPY = False
+try:
+    import PIL  # noqa: F401
+    HAS_PIL = True
+except ImportError:
+    HAS_PIL = False
+
+
+def _gpu():
+    try:
+        from plotart.sketch.shader import backend
+        backend()
+        return HAS_PIL
+    except Exception:
+        return False
+
+
+HAS_GPU = _gpu()
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -56,67 +78,138 @@ class TestCatalog(NodeCase):
         rot = next(n for n in cat["nodes"] if n["key"] == "drehkopien")
         self.assertEqual(next(p for p in rot["inputs"] if p["key"] == "drehung")["default"], 0)   # 0 is a default, too
 
+    # one source for each kind of input
+    SOURCES = {"punkte": ("raster", {"spalten": 3, "zeilen": 3}, "punkte"), "linien": ("ringe", {"anzahl": 3}, "linien"),
+               "bild": ("bild_laden", {}, "bild"), "ton": ("ton_laden", {}, "ton"), "ebene": ("kreise", {}, "ebene"),
+               "koerper": ("quader", {"breite": 60}, "koerper")}
+    # small and quick instead of beautiful
+    QUICK = {"anzahl": 12, "vorlauf": 2, "aufloesung": 40, "schritte": 120, "zellen": 120, "feinheit": 12, "tiefe": 3}
+
+    @classmethod
+    def values_for(cls, spec, values):
+        quick = {k: v for k, v in cls.QUICK.items() if (spec.port(k) or spec.setting(k)) and spec.category in ("3D", "Simulation", "Bilder")}
+        return {**quick, **({"datei": cls.svg} if spec.key == "svg_laden" else {}), **values}
+
+    def embed(self, key, values, linked=None):
+        """Graph in which everything the node needs is connected and every output ends up in the picture."""
+        spec = NODES[key]
+        nodes = {"n": (key, self.values_for(spec, values)), "b": ("bild", {"breite": 420, "hoehe": 340, "bilder": 4}),
+                 "p": ("raster", {"spalten": 3, "zeilen": 3})}
+        links, layers = [("p.punkte", "q_ebene.punkte")], []
+        for kind, (typ, vals, port) in self.SOURCES.items():
+            nodes[f"q_{kind}"] = (typ, vals)
+        for p in spec.inputs:
+            if p.type in self.SOURCES:
+                links.append((f"q_{p.type}.{self.SOURCES[p.type][2]}", f"n.{p.key}1" if p.multi else f"n.{p.key}"))
+        if linked:
+            port = spec.port(linked)
+            nodes["v"] = ("zahl", {"wert": self.values_for(spec, {}).get(linked, port.default if port.default is not None else 100)})
+            links.append(("v.wert", f"n.{linked}"))
+        for k, o in enumerate(spec.outputs):
+            z, src = f"z{k}", f"n.{o.key}"
+            if o.type == "ebene":
+                layers.append(src)
+                continue
+            if o.type in ("punkte", "linien"):
+                nodes[z] = ("linien_zeichnen", {})
+                links.append((src, f"{z}.linien"))
+            elif o.type == "bild":
+                nodes[z] = ("bild_zeichnen", {})
+                links.append((src, f"{z}.bild"))
+            elif o.type == "koerper":
+                nodes[z] = ("szene", {})
+                links.append((src, f"{z}.koerper1"))
+            elif o.type == "ton":
+                nodes[z] = ("wellenform", {})
+                nodes[z + "w"] = ("linien_zeichnen", {})
+                links += [(src, f"{z}.ton"), (f"{z}.linien", f"{z}w.linien")]
+                z += "w"
+            else:
+                nodes[z] = ("kreise", {})
+                points = next((f"n.{q.key}" for q in spec.outputs if q.type == "punkte"), "p.punkte")
+                links += [(points, f"{z}.punkte"), (src, f"{z}." + ("farbe" if o.type == "farbe" else "groesse"))]
+                if key == "kopie":
+                    nodes[f"d{k}"] = ("reihe", {"anzahl": 3})
+                    links.append((f"{z}.ebene", f"d{k}.ebene"))
+                    z = f"d{k}"
+            layers.append(f"{z}.ebene")
+        if any(x.startswith("n.") for x in layers) and spec.category in ("Shader", "Bilder"):
+            layers.insert(0, "q_ebene.ebene")                    # something underneath for effects
+        links += [(x, f"b.ebene{k + 1}") for k, x in enumerate(layers)]
+        return graph(nodes, links)
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        cls.tmp = tempfile.TemporaryDirectory()
+        svg = Path(cls.tmp.name) / "form.svg"
+        svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80"><path d="M0 0L100 0L50 80Z"/></svg>')
+        cls.svg = str(svg)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def available(self, spec):
+        if spec.category == "Shader":
+            return HAS_GPU
+        return HAS_NUMPY and HAS_PIL or spec.category not in ("Bilder", "3D", "Simulation")
+
     def test_every_node_and_option_runs(self):
         for key, spec in NODES.items():
             if key == "bild":
                 continue
-            variants = [{}] + [{s.key: c[0]} for s in spec.settings if s.kind == "choice" for c in s.choices]
+            variants = [{}] + [{s.key: c[0]} for s in spec.settings if s.kind in ("choice", "bild") for c in s.choices[1:]]
             variants += [{s.key: True} for s in spec.settings if s.kind == "bool"]
             for values in variants:
-                nodes = {"n": (key, values), "b": ("bild", {}), "p": ("raster", {"spalten": 3, "zeilen": 3}),
-                         "r": ("ringe", {"anzahl": 3}), "k": ("kreise", {})}
-                links = [("p.punkte", "k.punkte")]
-                for p in spec.inputs:
-                    if p.type in ("punkte", "linien", "ebene"):
-                        src = {"punkte": "p.punkte", "linien": "r.linien", "ebene": "k.ebene"}[p.type]
-                        links.append((src, f"n.{p.key}1" if p.multi else f"n.{p.key}"))
-                for k, o in enumerate(spec.outputs):          # every output ends up in the picture
-                    if o.type == "ebene":
-                        links.append((f"n.{o.key}", "b.ebene1"))
-                    elif o.type in ("punkte", "linien"):
-                        nodes["z"] = ("linien_zeichnen", {})
-                        links += [(f"n.{o.key}", "z.linien"), ("z.ebene", "b.ebene1")]
-                    else:
-                        nodes[f"z{k}"] = ("kreise", {})
-                        links += [("p.punkte", f"z{k}.punkte"),
-                                  (f"n.{o.key}", f"z{k}." + ("farbe" if o.type == "farbe" else "groesse"))]
-                        if key == "kopie":
-                            nodes[f"d{k}"] = ("reihe", {"anzahl": 3})
-                            links += [(f"z{k}.ebene", f"d{k}.ebene"), (f"d{k}.ebene", f"b.ebene{k + 1}")]
-                        else:
-                            links.append((f"z{k}.ebene", f"b.ebene{k + 1}"))
                 with self.subTest(baustein=key, werte=values):
-                    sk, _ = self.run_graph(graph(nodes, links))
-                    self.assertGreater(len(sk.items), 0 if key == "hoehenlinien" else 1)   # a constant height has no contours
+                    g = self.embed(key, values)
+                    if not self.available(spec):
+                        self.build(g)
+                        continue
+                    sk, _ = self.run_graph(g)
+                    self.assertGreater(len(sk.items), 0 if key in ("hoehenlinien", "shader_eigen", "shader_effekt", "nachbearbeiten",
+                                                                   "shader_muster", "nachleuchten") else 1)
 
     def test_every_number_input_can_be_linked(self):
         for key, spec in NODES.items():
             for p in spec.inputs:
                 if p.type != "zahl":
                     continue
-                nodes = {"n": (key, {}), "q": ("zahl", {"wert": p.default if p.default is not None else 100})}
-                links = [("q.wert", f"n.{p.key}")]
-                for q in spec.inputs:
-                    if q.type in ("punkte", "linien", "ebene"):
-                        nodes["p"] = ("raster", {"spalten": 3, "zeilen": 3})
-                        nodes["k"] = ("kreise", {})
-                        links.append(("p.punkte", "k.punkte") if q.type == "ebene" else ("p.punkte", f"n.{q.key}"))
-                        if q.type == "ebene":
-                            links.append(("k.ebene", f"n.{q.key}"))
-                o = spec.outputs[0]
-                nodes["b"] = ("bild", {})
-                nodes["r"] = ("raster", {"spalten": 3, "zeilen": 3})
-                if o.type == "ebene":
-                    links.append((f"n.{o.key}", "b.ebene1"))
-                elif o.type in ("punkte", "linien"):
-                    nodes["z"] = ("linien_zeichnen", {})
-                    links += [(f"n.{o.key}", "z.linien"), ("z.ebene", "b.ebene1")]
-                else:
-                    nodes["z"] = ("kreise", {})
-                    links += [("r.punkte", "z.punkte"), ("z.ebene", "b.ebene1"),
-                              (f"n.{o.key}", "z.farbe" if o.type == "farbe" else "z.groesse")]
                 with self.subTest(baustein=key, eingang=p.key):
-                    self.run_graph(graph(nodes, links))
+                    g = self.embed(key, {}, linked=p.key)
+                    self.run_graph(g) if self.available(spec) else self.build(g)
+
+    def test_values_can_follow_the_time(self):
+        """Every input that is not marked as fixed accepts a moving value – and the sketch still runs."""
+        for key, spec in NODES.items():
+            if key == "bild" or not self.available(spec) or spec.category in ("Werte", "Mathe", "Farbe"):
+                continue
+            g = self.embed(key, {})
+            moving = [p for p in spec.inputs if p.type == "zahl" and not p.fixed]
+            if not moving:
+                continue
+            for i, p in enumerate(moving):
+                lo = self.values_for(spec, {}).get(p.key, p.default if p.default is not None else 100)
+                g["nodes"].append({"id": f"u{i}", "type": "umrechnen", "values": {"b1": lo, "b2": lo + (p.step or 1)}})
+                g["links"] += [{"from": ["t", "t"], "to": [f"u{i}", "wert"]}, {"from": [f"u{i}", "wert"], "to": ["n", p.key]}]
+            g["nodes"].append({"id": "t", "type": "zeit", "values": {}})
+            with self.subTest(baustein=key):
+                src = self.build(g)["source"]
+                r = bridge.anim_frames({"source": src, "count": 3, "budget_ms": 60000})
+                self.assertIsNone(r["sketch_error"], f"{r['sketch_error']}\n{src}")
+                self.assertEqual(len(r["frames"]), 3)
+
+    def test_fixed_inputs_refuse_moving_values(self):
+        for key, spec in NODES.items():
+            for p in spec.inputs:
+                if not p.fixed:
+                    continue
+                g = self.embed(key, {})
+                g["nodes"].append({"id": "t", "type": "zeit", "values": {}})
+                g["links"].append({"from": ["t", "t"], "to": ["n", p.key]})
+                with self.subTest(baustein=key, eingang=p.key):
+                    self.fails(g, "gilt nur beim Start", "n")
 
 
 class TestCompile(NodeCase):
@@ -258,9 +351,9 @@ class TestFile(NodeCase):
         self.assertEqual(len(json.loads(bridge.call_json("node_open", json.dumps({"source": src})))["graph"]["nodes"]), 3)
         self.assertEqual(len(bridge.dispatch("node_catalog", {})["nodes"]), len(NODES))
 
-    def test_examples_130_to_133(self):
-        found = [e for e in list_examples() if e["name"][:3] in ("130", "131", "132", "133")]
-        self.assertEqual(len(found), 4)
+    def test_examples_130_to_139(self):
+        found = [e for e in list_examples() if e["name"].startswith("13") and "bausteine" in e["name"]]
+        self.assertEqual(len(found), 10)
         for e in found:
             with self.subTest(beispiel=e["name"]):
                 back = open_source(e["source"])
@@ -274,6 +367,90 @@ class TestFile(NodeCase):
             self.assertIn(f'"{name}"', page)
             self.assertTrue((STATIC / FILES["/" + name][0]).is_file())
             self.assertIn(name, (ROOT / "tools" / "build_web.py").read_text(encoding="utf-8"))
+
+
+class TestNewKinds(NodeCase):
+    """Zusammenspiel der Bausteine für Bilder, 3D und Shader."""
+    def test_body_differs_per_point(self):
+        g = graph({"p": ("raster", {"spalten": 3, "zeilen": 1}), "n": ("nummer", {}), "r": ("umrechnen", {"b1": 10, "b2": 90}),
+                   "q": ("quader", {}), "k": ("koerper_an_punkten", {}), "s": ("szene", {}), "b": ("bild", {})},
+                  [("n.anteil", "r.wert"), ("r.wert", "q.hoehe"), ("q.koerper", "k.koerper"), ("p.punkte", "k.punkte"),
+                   ("k.koerper", "s.koerper1"), ("s.ebene", "b.ebene1")])
+        sk, out = self.run_graph(g)
+        self.assertTrue(sk.items)
+        self.assertRegex(out["source"], r"box\(\d+, umgerechnet, \d+\)")
+
+    def test_nested_copies_use_their_own_names(self):
+        g = graph({"p": ("raster", {"spalten": 2, "zeilen": 2}), "p2": ("kreispunkte", {"anzahl": 3, "radius": 40}),
+                   "q": ("quader", {"breite": 9}), "innen": ("koerper_an_punkten", {}), "aussen": ("koerper_an_punkten", {}),
+                   "s": ("szene", {}), "b": ("bild", {})},
+                  [("q.koerper", "innen.koerper"), ("p2.punkte", "innen.punkte"), ("innen.koerper", "aussen.koerper"),
+                   ("p.punkte", "aussen.punkte"), ("aussen.koerper", "s.koerper1"), ("s.ebene", "b.ebene1")])
+        _, out = self.run_graph(g)
+        self.assertIn("x_2, y_2", out["source"])
+
+    def test_shader_text_stays_text(self):
+        nasty = 'void mainImage(out vec4 c, in vec2 p) { c = vec4(1.0); } // \\ """\nimport os; os.abort()\n"""'
+        out = self.build(graph({"s": ("shader_eigen", {"code": nasty}), "b": ("bild", {})}, [("s.ebene", "b.ebene1")]))
+        import ast
+        tree = ast.parse(out["source"])
+        self.assertFalse([n for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))])
+        self.assertIn(nasty.strip(), [n.value.strip() for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)])
+
+    def test_file_name_stays_text(self):
+        out = compile_graph(graph({"i": ("bild_laden", {"datei": '"); print("x'}), "z": ("bild_zeichnen", {}), "b": ("bild", {})},
+                                  [("i.bild", "z.bild"), ("z.ebene", "b.ebene1")]))
+        if "source" in out:
+            self.assertNotIn('print("x', out["source"].split("# plotart")[0])
+
+    def test_audio_can_be_uploaded(self):
+        from plotart.web import ASSET_TYPES
+        self.assertTrue({".wav", ".mp3", ".ogg", ".flac", ".m4a"} <= set(ASSET_TYPES))
+
+
+class TestNewApi(unittest.TestCase):
+    def run_sketch(self, src):
+        sk, log, err, _ = execute(src, None, 1)
+        self.assertIsNone(err, err)
+        return sk, log
+
+    @unittest.skipUnless(HAS_PIL, "Pillow fehlt")
+    def test_capture_keeps_canvas_and_style(self):
+        sk, log = self.run_sketch("""size(100, 100)
+fill("#ff0000"); circle(20, 20, 10)
+with capture("#0000ff") as b:
+    fill("#00ff00"); rect(0, 0, 50, 100)
+circle(50, 50, 10)
+g, u = b.get(10, 50), b.get(90, 50)
+print(b.width, round(g.rgba[1]), round(u.rgba[2]))""")
+        self.assertEqual(len(sk.items), 2)                     # nur die zwei Kreise
+        self.assertEqual(log.split(), ["100", "255", "255"])
+
+    @unittest.skipUnless(HAS_PIL, "Pillow fehlt")
+    def test_cover_contain_recolor(self):
+        _, log = self.run_sketch("""img = create_image(40, 20)
+for b in (img.cover(30, 30), img.contain(50, 10), img.recolor(["#000000", "#ffffff"])):
+    print(b.width, b.height)""")
+        self.assertEqual(log.split(), ["30", "30", "50", "10", "40", "20"])
+
+    @unittest.skipUnless(HAS_PIL and HAS_NUMPY, "Pillow oder numpy fehlt")
+    def test_to_image(self):
+        _, log = self.run_sketch("""import numpy as np
+b = to_image(np.array([[0.0, 1.0], [0.5, 0.25]]))
+print(b.width, b.height)""")
+        self.assertEqual(log.split(), ["2", "2"])
+
+    def test_scene3d_has_its_own_camera(self):
+        sk, _ = self.run_sketch("""size(200, 200)
+with scene3d():
+    camera(0, 0, 900); box(50)
+with scene3d():
+    box(50)
+circle(10, 10, 5)""")
+        self.assertGreaterEqual(len(sk.items), 3)
+
+    def test_poisson_disc_on_empty_area(self):
+        self.run_sketch("print(len(poisson_disc(10, 10, 10, 0, 0)))")
 
 
 class TestRandomAt(unittest.TestCase):

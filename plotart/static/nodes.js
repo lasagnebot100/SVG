@@ -5,17 +5,20 @@
 window.NodeEditor = (() => {
   "use strict";
   const MARK = "# plotart-bausteine ";
-  const COLORS = { zahl: "#7b818c", farbe: "#d9822b", punkte: "#2a9d5c", linien: "#1f5fbf", ebene: "#8b4fbf" };
+  const COLORS = { zahl: "#7b818c", farbe: "#d9822b", punkte: "#2a9d5c", linien: "#1f5fbf", ebene: "#8b4fbf",
+                   bild: "#c0397b", ton: "#0f8b8d", koerper: "#b5532a" };
   const CAT_COLORS = { Ausgabe: "#1d1d1f", Zeichnen: "#8b4fbf", Ebenen: "#b48ad6", Punkte: "#2a9d5c",
-                       "Linien & Formen": "#1f5fbf", Werte: "#7b818c", Mathe: "#a9aeb7", Farbe: "#d9822b" };
+                       "Linien & Formen": "#1f5fbf", Werte: "#7b818c", Mathe: "#a9aeb7", Farbe: "#d9822b",
+                       Bilder: "#c0397b", "Ton & Eingabe": "#0f8b8d", "3D": "#b5532a", Simulation: "#6a8f1f", Shader: "#4a4ad0" };
+  const FILES = { bild: /\.(png|jpe?g|gif|webp|bmp|tiff?)$/i, ton: /\.(wav|mp3|ogg|flac|m4a)$/i, svg: /\.svg$/i };
   const STARTER = "130_bausteine_punktfeld";
-  const WIDTH = 214;
+  const WIDTH = 214, WIDE = 400;                                     // breit: Bausteine mit Code-Feld
 
   let cat = null, defs = {}, casts = new Set();
   let g = { title: "", nodes: [], links: [] };
   let view = { x: 0, y: 0, k: 1 };
   let sel = new Set(), undo = [], redo = [], lastKey = null, lastTime = 0;
-  let active = false, applying = false, req = 0, timer = null, lineMap = {}, failed = null, hinted = false;
+  let active = false, applying = false, req = 0, timer = null, lineMap = {}, failed = null, hinted = false, assets = [];
   let root, world, svg, msgBox, menu = null, drag = null;
   const pointers = new Map();
 
@@ -32,6 +35,7 @@ window.NodeEditor = (() => {
     cat = await backend.call("node_catalog", {});
     for (const d of cat.nodes) defs[d.key] = d;
     casts = new Set(cat.casts.map(c => c.join(">")));
+    await loadAssets();
     root = $("nodeWrap");
     root.innerHTML = "";
     world = el("div", "nw-world");
@@ -50,6 +54,12 @@ window.NodeEditor = (() => {
     root.addEventListener("contextmenu", (e) => { if (isBackground(e.target)) { e.preventDefault(); openMenu(local(e)); } });
     root.addEventListener("keydown", onKey);
   }
+
+  async function loadAssets() {                      // Dateien aus daten/ (nur in der Desktop-Version)
+    try { assets = DESKTOP ? (await backend.call("asset_list", {})).files.map(f => f.name) : []; } catch (e) { assets = []; }
+  }
+  const isWide = (d) => !!d && d.settings.some(s => s.kind === "code");
+  const widthOf = (n) => isWide(defs[n.type]) ? WIDE : WIDTH;
 
   function buildBar() {
     const bar = el("div", "nw-bar");
@@ -149,7 +159,7 @@ window.NodeEditor = (() => {
 
   function renderNode(n) {
     const d = defs[n.type] || { title: "Unbekannt: " + n.type, category: "", doc: "", inputs: [], outputs: [], settings: [] };
-    const box = el("div", "nw-node" + (sel.has(n.id) ? " sel" : "") + (failed === n.id ? " err" : ""));
+    const box = el("div", "nw-node" + (isWide(d) ? " wide" : "") + (sel.has(n.id) ? " sel" : "") + (failed === n.id ? " err" : ""));
     box.dataset.id = n.id;
     box.style.left = n.x + "px"; box.style.top = n.y + "px";
     const head = el("div", "nw-head"); head.title = d.doc;
@@ -180,12 +190,12 @@ window.NodeEditor = (() => {
     input.id = "nw-" + (labelled.n = (labelled.n || 0) + 1); lab.htmlFor = input.id;
     row.append(lab, input);
   }
-  function change(n, key, value) {
+  function change(n, key, value, delay) {
     remember(n.id + "." + key);
     if (n.type === "regler") delete state.params[regName(n)];    // neuer Vorgabewert schlägt den Schieberegler
     if (value === null) delete n.values[key]; else n.values[key] = value;
     if (n.type === "regler") delete state.params[regName(n)];
-    compileSoon();
+    compileSoon(delay);
   }
   const regName = (n) => String(n.values.name ?? "Regler").trim().split(/\s+/).join(" ");
 
@@ -196,6 +206,12 @@ window.NodeEditor = (() => {
       i = el("select");
       for (const [val, lab] of s.choices) i.add(new Option(lab, val));
       i.value = v; i.onchange = () => change(n, s.key, i.value);
+    } else if (FILES[s.kind]) {
+      i = fileSelect(n, s, v);
+    } else if (s.kind === "code") {
+      i = el("textarea"); i.value = v; i.rows = 14; i.spellcheck = false; i.wrap = "off";
+      i.oninput = () => change(n, s.key, i.value, 700);
+      row.classList.add("code");
     } else if (s.kind === "bool") {
       i = el("input"); i.type = "checkbox"; i.checked = !!v; i.onchange = () => change(n, s.key, i.checked);
     } else {
@@ -205,6 +221,29 @@ window.NodeEditor = (() => {
     }
     labelled(row, s.label, i);
     return row;
+  }
+  function fileSelect(n, s, v) {                     // eingebaute Beispiele, eigene Dateien und Hochladen
+    const i = el("select"), own = assets.filter(a => FILES[s.kind].test(a));
+    if (!v) i.add(new Option("wählen …", ""));
+    for (const [val, lab] of s.choices) i.add(new Option(lab, val));
+    for (const a of own) i.add(new Option(a, a));
+    if (v && ![...i.options].some(o => o.value === v)) i.add(new Option(v, v));
+    if (DESKTOP) i.add(new Option("＋ Datei hochladen …", "+"));
+    i.value = v;
+    i.onchange = () => {
+      if (i.value !== "+") return change(n, s.key, i.value, 0);
+      i.value = v;
+      const f = el("input"); f.type = "file"; f.accept = { bild: "image/*", ton: "audio/*", svg: ".svg" }[s.kind];
+      f.onchange = async () => {
+        const file = f.files[0];
+        if (!file) return;
+        await uploadAssets([file]);
+        await loadAssets();
+        if (assets.includes(file.name) && nodeById(n.id)) { change(nodeById(n.id), s.key, file.name, 0); render(); }
+      };
+      f.click();
+    };
+    return i;
   }
   function inputRow(n, key, p) {
     const row = el("div", "nw-row in"), link = linkTo(n.id, key);
@@ -234,6 +273,7 @@ window.NodeEditor = (() => {
       i.oninput = () => { if (i.validity.badInput) return; change(n, key, i.value === "" ? null : +i.value); };
     }
     labelled(row, p.label, i);
+    if (p.fixed) row.title = p.label + ": gilt beim Start, eine Änderung beginnt von vorne";
     return row;
   }
 
@@ -274,7 +314,7 @@ window.NodeEditor = (() => {
     setView();
   }
   function onWheel(e) {
-    if (menu && menu.contains(e.target)) return;
+    if (menu && menu.contains(e.target) || e.target.tagName === "TEXTAREA" && e.target === document.activeElement) return;
     e.preventDefault();
     const mouse = !e.deltaX && Math.abs(e.deltaY) >= 60;            // Mausrad zoomt, Touchpad verschiebt
     if (e.ctrlKey || e.metaKey || mouse || e.deltaMode) zoomAt(local(e), Math.exp(-(e.deltaMode ? e.deltaY * 30 : e.deltaY) * (e.ctrlKey && !mouse ? 0.01 : 0.0016)));
@@ -284,7 +324,7 @@ window.NodeEditor = (() => {
   function onDown(e) {
     if (menu && !menu.contains(e.target)) closeMenu();
     if (e.target.closest(".nw-menu, .nw-bar, .nw-msg")) return;
-    if (e.target.closest("input, select, button, label")) return;
+    if (e.target.closest("input, select, textarea, button, label")) return;
     pointers.set(e.pointerId, local(e));
     if (pointers.size === 2) {                                       // zwei Finger: verschieben und zoomen
       finishDrag(null); drag = { kind: "pinch" }; return;
@@ -503,16 +543,27 @@ window.NodeEditor = (() => {
     menu = el("div", "nw-menu");
     const search = el("input"); search.type = "search"; search.placeholder = "Baustein suchen …"; search.setAttribute("aria-label", "Baustein suchen");
     const list = el("div", "nw-list");
-    menu.append(search, list);
+    const chips = el("div", "nw-chips");
+    menu.append(search, chips, list);
     const usable = cat.nodes.filter(d => (d.key !== "bild" || !g.nodes.some(n => n.type === "bild")) && (!link
       || (link.side === "out" ? d.inputs.some(i => fits(link.type, i.type)) : d.outputs.some(o => fits(o.type, link.type)))));
-    let items = [], cur = 0;
+    let items = [], cur = 0, only = null;
+    for (const name of cat.categories.filter(k => usable.some(d => d.category === k))) {
+      const b = el("button", "", name); b.style.setProperty("--c", CAT_COLORS[name]);
+      b.onclick = () => {
+        only = only === name ? null : name;
+        chips.querySelectorAll("button").forEach(x => x.classList.toggle("on", x.textContent === only));
+        fill(); list.scrollTop = 0;
+      };
+      chips.appendChild(b);
+    }
+    if (chips.children.length < 3) chips.hidden = true;
     const mark = (k) => { cur = Math.max(0, Math.min(items.length - 1, k)); items.forEach((it, j) => it[0].classList.toggle("cur", j === cur)); };
     const pick = (d) => { closeMenu(); addNode(d.key, at, link); };
     const fill = () => {
       const f = search.value.trim().toLowerCase();
       list.innerHTML = ""; items = [];
-      const hits = usable.filter(d => !f || (d.title + " " + d.doc + " " + d.category).toLowerCase().includes(f));
+      const hits = usable.filter(d => !only || d.category === only).filter(d => !f || (d.title + " " + d.doc + " " + d.category).toLowerCase().includes(f));
       if (f) hits.sort((a, b) => b.title.toLowerCase().includes(f) - a.title.toLowerCase().includes(f));
       let last = null;
       for (const d of hits) {
@@ -546,7 +597,7 @@ window.NodeEditor = (() => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of g.nodes) {
       const h = boxOf(n.id).offsetHeight;
-      x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + WIDTH); y1 = Math.max(y1, n.y + h);
+      x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + widthOf(n)); y1 = Math.max(y1, n.y + h);
     }
     const w = root.clientWidth - 50, h = root.clientHeight - 90;
     view.k = Math.min(1.1, Math.max(0.15, Math.min(w / (x1 - x0), h / (y1 - y0))));
@@ -565,7 +616,9 @@ window.NodeEditor = (() => {
     g.nodes.forEach(n => find(n.id));
     const cols = [];
     for (const n of g.nodes) (cols[depth[n.id]] = cols[depth[n.id]] || []).push(n);
+    let left = 0;
     cols.forEach((col, c) => {
+      if (c) left -= Math.max(...col.map(widthOf)) + 64;
       const want = (n) => {
         const ys = g.links.filter(l => l.from[0] === n.id).map(l => nodeById(l.to[0]).y + (portIndex(l.to) + 1) * 28);
         return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 1e6;
@@ -573,7 +626,7 @@ window.NodeEditor = (() => {
       const order = c ? col.map(n => [want(n), n]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : col;
       const hs = order.map(n => boxOf(n.id).offsetHeight + 26), total = hs.reduce((a, b) => a + b, 0);
       let y = -total / 2;
-      order.forEach((n, k) => { n.x = -c * (WIDTH + 64); n.y = Math.round(y); y += hs[k]; });
+      order.forEach((n, k) => { n.x = left; n.y = Math.round(y); y += hs[k]; });
     });
     render(); fit(); compileSoon(0);
   }

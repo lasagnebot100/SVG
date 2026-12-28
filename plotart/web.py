@@ -37,7 +37,7 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 EXTENSIONS = {"mp4": "mp4", "webm": "webm", "gif": "gif", "png": "zip", "blend": "blend", "series": "zip",
               "tiles": "zip"}
 ASSET_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".csv", ".json", ".txt",
-               ".svg", ".ttf", ".ttc", ".otf"}
+               ".svg", ".ttf", ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a"}
 MAX_ASSET_BYTES = 50 * 1024 * 1024
 MIME = {".mp4": "video/mp4", ".webm": "video/webm", ".gif": "image/gif", ".zip": "application/zip",
         ".svg": "image/svg+xml", ".png": "image/png", ".blend": "application/x-blender"}
@@ -271,7 +271,7 @@ class Handler(BaseHTTPRequestHandler):
             import base64
             name = Path(req.get("name", "")).name
             if not name or name.startswith(".") or Path(name).suffix.lower() not in ASSET_TYPES:
-                return {"error": "Dateityp nicht erlaubt (Bilder, CSV, JSON, TXT, SVG, Schriften)"}
+                return {"error": "Dateityp nicht erlaubt (Bilder, Ton, CSV, JSON, TXT, SVG, Schriften)"}
             data = base64.b64decode(req.get("data", ""))
             if len(data) > MAX_ASSET_BYTES:
                 return {"error": "Datei zu groß (max. 50 MB)"}

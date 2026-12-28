@@ -22,6 +22,7 @@ _TRAILER = re.compile(r"^# plotart-bausteine (\d+) ([0-9a-f]{12})[^\n]*\n((?:#: 
 _COMPOUND = re.compile(r"[-+*/% ]")
 _CALL = re.compile(r"[\w.]+\([^()]*\)\Z")
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}\Z")
+_ITEM = frozenset({"item"})
 # erlaubte Umwandlungen beim Verbinden (von, nach)
 CASTS = {("linien", "punkte"), ("punkte", "linien"), ("zahl", "farbe")}
 
@@ -40,13 +41,18 @@ class Env:
         self.lines: list[tuple[int, str, str | None]] = []
         self.memo: dict[str, dict] = {}
         self.used: set[str] = set()
+        self.suffix = ""                      # Schleife in einer Schleife: x_2, y_2, i_2
+
+    def has_item(self) -> bool:
+        return "item" in self.provides or self.parent is not None and self.parent.has_item()
 
 
 def _reserved() -> set[str]:
     from ..sketch.core import Sketch
     from ..sketch.runner import build_namespace
     return {*build_namespace(Sketch(1)), *keyword.kwlist, *keyword.softkwlist, *dir(builtins),
-            "setup", "draw", "i", "x", "y", "p", "k", "linie", "kopie"}
+            "setup", "draw", "np", "i", "x", "y", "z", "p", "k", "r", "linie", "kopie", "drehung", "neigung", "a", "b",
+            *(f"{v}_{n}" for v in ("i", "x", "y", "z", "drehung", "neigung") for n in range(2, 30))}
 
 
 def num(v: float) -> str:
@@ -106,7 +112,11 @@ class Compiler:
     def port_deps(self, nid: str, port) -> frozenset:
         link = self.links.get((nid, port.key))
         if link:
-            return self.deps(link[0])
+            d = self.deps(link[0]) | (_ITEM if self.nodes[link[0]].output(link[1]).field else frozenset())
+            if port.fixed and d:
+                raise GraphError(f"„{port.label}“ gilt nur beim Start und kann sich nicht laufend ändern. "
+                                 "Verbinde hier eine feste Zahl oder einen Regler.", nid)
+            return d
         if self.values[nid].get(port.key) is None and port.auto in ("x", "y", "i"):
             return frozenset({"item"})
         return frozenset()
@@ -125,7 +135,10 @@ class Compiler:
             found |= d - {"item"} if port.field else d
         self._visiting.pop()
         # Nur Zahlen und Farben dürfen sich je Punkt ändern
-        if "item" in found and any(o.type not in ("zahl", "farbe") for o in spec.outputs):
+        if "item" in found and any(o.type not in ("zahl", "farbe", "koerper") for o in spec.outputs):
+            if spec.key == "szene":
+                raise GraphError("Ein Wert des Körpers ändert sich je Punkt. Verbinde den Körper zuerst mit "
+                                 "„Körper an Punkten“, „Körper rundum“ oder „Würfelgitter“.", nid)
             bad = next((p.label for p in self.ports(nid) if not p.field and "item" in self.port_deps(nid, p)), "")
             raise GraphError(f"„{spec.title}“: Der Wert an „{bad}“ ändert sich je Punkt, hier ist aber eine einzige "
                              "Zahl nötig.", nid)
@@ -184,16 +197,29 @@ class Compiler:
                 res = spec.emit(NodeContext(self, nid))
                 env.memo[nid] = ({spec.outputs[0].key: res} if isinstance(res, str) else dict(res), {})
             raw, done = env.memo[nid]
+            port = spec.output(out)
             if out not in done:                       # Variable erst, wenn der Ausgang gebraucht wird
                 expr = raw[out]
                 if not spec.atom and not re.fullmatch(r"\w+", expr):
-                    var = self.name(spec.var or spec.key)
+                    var = self.name(port.var or spec.var or spec.key)
                     self.add(f"{var} = {expr}", nid)
                     expr = var
                 done[out] = expr
-            return done[out]
+            result = done[out]
         finally:
             self.env = saved
+        if not port.field:
+            return result
+        env = self.place(self.deps(nid) | _ITEM, nid)     # Liste mit einem Wert je Punkt: den passenden herausholen
+        if (nid, out) not in env.memo:
+            saved, self.env = self.env, env
+            try:
+                var = self.name(port.one)
+                self.add(f"{var} = {result}[{NodeContext(self, nid).item('i')} % len({result})]", nid)
+                env.memo[nid, out] = var
+            finally:
+                self.env = saved
+        return env.memo[nid, out]
 
     def layer(self, nid: str):
         self.deps(nid)                       # Kreise und unpassende Werte vorab melden
@@ -236,6 +262,7 @@ class Compiler:
             lines += [(0, "", None), *body.lines]
         text = "\n".join("    " * d + s if s else "" for d, s, _ in lines) + "\n"
         text = re.sub(r"(?<=[(,])( ?)\((\w+ / \d+)\)(?=[,)])", r"\1\2", text)     # f((width / 2)) → f(width / 2)
+        text = re.sub(r"(?<=[ (,])--(?=\d)", "", text)                            # --90 → 90
         return {"code": text, "lines": {str(k + 1): n for k, (_, _, n) in enumerate(lines) if n},
                 "animated": animated, "warnings": self.warnings}
 
@@ -332,13 +359,63 @@ class NodeContext:
         finally:
             self.comp.env = saved
 
+    def once(self, key, base: str, expr: str) -> str:
+        """Wie static(), aber für denselben Schlüssel nur einmal, auch wenn mehrere Bausteine es brauchen."""
+        shared = self.comp.shared
+        if key not in shared:
+            shared[key] = self.static(base, expr)
+        return shared[key]
+
+    def static_lines(self, lines: list[str]):
+        saved, self.comp.env = self.comp.env, self.comp.root
+        try:
+            for text in lines:
+                self.line(text)
+        finally:
+            self.comp.env = saved
+
+    def static_text(self, key, base: str, before: str, text: str, after: str) -> str:
+        """Mehrzeiligen Text (Shader) ganz oben ablegen: name = before + \"\"\"text\"\"\" + after."""
+        shared = self.comp.shared
+        if key not in shared:
+            name = shared[key] = self.comp.name(base)
+            text = re.sub(r"\r\n?|[\v\f\x1c-\x1e\x85\u2028\u2029]", "\n", text).replace("\x00", "").strip("\n")
+            text = text.replace("\\", "\\\\").replace('"', '\\"') if '"' in text or "\\" in text else text
+            self.static_lines([f'{name} = {before}"""', *text.split("\n"), f'"""{after}'])
+        return shared[key]
+
+    def per_frame(self, key, base: str, expr: str) -> str:
+        """Einmal je Bild berechnen und in allen Bausteinen verwenden."""
+        env = self.comp.place({"time"}, self.nid)
+        if ("frame", key) not in env.memo:
+            saved, self.comp.env = self.comp.env, env
+            try:
+                env.memo["frame", key] = self.var(base, expr)
+            finally:
+                self.comp.env = saved
+        return env.memo["frame", key]
+
+    def hoist(self, base: str, make, keys) -> str:
+        """Aufwendiges so weit außen wie möglich berechnen: Nur die Eingänge keys entscheiden, wie oft."""
+        deps = frozenset().union(*(self.comp.port_deps(self.nid, self.spec.port(k)) for k in keys))
+        env = self.comp.place(deps, self.nid)
+        if (self.nid, base) not in env.memo:
+            saved, self.comp.env = self.comp.env, env
+            try:
+                env.memo[self.nid, base] = self.var(base, make())
+            finally:
+                self.comp.env = saved
+        return env.memo[self.nid, base]
+
     def item(self, what: str) -> str:
         """x, y oder i des aktuellen Punkts; "anteil" läuft über alle Punkte von 0 bis 1."""
         env = self.comp.item_env(self.nid)
         if what in ("i", "anteil") and env.items is None:
             raise GraphError("Hier gibt es keine Nummer, nur eine Position (x, y).", self.nid)
         env.used.add("i" if what == "anteil" else what)
-        return f"i / max(1, len({env.items}) - 1)" if what == "anteil" else what
+        if what == "anteil":
+            return f"i{env.suffix} / max(1, len({env.items}) - 1)"
+        return what + env.suffix
 
     def _block(self, env: Env, body) -> list:
         saved, self.comp.env = self.comp.env, env
@@ -411,6 +488,32 @@ class NodeContext:
             self.comp.layer(self.comp.links[(self.nid, key)][0])
         lines = self._block(env, body)
         self._emit_block(["with push():"], lines)
+
+    def block(self, header: list[str], body):
+        """Eigener Block unter den Kopfzeilen, z. B. with push():"""
+        lines = self._block(Env(self.comp.env), body)
+        self._emit_block(header, lines or [(0, "pass", self.nid)], len(header))
+
+    def sub(self, key: str):
+        """Ebene oder Körper am Eingang hier zeichnen."""
+        self.comp.layer(self.comp.links[(self.nid, key)][0])
+
+    def each_body(self, items: str, target: str, key: str, before):
+        """Körper für jede Stelle zeichnen. target: Schleifenvariablen mit {s} als Zusatz, z. B. "(x{s}, y{s})"."""
+        items = self.named(items, "stellen")
+        env = Env(self.comp.env, _ITEM, items)
+        if self.comp.env.has_item():
+            depth, e = 1, self.comp.env
+            while e is not None:
+                depth, e = depth + ("item" in e.provides), e.parent
+            env.suffix = f"_{depth}"
+
+        def body():
+            before(env.suffix)
+            self.sub(key)
+        lines = self._block(env, body)
+        self._emit_block([f"for i{env.suffix}, {target.format(s=env.suffix)} in enumerate({items}):", "with push():"],
+                         lines, 2)
 
     def need_layer(self, key: str = "ebene"):
         if not self.linked(key):

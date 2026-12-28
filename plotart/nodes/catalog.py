@@ -4,14 +4,17 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
-TYPES = {"zahl": "Zahl", "farbe": "Farbe", "punkte": "Punkte", "linien": "Linien & Formen", "ebene": "Ebene"}
-CATEGORIES = ["Ausgabe", "Zeichnen", "Ebenen", "Punkte", "Linien & Formen", "Werte", "Mathe", "Farbe"]
+TYPES = {"zahl": "Zahl", "farbe": "Farbe", "punkte": "Punkte", "linien": "Linien & Formen", "ebene": "Ebene",
+         "bild": "Bild", "ton": "Ton", "koerper": "3D-Körper"}
+CATEGORIES = ["Ausgabe", "Zeichnen", "Ebenen", "Punkte", "Linien & Formen", "Werte", "Mathe", "Farbe", "Bilder",
+              "Ton & Eingabe", "3D", "Simulation", "Shader"]
 
 
 @dataclass
 class Port:
     """Anschluss. auto = Ausdruck, wenn nichts verbunden und nichts eingetragen ist.
-    field = darf sich je Punkt bzw. Linie ändern; multi = beliebig viele Verbindungen (ebene1, ebene2 …)."""
+    field = darf sich je Punkt bzw. Linie ändern (Ausgang: Liste mit einem Wert je Punkt, einzeln heißt er one);
+    multi = beliebig viele Verbindungen (ebene1, ebene2 …); fixed = gilt nur beim Start; var = Name der Variablen."""
     key: str
     label: str
     type: str = "zahl"
@@ -24,16 +27,21 @@ class Port:
     field: bool = False
     int: bool = False
     multi: bool = False
+    fixed: bool = False
+    optional: bool = False
+    var: str = ""
+    one: str = ""
 
     def to_json(self) -> dict:
-        return {k: v for k, v in self.__dict__.items() if v is not None and v != "" and v is not False}
+        return {k: v for k, v in self.__dict__.items()
+                if v is not None and v != "" and v is not False and k not in ("var", "one")}
 
 
 @dataclass
 class Setting:
     key: str
     label: str
-    kind: str                       # "choice", "bool", "text", "number"
+    kind: str                       # "choice", "bool", "text", "number", "code" (mehrzeilig), "bild"/"ton"/"svg" (Datei)
     default: object = None
     choices: list = field(default_factory=list)
 
@@ -683,15 +691,18 @@ def _palettes():
     return [("", "Zufällig (je Seed)")] + [(p, p.replace("_", " ").capitalize()) for p in sorted(PALETTES)]
 
 
+def use_palette(c, key="palette") -> str:
+    """Name der Farbliste; dieselbe Palette wird nur einmal geladen."""
+    name = c.option(key)
+    return c.once(("palette", name), "palette_farben", f"palette({_quote(name) if name else ''})")
+
+
 @node("palette", "Farbverlauf", "Farbe", "Farbe aus einer fertigen Palette. Die Stelle läuft von 0 bis 1.",
       [Port("stelle", "Stelle (0–1)", default=0.5, min=0, max=1, step=0.05)], [out("Farbe", "farbe", "farbe")],
       [Setting("palette", "Palette", "choice", "nacht", _palettes()), Setting("stufen", "Harte Stufen", "bool", False)],
       var="farbton")
 def _palette(c):
-    name, shared = c.option("palette"), c.comp.shared
-    if ("palette", name) not in shared:              # dieselbe Palette nur einmal laden
-        shared["palette", name] = c.static("palette_farben", f"palette({_quote(name) if name else ''})")
-    pal, s = shared["palette", name], c.n("stelle")
+    pal, s = use_palette(c), c.n("stelle")
     if c.option("stufen"):
         return f"{pal}[int(constrain({s}, 0, 0.9999) * len({pal}))]"
     return f'color_ramp({pal}, constrain({s}, 0, 1), "oklab")'
@@ -718,3 +729,6 @@ def _farben_mischen(c):
       [out("Farbe", "farbe", "aus")], var="durchscheinend")
 def _deckkraft(c):
     return f"color({c.color('farbe')}).alpha(constrain({c.n('deckkraft')}, 0, 1))"
+
+
+from . import media, scenes  # noqa: E402,F401  – Bilder, Ton, 3D, Simulationen und Shader melden sich selbst an

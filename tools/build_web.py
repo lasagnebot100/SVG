@@ -46,7 +46,7 @@ self.onmessage = async (e) => {
           errorCallback: (msg) => self.postMessage({ progress: msg }),
         });
         // plotart's image functions use Pillow internally (not visible as an import in the sketch)
-        if (/load_image|create_image|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|snapshot\(|apply_shader|filter\(|load_svg|draw_svg|text_paths|text_shape/.test(source)) {
+        if (/load_image|create_image|to_image\(|capture\(|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|snapshot\(|apply_shader|filter\(|load_svg|draw_svg|text_paths|text_shape/.test(source)) {
           await py.loadPackage("pillow", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
         if (/reaction_diffusion\(|mandelbrot\(|julia\(|newton_fractal\(|Physarum\(|ParticleLife\(|PrimordialParticles\(|Lenia\(|Lightning\(|Fluid\(|metaballs\(|isosurface\(|SurfaceGrowth\(|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|domain_coloring\(|domain_warp\(|density\(|colorize\(/.test(source)) {

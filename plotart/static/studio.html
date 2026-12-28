@@ -346,8 +346,8 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
         <div class="vidmsg" id="tileResult"></div>
       </div>
 
-      <h2>Daten <span><button class="btn" id="assetUp" title="Bilder, CSV, JSON, SVG, Schriften hochladen">＋ Datei</button></span></h2>
-      <input type="file" id="assetIn" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.csv,.json,.txt,.svg,.ttf,.ttc,.otf">
+      <h2>Daten <span><button class="btn" id="assetUp" title="Bilder, Ton, CSV, JSON, SVG, Schriften hochladen">＋ Datei</button></span></h2>
+      <input type="file" id="assetIn" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.csv,.json,.txt,.svg,.ttf,.ttc,.otf,.wav,.mp3,.ogg,.flac,.m4a">
       <div class="assets" id="assets"></div>
       <p class="empty" id="assetHint">Dateien hierher ziehen oder „＋ Datei“. Ein Klick fügt den passenden Befehl
         (z. B. <code>load_image("foto.jpg")</code>) in den Code ein. Eingebaut: <code>"beispiel:kugeln"</code>,
@@ -2364,7 +2364,7 @@ $("rarityResult").onclick = (e) => {
 // ================================================================== data files (stage 4)
 const ASSET_SNIPPETS = { png: "load_image", jpg: "load_image", jpeg: "load_image", gif: "load_image", webp: "load_image",
   bmp: "load_image", tif: "load_image", tiff: "load_image", csv: "load_csv", json: "load_json", txt: "load_text",
-  svg: "load_svg" };
+  svg: "load_svg", wav: "load_audio", mp3: "load_audio", ogg: "load_audio", flac: "load_audio", m4a: "load_audio" };
 async function refreshAssets() {
   if (!DESKTOP) return;
   let r;
