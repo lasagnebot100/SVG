@@ -28,14 +28,16 @@ OUTPUT_DIR = Path(os.environ.get("PLOTART_OUTPUT", "output"))
 PAGES = {"/": "studio.html", "/index.html": "studio.html", "/studio": "studio.html",
          "/generatoren": "generators.html", "/generatoren.html": "generators.html",
          "/ausgabe": "ausgabe.html", "/ausgabe.html": "ausgabe.html"}
-FILES = {"/vendor/codemirror.js": ("vendor/codemirror.js", "text/javascript; charset=utf-8"),
+FILES = {"/nodes.js": ("nodes.js", "text/javascript; charset=utf-8"),
+         "/nodes.css": ("nodes.css", "text/css; charset=utf-8"),
+         "/vendor/codemirror.js": ("vendor/codemirror.js", "text/javascript; charset=utf-8"),
          "/vendor/codemirror.css": ("vendor/codemirror.css", "text/css; charset=utf-8"),
          "/vendor/p5.min.js": ("vendor/p5.min.js", "text/javascript; charset=utf-8")}
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 EXTENSIONS = {"mp4": "mp4", "webm": "webm", "gif": "gif", "png": "zip", "blend": "blend", "series": "zip",
               "tiles": "zip"}
 ASSET_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".csv", ".json", ".txt",
-               ".svg", ".ttf", ".ttc", ".otf"}
+               ".svg", ".ttf", ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a"}
 MAX_ASSET_BYTES = 50 * 1024 * 1024
 MIME = {".mp4": "video/mp4", ".webm": "video/webm", ".gif": "image/gif", ".zip": "application/zip",
         ".svg": "image/svg+xml", ".png": "image/png", ".blend": "application/x-blender"}
@@ -282,7 +284,7 @@ class Handler(BaseHTTPRequestHandler):
             import base64
             name = Path(req.get("name", "")).name
             if not name or name.startswith(".") or Path(name).suffix.lower() not in ASSET_TYPES:
-                return {"error": "Dateityp nicht erlaubt (Bilder, CSV, JSON, TXT, SVG, Schriften)"}
+                return {"error": "Dateityp nicht erlaubt (Bilder, Ton, CSV, JSON, TXT, SVG, Schriften)"}
             data = base64.b64decode(req.get("data", ""))
             if len(data) > MAX_ASSET_BYTES:
                 return {"error": "Datei zu groß (max. 50 MB)"}
@@ -337,7 +339,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send((STATIC / PAGES[path]).read_bytes(), "text/html; charset=utf-8")
         elif path in FILES:
             rel, ctype = FILES[path]
-            self._send((STATIC / rel).read_bytes(), ctype, cache=True)
+            self._send((STATIC / rel).read_bytes(), ctype, cache=rel.startswith("vendor/"))
         elif path == "/backend.js":     # only used by the standalone web app
             self._send(b"", "text/javascript")
         elif path.startswith("/files/"):

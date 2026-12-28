@@ -106,6 +106,12 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ `dither_colors()`, `hillshade()`, `glass_lights()`
 - ✅ Pixellandschaft, vier Kartenarten, Glaslichter, Industrie-Etikett, Plakat mit Form und Wort, Messgeräte
 
+### ✅ Baustein-Editor (Modul `plotart/nodes`, Beispiele 130–139)
+
+- ✅ Bausteine verbinden statt Code schreiben, Übersetzung in eine normale Skizze
+- ✅ Bausteine für Bilder, Ton, 3D, Simulationen und Shader (107 insgesamt)
+- ⬜ Eigene Bausteine aus einer Gruppe machen; Vorschau direkt im Baustein
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64

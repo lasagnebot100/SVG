@@ -46,7 +46,7 @@ self.onmessage = async (e) => {
           errorCallback: (msg) => self.postMessage({ progress: msg }),
         });
         // plotart's image functions use Pillow internally (not visible as an import in the sketch)
-        if (/load_image|create_image|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|snapshot\(|apply_shader|filter\(|load_svg|draw_svg|text_paths|text_shape/.test(source)) {
+        if (/load_image|create_image|to_image\(|capture\(|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|snapshot\(|apply_shader|filter\(|load_svg|draw_svg|text_paths|text_shape/.test(source)) {
           await py.loadPackage("pillow", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
         if (/reaction_diffusion\(|mandelbrot\(|julia\(|newton_fractal\(|Physarum\(|ParticleLife\(|PrimordialParticles\(|Lenia\(|Lightning\(|Fluid\(|metaballs\(|isosurface\(|SurfaceGrowth\(|PhaseSeparation\(|Photogram\(|InkPaper\(|surface_points\(|glass_lights\(|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|domain_coloring\(|domain_warp\(|density\(|colorize\(/.test(source)) {
@@ -210,6 +210,8 @@ def build(out: Path, pyodide_url: str) -> Path:
         html = html.replace("</head>", "\n".join(head) + "\n</head>", 1)
         (out / dst).write_text(html, encoding="utf-8")
     shutil.copy2(STATIC / "ausgabe.html", out / "ausgabe.html")    # output window: no Python needed
+    for name in ("nodes.js", "nodes.css"):                         # node editor
+        shutil.copy2(STATIC / name, out / name)
 
     vendor = out / "vendor"
     vendor.mkdir(exist_ok=True)

@@ -190,6 +190,7 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
   font-family:Georgia,"Times New Roman",serif}.concept b{display:block;font-size:13.5px;color:#222;margin-bottom:4px}
 .concept p{margin:0 0 6px}
 </style>
+<link rel="stylesheet" href="nodes.css">
 </head>
 <body data-lang="python">
 <header>
@@ -202,6 +203,7 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
     <option value="p5">p5.js (JavaScript)</option><option value="r">R</option><option value="kotlin">Kotlin (gȧrt)</option></select>
   <span class="sep"></span>
   <button class="btn primary" id="run" title="Ausführen (Strg/⌘ + Enter)">▶ Ausführen</button>
+  <button class="btn py-only" id="nodesBtn" title="Bild aus Bausteinen zusammenstecken statt Code schreiben">🧩 Bausteine</button>
   <button class="btn py-only" id="live" title="Bei jeder Änderung automatisch ausführen">Live</button>
   <input type="number" id="pdeFrames" class="frames-only" min="1" max="600" value="120" title="Anzahl der Bilder bei Animationen">
   <button class="btn pde-only" id="convertPde" title="Den Processing-Sketch nach plotart-Python übertragen">⇄ nach plotart</button>
@@ -229,6 +231,7 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
 <main>
   <section class="col editor-col">
     <div id="editorWrap"><textarea id="code" spellcheck="false"></textarea></div>
+    <div id="nodeWrap" tabindex="0" aria-label="Baustein-Editor" hidden></div>
     <div id="console"><span class="muted">Konsole – Ausgaben von print() und Fehler erscheinen hier.</span></div>
   </section>
   <section class="col">
@@ -344,8 +347,8 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
         <div class="vidmsg" id="tileResult"></div>
       </div>
 
-      <h2>Daten <span><button class="btn" id="assetUp" title="Bilder, CSV, JSON, SVG, Schriften hochladen">＋ Datei</button></span></h2>
-      <input type="file" id="assetIn" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.csv,.json,.txt,.svg,.ttf,.ttc,.otf">
+      <h2>Daten <span><button class="btn" id="assetUp" title="Bilder, Ton, CSV, JSON, SVG, Schriften hochladen">＋ Datei</button></span></h2>
+      <input type="file" id="assetIn" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.csv,.json,.txt,.svg,.ttf,.ttc,.otf,.wav,.mp3,.ogg,.flac,.m4a">
       <div class="assets" id="assets"></div>
       <p class="empty" id="assetHint">Dateien hierher ziehen oder „＋ Datei“. Ein Klick fügt den passenden Befehl
         (z. B. <code>load_image("foto.jpg")</code>) in den Code ein. Eingebaut: <code>"beispiel:kugeln"</code>,
@@ -410,6 +413,7 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
 
 <script src="vendor/codemirror.js"></script>
 <script src="backend.js"></script>
+<script src="nodes.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const TOKEN = (() => {
@@ -461,6 +465,7 @@ function setCode(src) {
   silent = true;
   if (cm) { cm.setValue(src); cm.clearHistory(); } else $("code").value = src;
   silent = false;
+  NodeEditor.codeLoaded(src);          // building blocks stored in the sketch? → node view
 }
 
 function initEditor() {
@@ -514,6 +519,7 @@ function clearErrorLine() {
 }
 function markErrorLine(line) {
   clearErrorLine();
+  NodeEditor.markLine(line);
   if (cm && line) { state.errorLine = line - 1; cm.addLineClass(line - 1, "background", "cm-error-line"); }
 }
 
@@ -1489,6 +1495,7 @@ async function refreshFiles() {
   const sepOpt = new Option("──────────", ""); sepOpt.disabled = true; sel.add(sepOpt);
   sel.add(new Option("＋ Neue Skizze (Bild)", "new:bild"));
   sel.add(new Option("＋ Neue Animation", "new:animation"));
+  sel.add(new Option("＋ Neu aus Bausteinen", "nodes"));
   sel.add(new Option("＋ Neuer Shader (GPU)", "new:shader"));
   sel.add(new Option("💾 Speichern unter …", "saveas"));
   $("folders").innerHTML = `Skizzen: <code>${esc(r.dir)}</code><br>Exporte: <code>output/</code><br>` +
@@ -1547,7 +1554,8 @@ $("files").onchange = () => {
     if (!confirmDiscard()) return;
     state.file = null; state.savedSource = null; state.params = {}; state.specSig = null; state.keys = {};
     setCode(TEMPLATES[v.slice(4)]); updateFileLabel(); persist(); run(0); loadFavorites(); refreshHistory();
-  } else if (v === "saveas") save(true);
+  } else if (v === "nodes") { if (confirmDiscard()) NodeEditor.startNew(); }
+  else if (v === "saveas") save(true);
 };
 
 // external editor support: reload the file when it changes on disk
@@ -1590,6 +1598,7 @@ window.addEventListener("beforeunload", (e) => { if (DESKTOP && isDirty()) { e.p
 // ================================================================== toolbar & keys
 function newSeed() { state.seed = Math.floor(Math.random() * 999999) + 1; run(0); }
 $("run").onclick = () => run(0);
+$("nodesBtn").onclick = () => NodeEditor.toggle();
 $("dice").onclick = newSeed;
 $("seed").onchange = () => { state.seed = parseInt($("seed").value) || 1; run(0); };
 // seed navigation like the algorithmic-art viewer: walk through the variations one by one
@@ -2397,7 +2406,7 @@ $("rarityResult").onclick = (e) => {
 // ================================================================== data files (stage 4)
 const ASSET_SNIPPETS = { png: "load_image", jpg: "load_image", jpeg: "load_image", gif: "load_image", webp: "load_image",
   bmp: "load_image", tif: "load_image", tiff: "load_image", csv: "load_csv", json: "load_json", txt: "load_text",
-  svg: "load_svg" };
+  svg: "load_svg", wav: "load_audio", mp3: "load_audio", ogg: "load_audio", flac: "load_audio", m4a: "load_audio" };
 async function refreshAssets() {
   if (!DESKTOP) return;
   let r;

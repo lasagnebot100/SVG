@@ -119,6 +119,16 @@ class Img:
     def crop(self, x, y, w, h) -> "Img":
         return Img(self._pil.crop((int(x), int(y), int(x + w), int(y + h))))
 
+    def cover(self, w, h) -> "Img":
+        """Füllt w × h ganz aus; was übersteht, wird gleichmäßig abgeschnitten."""
+        from PIL import ImageOps
+        return Img(ImageOps.fit(self._pil, (max(1, int(w)), max(1, int(h))), _pil().LANCZOS))
+
+    def contain(self, w, h) -> "Img":
+        """Passt das ganze Bild in w × h ein; der Rest bleibt durchsichtig."""
+        from PIL import ImageOps
+        return Img(ImageOps.pad(self._pil, (max(1, int(w)), max(1, int(h))), _pil().LANCZOS, color=(255, 255, 255, 0)))
+
     def rotate(self, degrees, expand=True) -> "Img":
         return Img(self._pil.rotate(-degrees, resample=_pil().BICUBIC, expand=expand))
 
@@ -127,6 +137,15 @@ class Img:
         return Img(ImageOps.mirror(self._pil) if horizontal else ImageOps.flip(self._pil))
 
     # ------------------------------------------------------------- filters
+    def recolor(self, colors, mode="oklab") -> "Img":
+        """Färbt nach der Helligkeit ein: dunkel = erste Farbe, hell = letzte."""
+        from .color import color_ramp
+        lut = [color_ramp(colors, i / 255, mode).rgba for i in range(256)]
+        gray = self._pil.convert("L")
+        out = _pil().merge("RGB", [gray.point([int(round(c[k])) for c in lut]) for k in range(3)]).convert("RGBA")
+        out.putalpha(self._pil.getchannel("A"))
+        return Img(out)
+
     def filter(self, kind: str, amount=None, seed: int = 1) -> "Img":
         """Neues, gefiltertes Bild. Filter: blur, sharpen, edges, emboss, gray, invert, posterize,
         threshold, contrast, brightness, saturation, pixelate, grain, dither, sepia, levels."""
@@ -261,6 +280,15 @@ def create_image(w, h, *c) -> Img:
     Image = _pil()
     col = to_color(c).rgba if c else (0, 0, 0, 0)
     return Img(Image.new("RGBA", (int(w), int(h)), col))
+
+
+def to_image(data) -> Img:
+    """Feld, Farbfeld, PIL-Bild oder Img → Img."""
+    if isinstance(data, Img):
+        return data
+    if hasattr(data, "convert"):
+        return Img(data)
+    return create_image(1, 1).set_pixels(data)
 
 
 def sample_image(name: str, size: int = 512):

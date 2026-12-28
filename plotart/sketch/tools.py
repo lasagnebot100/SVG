@@ -282,6 +282,8 @@ def voronoi_cells(points, x0=0, y0=0, x1=None, y1=None):
 @tool("Werkzeuge", needs_rng=True)
 def poisson_disc(w, h, r, k=30, x0=0.0, y0=0.0, rng=None):
     """Gleichmäßig-zufällige Punkte mit Mindestabstand r im Rechteck w × h (Bridson)."""
+    if w <= 0 or h <= 0:
+        return []
     cs = r / math.sqrt(2)
     gw, gh = int(math.ceil(w / cs)), int(math.ceil(h / cs))
     grid = [[None] * gw for _ in range(gh)]

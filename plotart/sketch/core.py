@@ -83,6 +83,56 @@ class _PushContext:
         return False
 
 
+class _CaptureContext:
+    """with capture() as img: … – collects what is drawn inside as an image instead of putting it on the canvas."""
+
+    def __init__(self, sketch, colors, scale):
+        from .raster import create_image
+        self.sketch, self.colors, self.scale = sketch, colors, scale
+        self.img = create_image(1, 1)
+
+    def __enter__(self):
+        sk = self.sketch
+        sk._flush3d()
+        self.saved = sk.items, sk.meshes3d, sk._s3d
+        sk.items, sk.meshes3d, sk._s3d = [], [], None
+        sk.push()
+        sk.reset_matrix()
+        if self.colors:
+            sk.background(*self.colors)
+        return self.img
+
+    def __exit__(self, kind, *exc):
+        sk = self.sketch
+        if kind is None:
+            self.img._pil, self.img._luma = sk.snapshot(self.scale)._pil, None
+        sk.items, sk.meshes3d, sk._s3d = self.saved
+        sk.pop()
+        return False
+
+
+class _Scene3DContext:
+    """with scene3d(): … – own camera and lights; the shapes are drawn when the block ends."""
+
+    def __init__(self, sketch):
+        self.sketch = sketch
+
+    def __enter__(self):
+        sk = self.sketch
+        sk._flush3d()
+        self.saved, sk._s3d = sk._s3d, None
+        sk.push()
+        return sk
+
+    def __exit__(self, kind, *exc):
+        sk = self.sketch
+        if kind is None:
+            sk._flush3d()
+        sk._s3d = self.saved
+        sk.pop()
+        return False
+
+
 class SketchError(Exception):
     pass
 
@@ -528,6 +578,11 @@ class Sketch:
         self._scene().ortho = float(zoom)
 
     @api("3D")
+    def scene3d(self):
+        """Eigene 3D-Szene mit eigener Kamera und eigenen Lichtern: with scene3d(): lights(); box(200)."""
+        return _Scene3DContext(self)
+
+    @api("3D")
     def lights(self):
         """Standard-Beleuchtung (Umgebungslicht + Licht von vorne)."""
         sc = self._scene()
@@ -927,6 +982,18 @@ class Sketch:
         return Img(canvas.image())
 
     @api("Pixel & Filter")
+    def capture(self, *background, scale=1.0):
+        """Fängt Gezeichnetes als Bild ein, statt es auf die Leinwand zu setzen:
+        with capture() as bild: circle(…)  – danach image(bild, 0, 0) oder pixel_sort(bild). Ohne Farbe durchsichtig."""
+        return _CaptureContext(self, background, scale)
+
+    @api("Pixel & Filter")
+    def to_image(self, data):
+        """Macht aus einem Feld (z. B. .field() einer Simulation, colorize()) ein Bild mit .filter(), .brightness() …"""
+        from .raster import to_image
+        return to_image(data)
+
+    @api("Pixel & Filter")
     def filter(self, kind, amount=None):
         """Filter auf die ganze Leinwand: BLUR, GRAIN, POSTERIZE, THRESHOLD, INVERT, GRAY, PIXELATE, DITHER, …"""
         if callable(kind) or kind is None:            # Python's built-in filter(function, iterable)
@@ -1186,6 +1253,11 @@ class Sketch:
         out = list(seq)
         self.rng.shuffle(out)
         return out
+
+    @api("Zufall & Noise")
+    def random_at(self, i, key=0, a=0.0, b=1.0):
+        """Feste Zufallszahl zur Nummer i: bleibt in jedem Bild der Animation gleich. key = eigene Reihe."""
+        return a + _random.Random(f"{self.seed}:{key}:{i}").random() * (b - a)
 
     @api("Zufall & Noise")
     def random_seed(self, n):

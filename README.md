@@ -48,7 +48,8 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Textil, Gravur & Farbversatz:** Flechtwerk, Schottenkaro, Sashiko, Ziegelverbände, Guilloche, Kupferstich, Druckraster, Op-Art-Linse, Leiterplatte, isometrische Blöcke, ASCII, Formübergänge, RGB-Versatz
 - **Landschaft, Glas & Plakat:** Pixellandschaften, Wander-, See-, Mond- und Wetterkarten, leuchtendes Glas, Plakate und Messgeräte
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **123 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **133 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -100,6 +101,53 @@ for i in range(anzahl):
 ```
 
 Optional kannst du `setup()` und `draw()` definieren wie in p5.js; beide werden einmal aufgerufen.
+
+## Bausteine statt Code
+
+![Baustein-Ansicht im Studio](examples/bausteine.jpg)
+
+Mit **🧩 Bausteine** im Studio entsteht ein Bild aus verbundenen Bausteinen. Es gibt 107 Bausteine und zehn Beispiele zum Verändern: Skizzen 130–139.
+
+**Bedienung**
+
+- **Neuer Baustein:** „＋ Baustein“, Doppelklick auf die Fläche oder Tabulator. Die Suche findet auch Beschreibungen.
+- **Verbinden:** vom Punkt am Rand zu einem anderen Punkt ziehen. Wer ins Leere zieht, bekommt passende Bausteine angeboten.
+- **Trennen:** die Verbindung am Eingang wegziehen.
+- **Auswählen:** anklicken, mit Umschalt mehrere oder einen Rahmen ziehen. Entf löscht, Strg + D verdoppelt, Strg + Z macht rückgängig.
+- **Ansicht:** Mausrad zoomt, Ziehen verschiebt, ⤢ zeigt alles, „Ordnen“ räumt auf. Am iPad mit zwei Fingern.
+
+**Was es gibt**
+
+| Bereich | Bausteine |
+|---|---|
+| Zeichnen, Punkte, Linien, Werte, Mathe, Farbe | Raster, Kreise, Schraffur, Rauschen, Zeit, Formeln, Paletten … |
+| Bilder | Bild oder SVG laden, Helligkeit abtasten, einfärben, 16 Filter, Pixel sortieren, Farbversatz, Bildstörung, Punktieren, Slit-Scan |
+| Ton & Eingabe | Tondatei (Lautstärke, Bässe, Mitten, Höhen, Schlag), Frequenzband, Wellenform, Takt, Maus, MIDI |
+| 3D | Szene mit Kamera und Licht, Grundkörper, Drehkörper, Gelände, Metakugeln, Formelflächen, Kopien an Punkten |
+| Simulation | Schwarm, Schleimpilz, Tinte, Game of Life, Lenia, Teilchenleben, Reaktion-Diffusion, Koralle, Blitz, Tuch, weiche Körper, Klangsand |
+| Shader | sechs Muster, acht Effekte, Nachleuchten, eigener GLSL-Code |
+
+- **Eigene Dateien:** in „Bild laden“, „SVG laden“ und „Ton laden“ auf „＋ Datei hochladen …“ (Desktop-Version). Im Browser stehen die mitgelieferten Dateien bereit.
+- **Zusatzpakete:** Bilder brauchen Pillow, die meisten Simulationen numpy, Shader moderngl. `pip install -e ".[full]"` installiert alles.
+
+**So funktioniert es**
+
+- Acht Arten von Verbindungen, jede mit eigener Farbe: Zahl, Farbe, Punkte, Linien & Formen, Ebene, Bild, Ton, Körper.
+- Manche Eingänge von Simulationen gelten nur beim Start. Sie nehmen Regler an, aber keine Werte, die sich mit der Zeit ändern.
+- Werte dürfen sich **je Punkt** ändern: „Rauschen“ an „Durchmesser“ gibt jedem Kreis eine eigene Größe. Offene Eingänge haben ein Eingabefeld.
+- Der Baustein **„Regler“** erzeugt einen Schieberegler, **„Zeit“** oder „Bewegung“ beim Rauschen macht aus dem Bild eine Animation.
+- **„Bild“** ist das Ziel: Ebene 1 liegt unten, die höchste Nummer oben.
+- Die Bausteine werden in lesbaren Python-Code übersetzt. Ein Klick auf 🧩 zeigt ihn. Seed, Varianten, Favoriten und alle Exporte funktionieren wie gewohnt.
+- Die Bausteine stecken als Kommentar am Ende der `.py`-Datei. Beim Öffnen erscheint wieder die Baustein-Ansicht. Wurde der Code von Hand geändert, fragt das Studio nach, bevor es ihn ersetzt.
+
+Neu für alle Skizzen:
+
+- `random_at(i)` liefert zu jeder Nummer eine feste Zufallszahl, die in jedem Bild einer Animation gleich bleibt.
+- `with capture() as bild:` fängt Gezeichnetes als Bild ein, statt es auf die Leinwand zu setzen.
+- `to_image(feld)` macht aus dem Feld einer Simulation ein Bild.
+- `with scene3d():` öffnet eine 3D-Szene mit eigener Kamera und eigenem Licht.
+
+Vorbild für das Konzept war [NodePainter](https://github.com/grifdail/NodePainter) von grifdail. Es ist kein Code daraus übernommen.
 
 ## Animation
 
@@ -161,7 +209,7 @@ text_shape("Hallo", 50, 200, 120)             # Text als echte Form (Plotter, Bl
 
 | Funktion | Zweck |
 |---|---|
-| `load_image(pfad)` | Bild laden → `.width`, `.height`, `.get()`, `.brightness()`, `.sample(u, v)`, `.grid()`, `.pixels`, `.resize()`, `.crop()`, `.rotate()`, `.filter()`, `.dither()` |
+| `load_image(pfad)` | Bild laden → `.width`, `.height`, `.get()`, `.brightness()`, `.sample(u, v)`, `.grid()`, `.pixels`, `.resize()`, `.crop()`, `.cover(w, h)`, `.contain(w, h)`, `.rotate()`, `.recolor(farben)`, `.filter()`, `.dither()` |
 | `load_csv` · `load_json` · `load_text` · `load_lines` | Daten laden (CSV erkennt `;`, `,`, Tab und Dezimalkomma) |
 | `load_svg` · `draw_svg` | SVG-Grafiken als Punktlisten importieren und zeichnen |
 | `text_paths` · `text_shape` | Text als Umrisse (TrueType-Schriften des Systems oder eigene `.ttf` aus `daten/`; `"sans"` bzw. `"sans-bold"` wählt eine passende Schrift des jeweiligen Systems) |
@@ -175,6 +223,8 @@ text_shape("Hallo", 50, 200, 120)             # Text als echte Form (Plotter, Bl
 | `img.filter(art, stärke)` | `BLUR`, `SHARPEN`, `EDGES`, `EMBOSS`, `GRAY`, `INVERT`, `POSTERIZE`, `THRESHOLD`, `CONTRAST`, `BRIGHTNESS`, `SATURATION`, `PIXELATE`, `GRAIN`, `DITHER`, `SEPIA`, `LEVELS` |
 | `filter(art, stärke)` | Filter auf die ganze Leinwand (wie in p5) |
 | `snapshot()` | Bisher Gezeichnetes als Bild – im nächsten Animationsbild wieder zeichnen = Feedback-Effekte (Beispiel 22) |
+| `with capture() as bild:` | Gezeichnetes als Bild einfangen, z. B. für `pixel_sort(bild)` (Beispiel 135) |
+| `to_image(feld)` | Zahlenfeld oder RGB-Array → Bild mit allen Bild-Methoden (Beispiel 138) |
 
 `filter(funktion, liste)` funktioniert weiterhin wie Pythons eingebautes `filter`.
 
@@ -262,6 +312,7 @@ fill("#1f5fbf"); box(200)
 - **Kamera und Licht:**
   - `camera()`, `perspective()`, `ortho()`, `orbit_control()`
   - `lights()`, `ambient_light()`, `directional_light()`, `point_light()`
+  - `with scene3d():` für mehrere Szenen mit eigener Kamera und eigenem Licht (Beispiel 137)
 - **Ebene z = 0** entspricht genau der 2D-Leinwand. 2D und 3D lassen sich mischen.
 - **Exporte:**
   - Knopf **3D** im Studio: `.glb`; mit Umschalt: `.obj`.
@@ -921,6 +972,16 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 115 | Bild: Planet aus Zeichen | `ascii_art()` (Animation) |
 | 116 | Muster: Lichtbalken | Verläufe im Mischmodus SCREEN (Animation) |
 | 117 | Muster: Blumenranken | Blätter, Locken und Blüten entlang von Noise-Wegen |
+| 130 | Bausteine: Atmendes Punktfeld | Raster, Rauschen und Farbverlauf (Animation) |
+| 131 | Bausteine: Gebirge aus Linien | „Linien verformen“ mit eigener Formel |
+| 132 | Bausteine: Mandala | Ringe und „Drehkopien“ |
+| 133 | Bausteine: Schraffierte Zellen | Voronoi-Zellen, je Zelle eigene Schraffur (für den Plotter) |
+| 134 | Bausteine: Bild aus Punkten | Foto abtasten, Helligkeit → Größe und Farbe |
+| 135 | Bausteine: Tropfende Formen | Ebene als Bild, Pixel sortieren, Farbversatz |
+| 136 | Bausteine: Klangring | Ton: Frequenzbänder, Bässe und Schlag (Animation) |
+| 137 | Bausteine: Würfelwelle in 3D | „Körper an Punkten“ mit eigener Höhe je Punkt (Animation) |
+| 138 | Bausteine: Leuchtender Schleimpilz | Simulation einfärben (Animation, braucht numpy) |
+| 139 | Bausteine: Lichtspuren (Shader) | „Nachleuchten“ und Glühen (Animation, braucht moderngl) |
 | 140 | Bild: Pixellandschaft | `dither_colors()`: Bergsee, Wüste, Stadt bei Tag, Abend und Nacht (Animation) |
 | 141 | Karte: Erfundenes Land | `hillshade()` + `contour_lines()`: Wander-, See-, Mond- und Wetterkarte |
 | 142 | Material: Glaslichter | `glass_lights()` (Animation) |
@@ -1049,6 +1110,8 @@ plotart/
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
 ├── osc.py             OSC über UDP (reines Python)
 ├── languages/         Processing (processing.py, pde_convert.py), R (r.py), Kotlin (kotlin.py, kotlin_src/); Beispiele (.pde, .js, .R, .kt)
+├── nodes/             Baustein-Editor: catalog.py (Grundbausteine), media.py (Bilder, Ton),
+│                      scenes.py (3D, Simulation, Shader), shaders.py (GLSL), compiler.py (Graph → Skizze)
 ├── tempo.py           Ableton Link für den Live-Modus
 ├── videoout.py        Video live an andere Programme (NDI, Spout)
 ├── viewer.py          Skizze als eigenständige Web-Seite
