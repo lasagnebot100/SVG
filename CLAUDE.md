@@ -5,7 +5,7 @@ plotart ist ein Werkzeug für **generative und algorithmische Kunst** in Python.
 - Export als PNG, SVG, Video, 3D, Blender und Web-Seite,
 - Plotter-Export als Zusatz-Feature.
 
-Version 1.28.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
+Version 1.29.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
 
 ## Vorgaben des Nutzers (immer einhalten)
 
@@ -116,7 +116,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **XVII GPU-Partikel** (28. Dezember 2026, 1.26.0): Modul `sketch/gpu.py`, Beispiele 120–124. Jede Änderung an einem WGSL-Kernel auch in der numpy-Fassung nachziehen; `tests/test_gpu.py` vergleicht beide Bilder.
 - **XVIII Baustein-Editor** (28. Dezember 2026, 1.26.0): Paket `plotart/nodes`, Beispiele 130–139.
 - **1.26.0** führt außerdem Kotlin (Block I) mit allen anderen Teilen zusammen.
-- **XIX Neue Studio-Oberfläche** (28. Dezember 2026, 1.28.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.27.0 ist für die Einbettung in Websites und React vergeben.
+- **XIX Neue Studio-Oberfläche** (28. Dezember 2026, 1.29.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.27.0 (Einbettung) und 1.28.0 (Algorithmen, Plotten) sind für andere Pakete vergeben.
 - **III, V, VI** (weitere Algorithmen, Morphogenese, Processing-Bibliotheken) sind noch nicht eingeplant.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
