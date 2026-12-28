@@ -53,7 +53,7 @@ self.onmessage = async (e) => {
         if (/reaction_diffusion\(|mandelbrot\(|julia\(|newton_fractal\(|Physarum\(|ParticleLife\(|PrimordialParticles\(|Lenia\(|SmoothLife\(|Lightning\(|Fluid\(|minimal_surface\(|metaballs\(|isosurface\(|SurfaceGrowth\(|PhaseSeparation\(|Photogram\(|InkPaper\(|surface_points\(|glass_lights\(|pixel_sort\(|channel_shift\(|slice_shift\(|jpeg_glitch\(|data_glitch\(|Datamosh\(|noise_smear\(|SlitScan\(|stipple\(|domain_coloring\(|domain_warp\(|density\(|colorize\(/.test(source)) {
           await py.loadPackage("numpy", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
-        if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry/.test(source)) {
+        if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry|fill_lines\(/.test(source)) {
           await py.loadPackage("shapely", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
         // GPU particles: numpy, and the graphics card must be requested before the (synchronous) sketch runs
@@ -148,7 +148,7 @@ window.PLOTART_BACKEND = (() => {
 
 def python_files() -> dict[str, str]:
     files = {}
-    for path in sorted([*PKG.rglob("*.py"), *PKG.glob("languages/examples/*.pde"), *PKG.glob("languages/examples/*.js"), *PKG.glob("languages/examples/*.R"), *PKG.glob("languages/examples/*.kt")]):
+    for path in sorted([*PKG.rglob("*.py"), PKG / "sketch/hershey.json", PKG / "machines/player.html", *PKG.glob("languages/examples/*.pde"), *PKG.glob("languages/examples/*.js"), *PKG.glob("languages/examples/*.R"), *PKG.glob("languages/examples/*.kt")]):
         if "__pycache__" in path.parts:
             continue
         files[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")

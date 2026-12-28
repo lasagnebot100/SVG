@@ -172,6 +172,8 @@ class Handler(BaseHTTPRequestHandler):
     jobs: dict[str, ExportJob] = {}
     osc_in = None                     # OSCServer (studio --osc-in PORT)
     osc_out = None                    # OSCClient (studio --osc-out HOST:PORT)
+    plot = None                       # PlotRunner: the one job on the machine, with .id
+    plot_lock = threading.Lock()
     listeners: list = []              # Server-Sent-Event queues of open Studio tabs
 
     @classmethod
@@ -328,6 +330,12 @@ class Handler(BaseHTTPRequestHandler):
             job = ExportJob(req)
             self.jobs[job.id] = job
             return job.status()
+        if cmd.startswith("plot_") and cmd != "plot_options":
+            from .machines import MachineError
+            try:
+                return self._plot_command(cmd, req)
+            except MachineError as exc:
+                return {"error": str(exc)}
         if cmd in ("export_status", "export_cancel"):
             job = self.jobs.get(req.get("id", ""))
             if job is None:
@@ -336,6 +344,53 @@ class Handler(BaseHTTPRequestHandler):
                 job.cancel()
             return job.status()
         return None
+
+    def _plot_command(self, cmd: str, req: dict):
+        """A real machine. Two steps, so that nothing starts by accident or from a foreign web page:
+        plot_prepare returns a random id and the confirmation word, plot_start needs both."""
+        from .machines.drivers import list_ports
+        from .machines.runner import ENDED, PlotRunner
+        from .machines.setup import drawing_from_json, job_for, machine_for
+        if cmd == "plot_ports":
+            return {"ports": list_ports()}
+        run = Handler.plot
+        if cmd == "plot_stop":                     # always allowed, needs no id
+            if run is not None:
+                run.stop()
+            return run.status() if run is not None else {"state": "gestoppt"}
+        if cmd == "plot_status":
+            return {"id": run.id, **run.status()} if run is not None else {"state": "leer"}
+        if cmd == "plot_prepare":
+            options = req.get("options") or {}
+            machine = machine_for(options, files=False)
+            out = self.worker.call("sketch_plot", {**req, "format": "drawing", "asset_dirs": [str(self.sketches.dir)]})
+            if "drawing" not in out:
+                return out
+            job = job_for(drawing_from_json(out["drawing"]), out["settings"], machine, options,
+                          str(req.get("title") or "plotart"))
+            new = PlotRunner(job, str(req.get("port") or ""), req.get("mode") or "alles")
+            new.id = secrets.token_hex(12)
+            with Handler.plot_lock:
+                old = Handler.plot
+                if old is not None and old.state not in (*ENDED, "bereit"):
+                    return {"error": "Es läuft bereits ein Auftrag. Bitte warten oder zuerst stoppen."}
+                Handler.plot = new
+            if old is not None:
+                old.close()
+            return {"id": new.id, "summary": job.summary(), **new.status()}
+        if cmd not in ("plot_start", "plot_pause", "plot_resume", "plot_home"):
+            return None
+        if run is None or not hmac.compare_digest(str(req.get("id") or "").encode(), run.id.encode()):
+            return {"error": "Unbekannter Auftrag. Bitte neu vorbereiten."}
+        if cmd == "plot_start":
+            run.start(str(req.get("confirm") or ""))
+        elif cmd == "plot_pause":
+            run.pause()
+        elif cmd == "plot_resume":
+            run.resume()
+        elif not run.go_home():
+            return {"error": "Der Kopf kann nicht selbst zurückfahren. Bitte Motoren ausschalten und von Hand schieben."}
+        return {"id": run.id, **run.status()}
 
     def do_GET(self):
         path = urlparse(self.path).path
@@ -505,6 +560,11 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
     finally:
         if ipv6 is not None:
             ipv6.server_close()
+        if Handler.plot is not None:                 # never leave a machine running without its controls
+            Handler.plot.stop()
+            Handler.plot.wait(5)
+            Handler.plot.close()
+            Handler.plot = None
         Handler.worker.close()
         for job in Handler.jobs.values():
             job.cancel()

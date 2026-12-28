@@ -54,8 +54,73 @@ def sketch_plotter(req: dict) -> dict:
         return {"sketch_error": err}
     d = to_plotter(sk, pen_width=float(req.get("pen_width") or 0.45),
                    outline_fills=bool(req.get("outline_fills", True)),
-                   hidden_lines=bool(req.get("hidden_lines")))
+                   hidden_lines=bool(req.get("hidden_lines")), fill=req.get("fill") or None,
+                   fill_spacing=req.get("fill_spacing") or None, fill_angle=float(req.get("fill_angle", 45)),
+                   fills=req.get("fills"), text_font=req.get("text_font") or None,
+                   pens=req.get("pens") or None)
     return {"svg": to_svg(d), "stats": d.stats()}
+
+
+def plot_options(req: dict) -> dict:
+    """Everything a dialog for machines offers: devices, fill styles, single-line fonts."""
+    from .machines.profiles import MACHINES
+    from .sketch.fills import STYLES
+    from .sketch.strokefont import fonts
+    return {"machines": [m.to_json() for m in MACHINES.values()], "fills": STYLES, "fonts": fonts()}
+
+
+def sketch_plot(req: dict) -> dict:
+    """Job for a machine: {"options": …} (see machines/setup.py), "format": summary | timeline | html | gcode | drawing."""
+    from .machines import MachineError
+    from .machines.gcode import to_gcode
+    from .machines.player import player_html
+    from .machines.setup import drawing_for, drawing_to_json, job_for, machine_for
+    sk, log, err, _ = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    options, fmt = req.get("options") or {}, req.get("format") or "summary"
+    try:
+        machine = machine_for(options, files=False)
+        d, settings = drawing_for(sk, machine.tool, options)
+        if fmt == "drawing":                       # the server builds the job itself, see web.py
+            return {"drawing": drawing_to_json(d), "settings": settings}
+        job = job_for(d, settings, machine, options, str(req.get("title") or "plotart"))
+        out = {"summary": job.summary()}
+        if fmt == "timeline":
+            out["timeline"] = job.timeline()
+        elif fmt == "html":
+            out["html"] = player_html(job)
+        elif fmt == "gcode":
+            if machine.protocol == "ebb":
+                return {"error": "AxiDraw-Geräte verstehen keinen G-Code"}
+            out["gcode"] = to_gcode(job)
+        return out
+    except MachineError as exc:
+        return {"error": str(exc)}
+
+
+def sketch_laser(req: dict) -> dict:
+    """SVG for a laser cutter, or with "cutter": true for a cutting plotter. "options": keywords of the function."""
+    from .sketch.laser import cutter_svg, laser_svg, plan_laser
+    sk, log, err, _ = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    title, options = str(req.get("title") or "plotart"), dict(req.get("options") or {})
+    if req.get("cutter"):
+        svg, stats = cutter_svg(sk, title=title, **options)
+        return {"svg": svg, "stats": stats}
+    plan = plan_laser(sk, title=title, **options)
+    return {"svg": laser_svg(plan), "stats": plan.stats()}
+
+
+def sketch_stl(req: dict) -> dict:
+    """STL for 3D printing (base64): the 3D shapes, or with "relief": true the picture as a relief."""
+    from .sketch.stl import mesh_stl, relief_stl
+    sk, log, err, _ = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    data, info = (relief_stl if req.get("relief") else mesh_stl)(sk, **(req.get("options") or {}))
+    return {"stl_base64": base64.b64encode(data).decode(), "info": info}
 
 
 def sketch_png(req: dict) -> dict:
@@ -325,10 +390,15 @@ COMMANDS = {
     "viewer_html": viewer_html,
     "embed_package": embed_package,
     "export_capabilities": export_capabilities,
+    "plot_options": plot_options,
+    "sketch_plot": sketch_plot,
+    "sketch_laser": sketch_laser,
+    "sketch_stl": sketch_stl,
 }
 # commands that execute user code (the server runs them in a separate process)
 USER_CODE_COMMANDS = {"sketch_run", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
-                      "anim_live", "audio_data", "edition_features", "embed_package"}
+                      "anim_live", "audio_data", "edition_features", "embed_package",
+                      "sketch_plot", "sketch_laser", "sketch_stl"}
 
 
 def dispatch(cmd: str, req: dict) -> dict:

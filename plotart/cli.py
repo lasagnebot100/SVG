@@ -2,6 +2,7 @@
 
     python -m plotart                         → Studio (Web-Oberfläche) starten
     python -m plotart sketch meine.py --png   → Skizze ausführen und exportieren
+    python -m plotart plot meine.py           → auf Plotter oder Laser ausführen (oder simulieren)
     python -m plotart list                    → Generatoren und Parameter anzeigen
     python -m plotart render blocks -s 42     → Generator-SVG erzeugen
     python -m plotart random -n 10            → 10 zufällige Generator-Bilder
@@ -262,6 +263,11 @@ def _run_sketch_cmd(args) -> int:
                 written.append(base + ".obj")
         elif args.export3d:
             print("Hinweis: keine 3D-Formen in der Skizze – kein 3D-Export.")
+        try:
+            written += _export_machines(sk, base, args)
+        except Exception as exc:                 # noqa: BLE001 – wrong size, shapely or Pillow missing …
+            print(f"✗ {exc}", file=sys.stderr)
+            status = 1
         if written:
             print(f"✓ Seed {seed} in {ms:.0f} ms → " + ", ".join(written))
     return status
@@ -280,6 +286,36 @@ def _react_cmd(args) -> int:
     print(f"✓ {folder}\n  Starten (braucht Node.js ab 22.12), Zeile für Zeile:\n"
           f"    cd \"{folder}\"\n    npm install\n    npm run dev")
     return 0
+
+
+def _export_machines(sk, base: str, args) -> list[str]:
+    """Files for laser, cutting plotter and 3D printer; returns what was written."""
+    written, name = [], os.path.basename(base)
+
+    def write(path, data, note):
+        with open(path, "wb") as f:
+            f.write(data if isinstance(data, bytes) else data.encode("utf-8"))
+        written.append(f"{path} ({note})")
+    if args.laser:
+        from .sketch.laser import laser_svg, plan_laser
+        plan = plan_laser(sk, cut_all=args.alles_schneiden, kerf=args.schnittbreite, title=name)
+        st = plan.stats()
+        write(base + "_laser.svg", laser_svg(plan),
+              f"{st['areas']} Flächen gravieren, {st['mark_mm']:.0f} mm ritzen, {st['cut_mm']:.0f} mm schneiden")
+    if args.schneiden:
+        from .sketch.laser import cutter_svg
+        svg, st = cutter_svg(sk, mirror=args.spiegeln, title=name)
+        write(base + "_schneideplotter.svg", svg, f"{len(st['colors'])} Farben, {st['paths']} Konturen")
+    for wanted, end, relief in ((args.stl, ".stl", False), (args.relief_stl, "_relief.stl", True)):
+        if wanted is None:
+            continue
+        from .sketch.stl import mesh_stl, relief_stl
+        data, info = relief_stl(sk, wanted, args.relief_hoch, args.relief_boden, args.lithophanie, name=name) \
+            if relief else mesh_stl(sk, wanted, name=name)
+        for w in info["warnings"]:
+            print(f"Hinweis: {w}", file=sys.stderr)
+        write(base + end, data, " × ".join(f"{v:g}" for v in info["size"]) + f" mm, {info['triangles']} Dreiecke")
+    return written
 
 
 def _pde_cmd(args) -> int:
@@ -417,6 +453,21 @@ def main(argv=None):
     bl.add_argument("--engine", choices=["CYCLES", "BLENDER_EEVEE", "BLENDER_EEVEE_NEXT", "BLENDER_WORKBENCH"],
                     help="Render-Engine")
 
+    out = sk.add_argument_group("Laser, Schneideplotter, 3D-Druck")
+    out.add_argument("--laser", action="store_true", help="SVG für Laser-Cutter: gravieren schwarz, ritzen blau, schneiden rot")
+    out.add_argument("--alles-schneiden", action="store_true", help="Laser: alle Umrisse schneiden, nicht nur rote")
+    out.add_argument("--schnittbreite", type=float, default=0.0, metavar="MM", help="Laser: Schnittfuge ausgleichen (braucht shapely)")
+    out.add_argument("--schneiden", action="store_true", help="SVG für Schneideplotter: Konturen, eine Ebene je Folienfarbe")
+    out.add_argument("--spiegeln", action="store_true", help="Schneideplotter: spiegeln (für Bügelfolie)")
+    out.add_argument("--stl", type=float, nargs="?", const=80.0, metavar="MM", help="3D-Formen als STL, längste Seite in mm (Standard 80)")
+    out.add_argument("--relief-stl", type=float, nargs="?", const=100.0, metavar="MM", help="Bild als Relief-STL, Breite in mm (Standard 100)")
+    out.add_argument("--relief-hoch", type=float, default=3.0, metavar="MM", help="Höhe des Reliefs über dem Boden (Standard 3)")
+    out.add_argument("--relief-boden", type=float, default=1.0, metavar="MM", help="Dicke des Bodens (Standard 1)")
+    out.add_argument("--lithophanie", action="store_true", help="Relief umkehren: dunkel wird dick (gegen das Licht betrachtet)")
+
+    from .machines.console import add_arguments
+    add_arguments(sub.add_parser("plot", help="Skizze auf einem Plotter oder Laser ausführen (AxiDraw, iDraw, GRBL)"))
+
     ba = sub.add_parser("blender-addon", help="Blender-Erweiterung (ZIP) bauen")
     ba.add_argument("-o", "--out", default=os.path.join("output", "plotart_blender.zip"))
 
@@ -475,6 +526,10 @@ def main(argv=None):
 
     if args.cmd == "react":
         sys.exit(_react_cmd(args))
+
+    if args.cmd == "plot":
+        from .machines.console import run_command
+        sys.exit(run_command(args, _load_sketch_source, _parse_sets))
 
     if args.cmd == "pde":
         sys.exit(_pde_cmd(args))

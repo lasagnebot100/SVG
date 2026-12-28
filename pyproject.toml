@@ -12,8 +12,9 @@ dependencies = []
 
 [project.optional-dependencies]
 png = ["Pillow"]
-full = ["Pillow", "numpy", "imageio-ffmpeg", "shapely", "moderngl", "wgpu"]
+full = ["Pillow", "numpy", "imageio-ffmpeg", "shapely", "moderngl", "wgpu", "pyserial"]
 geometry = ["shapely"]
+machines = ["pyserial", "shapely"]
 gpu = ["moderngl", "wgpu", "numpy"]
 video = ["Pillow", "imageio-ffmpeg"]
 live = ["LinkPython-extern", "ndi-python", "numpy", "Pillow"]
@@ -45,4 +46,6 @@ plotart = [
     "embed/react/*",
     "embed/react/src/*",
     "embed/react/src/three/*",
+    "sketch/*.json",
+    "machines/*.html",
 ]

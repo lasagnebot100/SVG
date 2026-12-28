@@ -967,6 +967,27 @@ class Sketch:
             subs = [[("M", *p[0])] + [("L", *q) for q in p[1:]] for p in polys]
             self._path(subs, [True] * len(subs), evenodd=True)
 
+    @api("Text & Bild")
+    def stroke_text(self, s, x, y, size=None, font="sans", align=None, spacing=0.0):
+        """Text in einer Einstrich-Schrift: Buchstaben als einfache Linien, ideal für Stiftplotter und Laser.
+        font: siehe stroke_fonts(). Gezeichnet mit stroke(); gibt die Linien zurück."""
+        lines = self.stroke_text_paths(s, x, y, size, font, align, spacing)
+        self._strokes(lines)
+        return lines
+
+    @api("Text & Bild")
+    def stroke_text_paths(self, s, x, y, size=None, font="sans", align=None, spacing=0.0):
+        """Wie stroke_text(), aber nur die Punktlisten, ohne zu zeichnen."""
+        from .strokefont import stroke_paths
+        return stroke_paths(s, x, y, float(size or self._style.text_size), font, align or self._style.text_align,
+                            float(spacing))
+
+    @api("Text & Bild")
+    def stroke_fonts(self):
+        """Namen der Einstrich-Schriften: sans, serif, schreibschrift, fraktur …"""
+        from .strokefont import fonts
+        return fonts()
+
     def _font_name(self, font):
         if font:
             return font
@@ -1071,6 +1092,21 @@ class Sketch:
         if lines and self._style.stroke is not None:
             self._path([[("M", *a), ("L", *b)] for a, b in lines], [False] * len(lines), fill=False)
         return lines
+
+    @api("Geometrie")
+    def fill_lines(self, shape, style="schraffur", spacing=4, angle=math.pi / 4, inset=0.0):
+        """Füllt eine Form mit Strichen: style = "schraffur", "kreuz", "spirale", "konturen" oder "punkte".
+        Löcher bleiben frei, inset = Abstand zum Rand. „konturen“ braucht shapely. Gibt die Linien zurück."""
+        from .fills import fill_paths
+        from .geometry2d import _rings_any
+        lines = fill_paths(_rings_any(shape), style, float(spacing), math.degrees(float(angle)), float(inset),
+                           self.rng.randrange(2 ** 31) if style == "punkte" else 1)
+        self._strokes(lines)
+        return lines
+
+    def _strokes(self, lines):
+        if lines and self._style.stroke is not None:
+            self._path([[("M", *p[0])] + [("L", *q) for q in p[1:]] for p in lines], [False] * len(lines), fill=False)
 
     @api("Geometrie")
     def shape_union(self, *shapes):

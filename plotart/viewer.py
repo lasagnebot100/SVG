@@ -26,7 +26,7 @@ from pathlib import Path
 
 PKG = Path(__file__).resolve().parent
 PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
-_SKIP_DIRS = {"blender", "embed", "touchdesigner", "examples", "static", "__pycache__"}
+_SKIP_DIRS = {"blender", "embed", "touchdesigner", "examples", "static", "machines", "__pycache__"}
 _SKIP_FILES = {"web.py", "cli.py", "__main__.py", "viewer.py", "worker.py", "sketchfiles.py"}
 
 
@@ -38,6 +38,7 @@ def package_files() -> dict[str, str]:
         if _SKIP_DIRS & set(rel.parts[:-1]) or p.name in _SKIP_FILES:
             continue
         out["plotart/" + rel.as_posix()] = p.read_text(encoding="utf-8")
+    out["plotart/sketch/hershey.json"] = (PKG / "sketch/hershey.json").read_text(encoding="utf-8")
     return out
 
 
@@ -264,7 +265,7 @@ self.onmessage = async (e) => {
       }
       await py.loadPackagesFromImports(arg.source);
       if (/load_image|create_image|to_image\\(|capture\\(|pixel_sort\\(|channel_shift\\(|slice_shift\\(|jpeg_glitch\\(|data_glitch\\(|Datamosh\\(|noise_smear\\(|SlitScan\\(|stipple\\(|snapshot\\(|apply_shader|filter\\(|load_svg|draw_svg|text_shape/.test(arg.source)) await py.loadPackage("pillow");
-      if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry/.test(arg.source)) await py.loadPackage("shapely");
+      if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry|fill_lines\\(/.test(arg.source)) await py.loadPackage("shapely");
       if (/reaction_diffusion\\(|mandelbrot\\(|julia\\(|newton_fractal\\(|Physarum\\(|ParticleLife\\(|PrimordialParticles\\(|Lenia\\(|SmoothLife\\(|Lightning\\(|Fluid\\(|minimal_surface\\(|metaballs\\(|isosurface\\(|SurfaceGrowth\\(|PhaseSeparation\\(|Photogram\\(|InkPaper\\(|surface_points\\(|glass_lights\\(|pixel_sort\\(|channel_shift\\(|slice_shift\\(|jpeg_glitch\\(|data_glitch\\(|Datamosh\\(|noise_smear\\(|SlitScan\\(|stipple\\(|domain_coloring\\(|domain_warp\\(|density\\(|colorize\\(/.test(arg.source)) await py.loadPackage("numpy");
       gpu = /gpu_?(particles|info)|fractal_?(form|cloud)/i.test(arg.source);
       if (gpu) await py.loadPackage("numpy");
