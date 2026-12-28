@@ -86,6 +86,13 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ `metaballs()`, `isosurface()`, `SurfaceGrowth()`, `lathe()`, `phyllotaxis()`, `phyllotaxis3d()`
 - ✅ `mesh()` mit einer Farbe je Fläche
 
+### ✅ XIII – GPU-Partikel (Modul `sketch/gpu.py`, Beispiele 120–124)
+
+- ✅ `create_gpu_particles()`, `draw_gpu_particles()`: bis zu 8 Millionen Teilchen über WebGPU, eigene Kräfte in WGSL
+- ✅ `create_fractal_form()`, `draw_fractal_cloud()`: beleuchtete 3D-Fraktale mit Übergang zwischen zwei Formen
+- ✅ Ersatzweg über numpy, wenn es kein WebGPU gibt
+- ⬜ Auf echten Grafikkarten messen (Windows, Mac, Handy)
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64

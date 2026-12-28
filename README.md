@@ -29,6 +29,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Algorithmic-Art-Workflow:** Konzept als Docstring, Seed-Navigation ◀ ▶, jede Skizze als **eigenständige Web-Seite** teilen
 - **p5.js/py5-kompatibel:** camelCase-Namen (`noFill()`, `strokeWeight()`, `createCanvas(…, WEBGL)`, `frameCount` …), shapely-Geometrie und Schraffur eingebaut
 - **GPU-Shader:** GLSL-Fragment-Shader im Shadertoy-Stil als Bildebene oder Nachbearbeitung (`shader_image()`, `apply_shader()`), am Computer über moderngl, im Browser über WebGL2
+- **GPU-Partikel:** Millionen Teilchen und beleuchtete 3D-Fraktale über WebGPU (`create_gpu_particles()`, `draw_fractal_cloud()`), ohne Grafikkarte mit weniger Teilchen am Prozessor
 - **Algorithmen-Baukasten:**
   - Wachstum: Differential Growth, DLA, Space Colonization
   - Simulation: Verlet-Physik, Schwärme, zelluläre Automaten, Reaktion-Diffusion
@@ -44,7 +45,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Wachstum & Physik:** Blitze und Lichtenberg-Figuren, Tinte in Wasser, weiche Körper aus Gelee
 - **3D & organische Formen:** verschmelzende Kugeln (Metaballs), Flächen aus Formeln, wachsende gefaltete Körper, Blattspiralen im goldenen Winkel
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **85 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **90 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -61,7 +62,7 @@ Das **Studio** öffnet sich unter `http://localhost:8765`.
 2. **🎲** würfelt einen neuen Seed, **✨** würfelt alle Regler.
 3. Exportieren über **SVG**, **PNG** oder **Plotter**; **💾 .py** speichert die Skizze.
 
-Optional: `pip install -e ".[full]"` installiert Pillow, numpy, imageio-ffmpeg (für Videos), shapely und moderngl (für Shader) sowie den Befehl `plotart`.
+Optional: `pip install -e ".[full]"` installiert Pillow, numpy, imageio-ffmpeg (für Videos), shapely, moderngl (für Shader) und wgpu (für GPU-Partikel) sowie den Befehl `plotart`.
 
 ### Unter Windows (PowerShell)
 
@@ -499,6 +500,33 @@ def draw():
 - **Ergebnis:** ein normales Bild, also SVG, PNG, Video und Blender wie gewohnt. Der Plotter überspringt es, denn es enthält keine Linien.
 - **Neue Skizze mit Shader:** „📁 Meine Skizzen“ › „＋ Neuer Shader (GPU)“.
 
+## GPU-Partikel (WebGPU)
+
+Die Grafikkarte bewegt und zeichnet **Millionen Teilchen gleichzeitig**. Dafür nutzt plotart WebGPU, den Nachfolger von WebGL.
+
+```python
+size(800, 800)
+animation(frames=300, fps=30)
+teilchen = create_gpu_particles(1_000_000, start="ring", life=200)
+teilchen.curl(0.1, scale=200)                    # Strömung mit Wirbeln
+teilchen.attract(400, 400, 0.05, radius=150)     # Anziehung zur Mitte
+
+def draw():
+    teilchen.step(2)
+    draw_gpu_particles(teilchen, palette("ozean"), background="#05070d", trail=0.9)
+```
+
+- **Start:** `"zufall"`, `"kreis"`, `"ring"`, `"mitte"`, eine Punktliste oder ein Bild (die Teilchen behalten dessen Farben).
+- **Eigene Kräfte:** `wgsl="fn force(pos: vec2f, vel: vec2f, time: f32, id: u32) -> vec2f { … }"`, siehe Beispiel 124.
+- **3D-Fraktale:** `draw_fractal_cloud(form, to=zweite_form, morph=0.5)` setzt ein Fraktal aus beleuchteten Punkten zusammen. Die Idee stammt aus „Point Cloud Fractals“ von Acerola und der [WebGPU-Fassung von ipechman](https://github.com/ipechman/Particles-WebGPU); der Code hier ist neu geschrieben.
+- **Wo es läuft:**
+  - **am Computer** über [wgpu](https://github.com/pygfx/wgpu-py) (`pip install wgpu`; Windows, macOS, Linux),
+  - **im Browser-Studio und in geteilten Web-Seiten**, wenn der Browser WebGPU kann ([Übersicht](https://caniuse.com/webgpu)),
+  - **sonst am Prozessor** mit höchstens 150.000 Teilchen. Ein Hinweis erscheint in der Ausgabe, das Bild sieht ähnlich aus.
+- **Nachsehen, was rechnet:** `print(gpu_info())`. Die Umgebungsvariable `PLOTART_GPU=cpu` erzwingt den Prozessor.
+- **Gleicher Seed, gleiches Bild:** gilt auf demselben Gerät. Zwischen verschiedenen Grafikkarten können sich nach vielen Schritten kleine Unterschiede aufbauen.
+- **Ergebnis:** ein Bild (PNG, SVG mit eingebettetem Bild, Video). Der Plotter überspringt es. Riesige Exporte rechnen mit höchstens 8 Millionen Bildpunkten und werden dann vergrößert.
+
 ## TouchDesigner & OSC
 
 ```bash
@@ -674,6 +702,7 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` |
 | **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
+| **GPU-Partikel** | `create_gpu_particles()` mit `.curl()` `.attract()` `.swirl()` `.gravity()` `.go_home()` `.clear_forces()` `.step()` · `draw_gpu_particles()` · `create_fractal_form()` · `draw_fractal_cloud()` · `gpu_info()` |
 | **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` |
 
 Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")`, `fill("#1f5fbf", 128)`, `fill("tomato")`, `fill(color("navy").alpha(0.5))`, `fill(verlauf)`. Die vollständige Liste mit Beschreibungen steht im Studio unter **„? Hilfe“**.
@@ -767,6 +796,11 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 83 | 3D: Gewachsener Körper | `SurfaceGrowth()`: Falten oder Knospen (Animation) |
 | 84 | Mathe: Blattspirale im goldenen Winkel | `phyllotaxis()`: Blätter, Kerne, Fibonacci-Spiralen |
 | 85 | 3D: Kaktus und Zapfen im goldenen Winkel | `phyllotaxis3d()` + `lathe()` (Animation) |
+| 120 | GPU: Eine halbe Million Teilchen in der Strömung | `create_gpu_particles()`, `.curl()`, Maus zieht an (Animation) |
+| 121 | GPU: Teilchen-Galaxie | `.attract()` und `.swirl()` um zwei Kerne (Animation) |
+| 122 | GPU: Ein Bild zerstäubt und setzt sich zusammen | Bild als Start, `.go_home()` (Animation) |
+| 123 | GPU: Fraktal aus einer Million Lichtpunkten | `draw_fractal_cloud()`: Übergang zwischen zwei Formen, nahtloser Loop |
+| 124 | GPU: Eigene Kraft in WGSL | `wgsl=` mit Ersatz in numpy (Animation) |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -884,6 +918,7 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
+│   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy
 │   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, patterns, ornament, mathart, material, glitch
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner

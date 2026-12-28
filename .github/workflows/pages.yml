@@ -55,11 +55,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
-      - name: Software-OpenGL für Shader-Tests (Mesa, ohne Bildschirm)
-        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1-mesa-dri
-      - run: pip install Pillow numpy shapely moderngl
+      - name: Software-OpenGL und -Vulkan für Shader- und WebGPU-Tests (Mesa, ohne Bildschirm)
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1-mesa-dri mesa-vulkan-drivers
+      - run: pip install Pillow numpy shapely moderngl wgpu
       - name: GPU-Kontext prüfen (Shader-Tests dürfen hier nicht übersprungen werden)
         run: python -c "from plotart.sketch.shader import backend; print(backend().renderer())"
+      - name: WebGPU prüfen (GPU-Partikel dürfen hier nicht auf den Prozessor ausweichen)
+        run: python -c "from plotart.sketch import gpu; print(gpu.info()); assert gpu.backend()"
       - run: python -m unittest discover -s tests -v
 
   windows:

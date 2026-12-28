@@ -37,7 +37,7 @@ Version 1.21.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsüb
 ## Befehle
 
 ```bash
-pip install -e ".[full]"                    # Pillow, numpy, imageio-ffmpeg, shapely, moderngl
+pip install -e ".[full]"                    # Pillow, numpy, imageio-ffmpeg, shapely, moderngl, wgpu
 plotart                                     # Studio auf http://localhost:8765
 plotart sketch 44 --png                     # Beispiel rendern → output/
 python -m unittest discover -s tests        # alle Tests (Blender-Tests nur mit bpy)
@@ -53,8 +53,8 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `render_svg.py`, `export.py`: Renderer und Exporte, PNG über Pillow
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
   - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py
-  - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–85`: die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
+  - `examples/01–85` und `120–124` (86–119 und ab 130 sind für parallele Blöcke reserviert): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/studio.html`:** das gesamte Studio in einer Datei, mit CodeMirror 5.
@@ -101,6 +101,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **VIII Lebende Systeme, IX Ornament & Muster, X Glitch & Bild** (28. Dezember 2026, 1.19.0): Module `life.py`, `ornament.py`, `glitch.py`, Beispiele 69–78. Der Nutzer will erst weiter ausbauen, bevor etwas nach `main` übernommen wird.
 - **XI Wachstum & Physik** (28. Dezember 2026, 1.20.0): Modul `physics.py`, Beispiele 79–81.
 - **XII 3D & organische Formen** (28. Dezember 2026, 1.21.0): Modul `organic.py`, Beispiele 82–85.
+- **XIII GPU-Partikel** (28. Dezember 2026): Modul `sketch/gpu.py`, Beispiele 120–124. Jede Änderung an einem WGSL-Kernel auch in der numpy-Fassung nachziehen; `tests/test_gpu.py` vergleicht beide Bilder.
 - **III, V, VI** (weitere Algorithmen, Morphogenese, Processing-Bibliotheken) sind noch nicht eingeplant.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.

@@ -194,7 +194,7 @@ let state = { seed: START.seed, params: { ...START.params }, specs: [], svg: nul
 
 // ---------------------------------------------------------------- Python in a worker (UI stays responsive)
 const WORKER = `
-let py = null;
+let py = null, gpu = false;
 self.onmessage = async (e) => {
   const { id, cmd, arg } = e.data;
   try {
@@ -210,11 +210,17 @@ self.onmessage = async (e) => {
       if (/load_image|create_image|pixel_sort\\(|channel_shift\\(|slice_shift\\(|SlitScan\\(|stipple\\(|snapshot\\(|apply_shader|filter\\(|load_svg|draw_svg|text_shape/.test(arg.source)) await py.loadPackage("pillow");
       if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry/.test(arg.source)) await py.loadPackage("shapely");
       if (/reaction_diffusion\\(|mandelbrot\\(|julia\\(|newton_fractal\\(|Physarum\\(|ParticleLife\\(|PrimordialParticles\\(|Lenia\\(|Lightning\\(|Fluid\\(|metaballs\\(|isosurface\\(|SurfaceGrowth\\(|pixel_sort\\(|channel_shift\\(|slice_shift\\(|SlitScan\\(|stipple\\(|domain_coloring\\(|domain_warp\\(|density\\(|colorize\\(/.test(arg.source)) await py.loadPackage("numpy");
+      gpu = /gpu_?(particles|info)|fractal_?(form|cloud)/i.test(arg.source);
+      if (gpu) await py.loadPackage("numpy");
       py.runPython("import sys; sys.path.insert(0, '/home/pyodide'); from plotart import bridge");
+      if (gpu) await py.runPythonAsync("from plotart.sketch import gpu as _gpu; await _gpu.prepare()");
       self.postMessage({ id, result: true });
     } else {
       py.globals.set("_cmd", cmd); py.globals.set("_arg", arg);
-      self.postMessage({ id, result: py.runPython("bridge.call_json(_cmd, _arg)") });
+      const result = py.runPython("bridge.call_json(_cmd, _arg)");
+      const problem = gpu ? await py.runPythonAsync("await _gpu.check()") : "";
+      if (problem) throw new Error(problem);
+      self.postMessage({ id, result });
     }
   } catch (err) { self.postMessage({ id, error: String((err && err.message) || err) }); }
 };`;

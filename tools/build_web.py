@@ -38,6 +38,7 @@ self.onmessage = async (e) => {
       py.runPython("import sys; sys.path.insert(0, '/home/pyodide'); from plotart import bridge");
       self.postMessage({ id, result: true });
     } else {
+      let gpu = false;
       if (arg.cmd.startsWith("sketch_") || arg.cmd === "anim_frames" || arg.cmd === "anim_live") {
         // load numpy, Pillow, … automatically when a sketch imports them
         const source = JSON.parse(arg.body).source || "";
@@ -55,10 +56,21 @@ self.onmessage = async (e) => {
         if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry/.test(source)) {
           await py.loadPackage("shapely", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
+        // GPU particles: numpy, and the graphics card must be requested before the (synchronous) sketch runs
+        if (/gpu_?(particles|info)|fractal_?(form|cloud)/i.test(source)) {
+          gpu = true;
+          await py.loadPackage("numpy", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
+          await py.runPythonAsync("from plotart.sketch import gpu as _gpu; await _gpu.prepare()");
+        }
       }
       py.globals.set("_cmd", arg.cmd);
       py.globals.set("_arg", arg.body);
-      self.postMessage({ id, result: py.runPython("bridge.call_json(_cmd, _arg)") });
+      const result = py.runPython("bridge.call_json(_cmd, _arg)");
+      if (gpu) {                                       // browsers report WGSL errors only afterwards
+        const problem = await py.runPythonAsync("await _gpu.check()");
+        if (problem) throw new Error(problem);
+      }
+      self.postMessage({ id, result });
     }
   } catch (err) {
     self.postMessage({ id, error: String((err && err.message) || err) });
