@@ -95,6 +95,12 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ `Photogram()`, `surface_lines()`, `InkPaper()`, `wave_lines()`, `motion_curve()`, `colorize(shift=…)`
 - ✅ `rect_tiling()`, `grid_worms()`, `surface_points()`
 
+### ✅ XV – Textil, Gravur & Farbversatz (Version 1.24.0, Module `algorithms/textile.py`, `engrave.py`, `technical.py`, Beispiele 100–117)
+
+- ✅ `weave()`, `thread_colors()`, `sashiko()`, `dashes()`, `brick_layout()`
+- ✅ `guilloche()`, `engrave()`, `halftone()`, `bulge()`, `morph_shapes()`, `ascii_art()`
+- ✅ `circuit_board()`, `iso_point()`, `iso_box()`, `rgb_split()`
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64

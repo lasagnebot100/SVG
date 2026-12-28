@@ -14,10 +14,13 @@ organic.py     isosurfaces, metaballs, growing surfaces, phyllotaxis
 physics.py     lightning (dielectric breakdown), fluids, soft bodies
 ornament.py    tilings (Archimedean, Spectre, Penrose), star patterns, wallpaper groups, Chladni
 analog.py      photograms, ink lines, wave lines, motion curves
+engrave.py     guilloche, engraving, halftone, lens distortion, morphing, ASCII
+textile.py     weaves, tartans, sashiko, brick bonds
+technical.py   circuit boards, isometric boxes
 glitch.py      pixel sorting, channel shift, slice glitches, slit scan, weighted Voronoi stippling
 material.py    watercolour, paper marbling, domain-warped noise
 
 Everything is pure Python (numpy/scipy are used for speed when available) and
 deterministic: functions that need randomness use the sketch's seeded generator.
 """
-from . import analog, glitch, growth, layout, life, material, mathart, motion, organic, ornament, patterns, physics, simulation  # noqa: F401  (registers the tools)
+from . import analog, engrave, glitch, growth, layout, life, material, mathart, motion, organic, ornament, patterns, physics, simulation, technical, textile  # noqa: F401  (registers the tools)

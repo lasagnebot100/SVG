@@ -45,8 +45,9 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **3D & organische Formen:** verschmelzende Kugeln (Metaballs), Flächen aus Formeln, wachsende gefaltete Körper, Blattspiralen im goldenen Winkel
 - **Bewegung & Struktur:** Langtons Ameise und Turmiten, Tentakel und Ketten, Entmischung wie Öl in Wasser
 - **Analog & Fläche:** Fotogramm mit Tiefenschärfe und Korn, Tuschestriche mit Druckkurve, Wellenlinien aus zwei Bildern, Rechteck-Parkett, Rasterwürmer, gleichmäßige Punkte auf 3D-Körpern, Bewegungskurven für Parameter
+- **Textil, Gravur & Farbversatz:** Flechtwerk, Schottenkaro, Sashiko, Ziegelverbände, Guilloche, Kupferstich, Druckraster, Op-Art-Linse, Leiterplatte, isometrische Blöcke, ASCII, Formübergänge, RGB-Versatz
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **99 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **117 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -497,6 +498,41 @@ def draw():
 - **Vorbilder** (Technik selbst nachgebaut, kein fremder Code): „Photogram“ und „Implied circles“ von adventurecapitalist sowie die Wellenlinien von exsstas (alle r/generative) · [p5-experiments, Maksim Vasilyev](https://github.com/vasilyev-maksim/p5-experiments) · [ts-surface-elements, Ane Johanson](https://github.com/a-johanson/ts-surface-elements)
 - **Beispiele:** Skizzen 89–99.
 
+## Textil, Gravur & Farbversatz
+
+| Funktion | Was entsteht |
+|---|---|
+| `weave(spalten, zeilen, bindung)` | Gewebe: welcher Faden an jeder Kreuzung oben liegt (Leinwand, Köper, Fischgrat, Korb, Atlas oder eigene Vorlage) |
+| `thread_colors([(farbe, fäden), …], n)` | Farbfolge für Kette und Schuss, gespiegelt wie beim Schottenkaro |
+| `sashiko(muster, w, h, size)` · `dashes(linie, strich, lücke)` | japanische Stickmuster als Linien; jede Linie als Stiche |
+| `brick_layout(w, h, long, short, verband)` | Läufer-, Fischgrat- und Korbverband |
+| `guilloche(innen, außen, waves, lines)` | verflochtene Rosetten wie auf Banknoten |
+| `engrave(ton, w, h, spacing, angle, bend)` | Kupferstich: Linien, die im Schatten anschwellen und einer Form folgen |
+| `halftone(ton, w, h, spacing, angle)` | gedrehtes Druckraster, je Farbe ein Winkel |
+| `bulge(x, y, cx, cy, r, stärke)` | Linse oder Trichter für Op-Art |
+| `morph_shapes(a, b, t)` | Form zwischen zwei Formen |
+| `ascii_art(ton, spalten, zeilen, chars)` | Bild aus Schriftzeichen |
+| `circuit_board(spalten, zeilen, chips, traces)` | Leiterplatte, deren Bahnen einander nie berühren |
+| `iso_box(x, y, z, w, d, h, size)` · `iso_point()` | isometrische Quader und Punkte |
+| `rgb_split(motiv, dx, dy)` | zeichnet ein Motiv versetzt in Rot, Grün und Blau |
+
+```python
+size(800, 800)
+background("#000000")
+
+def motiv(farbe):
+    no_fill()
+    stroke(farbe)
+    for linie in guilloche(120, 340, 9, 20):
+        polyline([(400 + x, 400 + y) for x, y in linie])
+
+rgb_split(motiv, 6)
+```
+
+- **Ton:** `engrave()`, `halftone()` und `ascii_art()` nehmen eine Funktion `(x, y)` mit Werten 0 … 1, ein 2D-Feld oder ein Bild. 1 ist volle Deckung.
+- **Vorbilder** (Technik selbst nachgebaut, kein fremder Code, keine Werke kopiert): [linjal.app/patterns](https://linjal.app/patterns) · [Adam Fuhrer](https://adamfuhrer.com/)
+- **Beispiele:** Skizzen 100–117.
+
 ## Glitch & Bild
 
 Bilder absichtlich stören oder in Punkte verwandeln. Eingabe ist ein Bild aus `load_image()`, `snapshot()` oder `colorize()`, Ergebnis ein neues Bild. Braucht numpy und Pillow.
@@ -715,15 +751,15 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Transformation** | `push()`/`pop()` bzw. `with push():` · `translate()` · `rotate()` · `scale()` · `shear_x()` · `shear_y()` · `apply_matrix()` · `reset_matrix()` |
 | **Text & Bild** | `text()` · `text_size()` · `text_font()` · `text_align()` · `text_style()` · `image(numpy_array \| PIL-Bild, x, y, w, h)` |
 | **Zufall & Noise** | `random()` · `random_int()` · `random_gaussian()` · `random_choice()` · `chance(p)` · `shuffle()` · `noise(x, y, z)` · `noise_detail()` · `noise_seed()` |
-| **Mathe** | `map_range()` · `lerp()` · `constrain()` · `dist()` · `smoothstep()` · `ease_in_out()` · `radians()` · `degrees()` · `Vector` · `sin`, `cos`, `sqrt`, … · `PI`, `TAU`, `HALF_PI` |
-| **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` |
+| **Mathe** | `map_range()` · `lerp()` · `constrain()` · `dist()` · `smoothstep()` · `ease_in_out()` · `radians()` · `degrees()` · `bulge()` · `iso_point()` · `Vector` · `sin`, `cos`, `sqrt`, … · `PI`, `TAU`, `HALF_PI` |
+| **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` · `dashes()` · `morph_shapes()` |
 | **Parameter** | `param(name, standard, min, max, step)` · `param(name, "a", options=[…])` · `param(name, True)` · `param(name, "#1f5fbf")` |
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
 | **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
 | **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` |
 | **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` |
-| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` |
-| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` |
+| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` |
+| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
 | **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` |
 
@@ -832,6 +868,24 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 97 | Muster: Säulen und Echo-Kurve | Balken mit wandernder Lücke; Zufallskurve mit Kopien (Animation) |
 | 98 | 3D: Ringe auf organischen Körpern | `surface_points()` + `isosurface()` (Animation) |
 | 99 | 3D: Würfelgitter mit Lichtkern | `box()`, `point_light()`, Kugelwelle (Animation) |
+| 100 | Muster: Op-Art-Kugel | `bulge()`: Schachbrett, Würfel, Streifen (Animation) |
+| 101 | Textil: Flechtwerk | `weave()`: fünf Bindungen |
+| 102 | Textil: Schottenkaro | `thread_colors()` + `weave()` |
+| 103 | Textil: Sashiko | `sashiko()` + `dashes()`, plottertauglich |
+| 104 | Muster: Ziegel und Parkett | `brick_layout()` (Animation) |
+| 105 | Textil: Patchworkdecke | gedrehte Blöcke aus halben Quadraten, Nähte mit `dashes()` |
+| 106 | Mathe: Guilloche | `guilloche()` (Animation) |
+| 107 | Bild: Kupferstich | `engrave()`: Kugeln oder eigenes Bild |
+| 108 | Muster: Leiterplatte | `circuit_board()` mit laufenden Signalen (Animation) |
+| 109 | Muster: Isometrische Stadt | `iso_box()` + `iso_point()` |
+| 110 | Glitch: Kugel in Rot, Grün und Blau | `rgb_split()`: Kugel, Tuch, Tropfen (Animation) |
+| 111 | Glitch: Silhouetten aus Wellen | `morph_shapes()` + `rgb_split()` (Animation) |
+| 112 | Glitch: Zerfallender Würfel | `iso_point()` + `rgb_split()` (Animation) |
+| 113 | Bild: Farbraster | `halftone()`: CMYK und RGB (Animation) |
+| 114 | Muster: Moiré | Ringe, Strahlen, Wellen (Animation) |
+| 115 | Bild: Planet aus Zeichen | `ascii_art()` (Animation) |
+| 116 | Muster: Lichtbalken | Verläufe im Mischmodus SCREEN (Animation) |
+| 117 | Muster: Blumenranken | Blätter, Locken und Blüten entlang von Noise-Wegen |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 

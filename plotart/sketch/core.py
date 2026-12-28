@@ -355,6 +355,23 @@ class Sketch:
                 self.apply_matrix(*m)
                 motif()
 
+    @api("Glitch & Bild")
+    def rgb_split(self, motif, dx=6, dy=0, colors=("#ff0000", "#00ff00", "#0000ff")):
+        """Farbversatz: zeichnet motif(farbe) einmal je Farbe, um dx, dy verschoben und als Licht gemischt.
+
+        def motiv(farbe): stroke(farbe); circle(400, 400, 300)
+        rgb_split(motiv, 8)
+        Auf dunklem Grund ergibt Rot, Grün und Blau übereinander Weiß. Alle Farben liegen symmetrisch um die Mitte.
+        """
+        if not callable(motif) or not colors:
+            raise SketchError("rgb_split(): motif ist eine Funktion mit der Farbe als Parameter, z. B. rgb_split(motiv, 8)")
+        middle = (len(colors) - 1) / 2
+        for k, c in enumerate(colors):
+            with self.push():
+                self.translate(dx * (k - middle), dy * (k - middle))
+                self.blend_mode("screen")
+                motif(to_color((c,), "rgb"))
+
     @api("Transformation")
     def reset_matrix(self):
         """Setzt alle Transformationen zurück."""
