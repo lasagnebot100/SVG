@@ -28,7 +28,8 @@ Version 1.16.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsüb
 
 ## Git
 
-- Arbeits-Branch: `claude/svg-plotter-art-generator-4fkngt`; ein PR wurde noch nicht erstellt.
+- Basis für Pull Requests: `main` (angelegt am 28. Dezember 2026 vom Stand 1.16.0). Neue Arbeit kommt auf einen eigenen Branch und per PR nach `main`.
+- Standard-Branch auf GitHub ist noch `claude/svg-plotter-art-generator-4fkngt`; nur von dort wird die Web-App veröffentlicht.
 - Commit-Nachrichten auf Deutsch, kurz und mit Aufzählung der Änderungen.
 - Nach dem Push den GitHub-Actions-Lauf prüfen (`.github/workflows/pages.yml`):
   - Jobs: build, compat 3.11/3.13 (mit Mesa-OpenGL für Shader-Tests), blender, deploy.
@@ -53,7 +54,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
   - `algorithms/`: growth.py, simulation.py, patterns.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–50`: die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–63`: die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/studio.html`:** das gesamte Studio in einer Datei, mit CodeMirror 5.
