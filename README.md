@@ -43,8 +43,9 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Ornament & Muster:** Spectre-Kachel, Penrose und Quasikristalle, islamische Sternmuster, alle 17 Wandmuster-Gruppen, Chladnische Klangfiguren
 - **Wachstum & Physik:** Blitze und Lichtenberg-Figuren, Tinte in Wasser, weiche Körper aus Gelee
 - **3D & organische Formen:** verschmelzende Kugeln (Metaballs), Flächen aus Formeln, wachsende gefaltete Körper, Blattspiralen im goldenen Winkel
+- **Bewegung & Struktur:** Langtons Ameise und Turmiten, Tentakel und Ketten, Entmischung wie Öl in Wasser
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **85 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **88 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -446,6 +447,29 @@ mesh(punkte, flaechen, True)
 - **Quellen:** [Surface Nets, Mikola Lysenko](https://0fps.net/2012/07/12/smooth-voxel-terrain-part-2/) · [Cellular Forms, Andy Lomas](https://research.gold.ac.uk/id/eprint/24732) (Vorbild, nicht nachgebaut) · [Phyllotaxis, The Algorithmic Beauty of Plants](https://www.algorithmicbotany.org/papers/abop/abop-ch4.pdf)
 - **Beispiele:** Skizzen 82–85.
 
+## Bewegung & Struktur
+
+| Funktion | Was entsteht |
+|---|---|
+| `Turmite(spalten, zeilen, "RL", ants)` · `.step(n)` · `.field()` | Langtons Ameise; ein Buchstabe je Farbe oder eine ganze Tabelle mit Zuständen |
+| `Chain(x, y, glieder, länge, bend)` | Kette: `.reach(x, y)` greift mit festem Fuß (Tentakel), `.follow(x, y)` zieht den Rest nach (Schlange), `.outline()` liefert den Umriss |
+| `PhaseSeparation(spalten, zeilen, mix, width, stop)` | Entmischung: Labyrinthe oder Tropfen, nahtlos kachelbar (braucht numpy) |
+
+```python
+animation(frames=300)
+schlange = Chain(400, 400, 40, 12, bend=30)
+
+def draw():
+    background("#10243a")
+    schlange.follow(400 + 250 * cos(frame_count / 20), 400 + 200 * sin(frame_count / 13))
+    fill("#ffb703")
+    polygon(schlange.outline(30, 2))
+```
+
+- **Regeln zum Ausprobieren:** `"RLLR"` wird symmetrisch, `"LLRR"` ein Gehirn, `"RRLLLRLLLRRR"` wächst zu Keilen.
+- **Quellen:** [Turmite, Wikipedia](https://en.wikipedia.org/wiki/Turmite) · [FABRIK, Aristidou und Lasenby 2011](https://www.andreasaristidou.com/FABRIK) · [Cahn-Hilliard-Gleichung, Wikipedia](https://en.wikipedia.org/wiki/Cahn%E2%80%93Hilliard_equation)
+- **Beispiele:** Skizzen 86–88.
+
 ## Glitch & Bild
 
 Bilder absichtlich stören oder in Punkte verwandeln. Eingabe ist ein Bild aus `load_image()`, `snapshot()` oder `colorize()`, Ergebnis ein neues Bild. Braucht numpy und Pillow.
@@ -670,7 +694,7 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
 | **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
 | **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` |
-| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` |
+| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` |
 | **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` |
 | **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
@@ -767,6 +791,9 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 83 | 3D: Gewachsener Körper | `SurfaceGrowth()`: Falten oder Knospen (Animation) |
 | 84 | Mathe: Blattspirale im goldenen Winkel | `phyllotaxis()`: Blätter, Kerne, Fibonacci-Spiralen |
 | 85 | 3D: Kaktus und Zapfen im goldenen Winkel | `phyllotaxis3d()` + `lathe()` (Animation) |
+| 86 | Simulation: Langtons Ameise und ihre Verwandten | `Turmite()`: Teppich, Autobahn, Spirale (Animation) |
+| 87 | Simulation: Tentakel | `Chain()`: Fangarme greifen nach Zielen oder der Maus (Animation) |
+| 88 | Simulation: Entmischung | `PhaseSeparation()` als Höhenlinien oder Fläche (Animation) |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -884,7 +911,7 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, patterns, ornament, mathart, material, glitch
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, patterns, ornament, mathart, material, glitch
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
 ├── osc.py             OSC über UDP (reines Python)

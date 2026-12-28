@@ -86,10 +86,14 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ `metaballs()`, `isosurface()`, `SurfaceGrowth()`, `lathe()`, `phyllotaxis()`, `phyllotaxis3d()`
 - ✅ `mesh()` mit einer Farbe je Fläche
 
+### ✅ XIII – Bewegung & Struktur (Version 1.22.0, Modul `algorithms/motion.py`, Beispiele 86–88)
+
+- ✅ `Turmite()`, `Chain()`, `PhaseSeparation()`
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
-- ⬜ Langtons Ameise und Turmiten
+- ✅ Langtons Ameise und Turmiten (1.22.0)
 - ✅ Aquarell-Simulation (geschichtete, verformte Polygone) – siehe Block VII
 - ⬜ Glitch-Baukasten:
   - ✅ Pixel-Sortierung als Funktion (Block X)
@@ -116,7 +120,7 @@ Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space 
   - ✅ Particle Life (1.19.0)
   - ✅ Primordial Particle System (1.19.0)
   - ✅ Physarum (1.17.0)
-  - Spinodale Entmischung (Cahn-Hilliard)
+  - ✅ Spinodale Entmischung (Cahn-Hilliard, 1.22.0)
 - ⬜ **Kontinuierliche Automaten:** ✅ Lenia (1.19.0), SmoothLife
 - ⬜ **Mathe & Physik:**
   - ✅ Phyllotaxis (goldener Winkel, 1.21.0)
@@ -124,7 +128,7 @@ Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space 
   - ✅ Chladni-Figuren (1.19.0)
   - ✅ Metaballs (1.21.0); Signed Distance Fields über `isosurface()`
   - Perkolation
-  - Kinematik (Arme, Ketten, Tentakel)
+  - ✅ Kinematik (Arme, Ketten, Tentakel, 1.22.0)
   - Medial-Achse (Skelett einer Form)
 - ⬜ **Code-Muster:**
   - ✅ gewichtetes Voronoi-Stippling (1.19.0)
