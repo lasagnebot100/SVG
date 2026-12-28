@@ -44,8 +44,9 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Wachstum & Physik:** Blitze und Lichtenberg-Figuren, Tinte in Wasser, weiche Körper aus Gelee
 - **3D & organische Formen:** verschmelzende Kugeln (Metaballs), Flächen aus Formeln, wachsende gefaltete Körper, Blattspiralen im goldenen Winkel
 - **Bewegung & Struktur:** Langtons Ameise und Turmiten, Tentakel und Ketten, Entmischung wie Öl in Wasser
+- **Analog & Fläche:** Fotogramm mit Tiefenschärfe und Korn, Tuschestriche mit Druckkurve, Wellenlinien aus zwei Bildern, Rechteck-Parkett, Rasterwürmer, gleichmäßige Punkte auf 3D-Körpern, Bewegungskurven für Parameter
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **88 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **99 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -470,6 +471,32 @@ def draw():
 - **Quellen:** [Turmite, Wikipedia](https://en.wikipedia.org/wiki/Turmite) · [FABRIK, Aristidou und Lasenby 2011](https://www.andreasaristidou.com/FABRIK) · [Cahn-Hilliard-Gleichung, Wikipedia](https://en.wikipedia.org/wiki/Cahn%E2%80%93Hilliard_equation)
 - **Beispiele:** Skizzen 86–88.
 
+## Analog & Fläche
+
+| Funktion | Was entsteht |
+|---|---|
+| `Photogram(w, h, focus, aperture)` · `.expose(linien, x, y, scale, rotate, lift, light)` · `.image(dunkel, hell)` | 3D-Linien belichten Fotopapier: Tiefenschärfe, Lichthof, Mehrfachbelichtung, Korn, Staub (braucht numpy) |
+| `surface_lines(f, u, v, lines)` | Liniengitter jeder Fläche f(u, v), auch für `polyline3d()` |
+| `InkPaper(w, h, pool, dry)` · `.line(punkte, breite, passes)` · `.image(papier, tinte)` | Tuschestriche, bei denen sich die Tinte an den Enden sammelt und die Mitte austrocknet (braucht numpy) |
+| `wave_lines(amplitude, frequency, …)` | Wellenlinien: ein Bild steuert die Höhe, ein zweites die Dichte |
+| `motion_curve(punkte, t)` | weiche Bewegung durch Stützpunkte, z. B. für Fraktal-Parameter |
+| `colorize(…, shift=t)` | neu: Die Palette wandert nahtlos durch das Bild |
+| `rect_tiling(spalten, zeilen, max_area)` | lückenloses Parkett aus zufälligen Rechtecken |
+| `grid_worms(spalten, zeilen, length, style)` | Würmer, die ein Raster füllen, ohne einander zu berühren |
+| `surface_points(f, n, size)` | gleichmäßig verteilte Punkte samt Normale auf einem Körper (braucht numpy) |
+
+```python
+animation(frames=240)
+
+def draw():
+    c = motion_curve([(-0.8, 0.156), (-0.7, 0.27), (-0.75, 0.11)], t)
+    bild = colorize(julia(300, 300, c), palette("ozean"), cycles=4, shift=t)
+    image(bild, 0, 0, width, height)
+```
+
+- **Vorbilder** (Technik selbst nachgebaut, kein fremder Code): „Photogram“ und „Implied circles“ von adventurecapitalist sowie die Wellenlinien von exsstas (alle r/generative) · [p5-experiments, Maksim Vasilyev](https://github.com/vasilyev-maksim/p5-experiments) · [ts-surface-elements, Ane Johanson](https://github.com/a-johanson/ts-surface-elements)
+- **Beispiele:** Skizzen 89–99.
+
 ## Glitch & Bild
 
 Bilder absichtlich stören oder in Punkte verwandeln. Eingabe ist ein Bild aus `load_image()`, `snapshot()` oder `colorize()`, Ergebnis ein neues Bild. Braucht numpy und Pillow.
@@ -692,10 +719,10 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` |
 | **Parameter** | `param(name, standard, min, max, step)` · `param(name, "a", options=[…])` · `param(name, True)` · `param(name, "#1f5fbf")` |
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
-| **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
+| **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
 | **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` |
 | **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` |
-| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` |
+| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` |
 | **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
 | **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` |
@@ -794,6 +821,17 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 86 | Simulation: Langtons Ameise und ihre Verwandten | `Turmite()`: Teppich, Autobahn, Spirale (Animation) |
 | 87 | Simulation: Tentakel | `Chain()`: Fangarme greifen nach Zielen oder der Maus (Animation) |
 | 88 | Simulation: Entmischung | `PhaseSeparation()` als Höhenlinien oder Fläche (Animation) |
+| 89 | Material: Fotogramm | `Photogram()` + `surface_lines()`: Schneckenhaus, Ringkette, Sattelfläche |
+| 90 | Material: Tuschelinien und verborgene Formen | `InkPaper()`: Mond, Hügel und Ringe nur aus geraden Strichen |
+| 91 | Muster: Wellenlinien aus zwei Bildern | `wave_lines()`: Strahlen und Ringe oder Porträt (Animation) |
+| 92 | Mathe: Fraktal-Fahrt mit wandernder Palette | `motion_curve()` + `julia()` + `colorize(shift=…)` (Animation) |
+| 93 | Muster: Rechteck-Parkett mit Welle | `rect_tiling()` (Animation) |
+| 94 | Muster: Rasterwürmer | `grid_worms()`: Schnecken, Zufall, Gerade (Animation) |
+| 95 | Muster: Bogennetz | Bögen zwischen Randpunkten, `bezier()` (Animation) |
+| 96 | Muster: Gewundene Scheiben | Spirale oder verschachtelt, kleine Winkel, große Wirkung (Animation) |
+| 97 | Muster: Säulen und Echo-Kurve | Balken mit wandernder Lücke; Zufallskurve mit Kopien (Animation) |
+| 98 | 3D: Ringe auf organischen Körpern | `surface_points()` + `isosurface()` (Animation) |
+| 99 | 3D: Würfelgitter mit Lichtkern | `box()`, `point_light()`, Kugelwelle (Animation) |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -911,7 +949,7 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, patterns, ornament, mathart, material, glitch
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, patterns, ornament, mathart, material, glitch
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
 ├── osc.py             OSC über UDP (reines Python)

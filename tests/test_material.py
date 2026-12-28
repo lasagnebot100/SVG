@@ -175,7 +175,7 @@ class ExampleTests(unittest.TestCase):
     def test_help_and_browser_packages(self):
         from plotart.sketch.runner import api_reference
         ref = {g["category"]: {e["name"] for e in g["entries"]} for g in api_reference()}
-        self.assertEqual({"watercolor", "Marbling", "domain_warp"}, ref["Farbe & Material"])
+        self.assertEqual({"watercolor", "Marbling", "domain_warp", "Photogram", "InkPaper"}, ref["Farbe & Material"])
         for file in ("tools/build_web.py", "plotart/viewer.py"):
             self.assertIn("domain_warp", (ROOT / file).read_text(encoding="utf-8"))
 

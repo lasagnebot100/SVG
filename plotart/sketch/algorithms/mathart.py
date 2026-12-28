@@ -784,28 +784,29 @@ def newton_fractal(w=400, h=400, roots=3, colors=None, center=(0, 0), zoom=1, ma
 
 
 @tool(CAT)
-def colorize(field, colors, cycles=1, inside=None, mode="rgb"):
+def colorize(field, colors, cycles=1, inside=None, mode="rgb", shift=0.0):
     """Färbt ein Feld (Werte 0 … 1) mit einem Farbverlauf → RGB-Feld für image().
 
     cycles > 1 wiederholt den Verlauf hin und zurück (feine Bänder bei Fraktalen); inside färbt Werte ≥ 1
     (z. B. die Mandelbrot-Menge selbst). mode: Farbmischung "rgb", "oklab" oder "pigment".
+    shift lässt die Palette wandern: 0 … 1 ist ein ganzer Durchlauf, also nahtlos (shift=t).
     """
     lut = [tuple(v / 255 for v in color_ramp(colors, i / 255, mode).rgba[:3]) for i in range(256)]
     ins = tuple(v / 255 for v in to_color((inside,)).rgba[:3]) if inside is not None else None
 
     def t_of(v):
-        if cycles == 1:
+        if cycles == 1 and not shift:
             return min(max(v, 0.0), 1.0)
-        u = (v * cycles) % 2.0
+        u = (v * cycles + 2 * shift) % 2.0
         return 2.0 - u if u > 1 else u
 
     np = _np()
     if np is not None and hasattr(field, "shape"):
         a = np.asarray(field, float)
-        if cycles == 1:
+        if cycles == 1 and not shift:
             t = np.clip(a, 0, 1)
         else:
-            u = np.mod(a * cycles, 2.0)
+            u = np.mod(a * cycles + 2 * shift, 2.0)
             t = np.where(u > 1, 2.0 - u, u)
         rgb = np.asarray(lut)[(t * 255).astype(int)]
         if ins is not None:

@@ -90,6 +90,11 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 
 - ✅ `Turmite()`, `Chain()`, `PhaseSeparation()`
 
+### ✅ XIV – Analog & Fläche (Version 1.23.0, Module `algorithms/analog.py` und `layout.py`, Beispiele 89–99)
+
+- ✅ `Photogram()`, `surface_lines()`, `InkPaper()`, `wave_lines()`, `motion_curve()`, `colorize(shift=…)`
+- ✅ `rect_tiling()`, `grid_worms()`, `surface_points()`
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
