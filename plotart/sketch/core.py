@@ -944,6 +944,22 @@ class Sketch:
                           align or self._style.text_align)
 
     @api("Bilder & Daten")
+    def text_points(self, s, x, y, size=None, spacing=6, font=None, align=None):
+        """Gleichmäßig verteilte Punkte auf den Umrissen eines Textes → Liste (x, y, Richtung).
+
+        font="linie" nimmt die eingebaute Linienschrift, ebenso, wenn es keine Schriftdatei gibt (im Browser).
+        """
+        from .algorithms.lettering import line_text, path_points
+        from .fonts import _font_index, text_paths
+        size, align = size or self._style.text_size, align or self._style.text_align
+        is_file = bool(font) and str(font).lower().endswith((".ttf", ".ttc", ".otf"))
+        if font == "linie" or not (is_file or _font_index()):
+            paths, closed = line_text(s, x, y, size, align), False
+        else:
+            paths, closed = text_paths(s, x, y, size, self._font_name(font), align), True
+        return [p for path in paths for p in path_points(path, spacing, closed=closed)]
+
+    @api("Bilder & Daten")
     def text_shape(self, s, x, y, size=None, font=None, align=None):
         """Text als echte Form (mit fill/stroke) – erscheint so auch im Plotter-Export und in Blender."""
         polys = self.text_paths(s, x, y, size, font, align)

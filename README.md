@@ -50,8 +50,9 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Landschaft, Glas & Plakat:** Pixellandschaften, Wander-, See-, Mond- und Wetterkarten, leuchtendes Glas, Plakate und Messgeräte
 - **Polyeder, Kuppeln & Gitter:** Vielflächner aus Kurzschrift, geodätische Kuppeln, Minimalflächen, Körper ziehen, runden und zum Gitter machen
 - **Kolonien, Inseln & kaputte Daten:** SmoothLife, Flechten, Perkolation, Skelette, JPEG-Glitch, Datamosh, Malerei aus Pixeln
+- **Körper, Schrift & Farbharmonien:** Starrkörper mit Kollisionen, 3D-Tücher, wachsende Schrift, eingebaute Linienschrift, Farbharmonien, Anordnungen und weiche Übergänge
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **149 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **155 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
@@ -680,6 +681,42 @@ Neue Papierformate für kleine Plots: `size("Postkarte")`, `size("Visitenkarte")
 - **Quellen:** [SmoothLife, Stephan Rafler 2011](https://arxiv.org/abs/1111.1567) · [Perkolationsschwelle](https://en.wikipedia.org/wiki/Percolation_threshold) · [Skelett aus Voronoi-Kanten, Ogniewicz & Kübler 1995](https://doi.org/10.1016/0031-3203(94)00105-U) · [Line Integral Convolution, Cabral & Leedom 1993](https://doi.org/10.1145/166117.166151)
 - **Beispiele:** Skizzen 150–156.
 
+## Körper, Schrift & Farbharmonien
+
+Was in Processing die Bibliotheken Box2D, toxiclibs, Geomerative, HYPE und Ani leisten. Alles in reinem Python. Der Spickzettel **[Von Processing zu plotart](docs/von-processing.md)** nennt zu jeder Funktion das Gegenstück.
+
+| Funktion | Was sie macht |
+|---|---|
+| `RigidWorld(gravity, bounds)` · `.box()` · `.circle()` · `.polygon()` · `.wall()` · `.pin()` · `.step()` | starre Körper, die fallen, kippen, stapeln und zusammenstoßen |
+| `Physics3D(gravity)` · `.cloth()` · `.sphere()` · `.wind()` · `.step()` · `.mesh()` | Tücher und Federnetze im Raum |
+| `line_text(text, x, y, größe, align)` | eingebaute Schrift aus einzelnen Strichen, ohne Schriftdatei, für Plotter und Gravur |
+| `text_points(text, x, y, größe, abstand)` | Text als gleichmäßige Punkte mit Richtung |
+| `tendrils(punkte, länge, curl, stufen)` | eingerollte Ranken, z. B. für wachsende Schrift |
+| `path_length()` · `path_at()` · `path_part()` · `path_points()` | Linien messen, abfahren, teilen, gleichmäßig abtasten |
+| `harmony(farbe, art, anzahl)` · `vary_color()` · `sort_colors()` | passende Farben, zufällige Spielarten, sortierte Paletten |
+| `arrange(n, art, x, y, größe)` | Raster, Waben, Kreis, Ringe, Spirale, Sonnenblume, Welle, Herz oder eigene Form |
+| `keyframes(t, bilder, ease)` · `stagger(t, i, n)` · `oscillate(t, von, bis)` | Werte über die Zeit: Schlüsselbilder, versetzter Start, Schwingung |
+| `convex_hull(punkte)` | das Gummiband um alle Punkte |
+
+```python
+size(800, 800)
+animation(frames=200)
+welt = RigidWorld(bounds=(0, 0, width, height))
+farben = harmony("#d1495b", "triade", 6)
+for i in range(40):
+    welt.box(random(100, 700), -i * 50, random(30, 90), 40, random(PI)).data = farben[i % 6]
+
+def draw():
+    background("#faf6ee")
+    no_stroke()
+    for k in welt.step().bodies:
+        fill(k.data)
+        polygon(k.points)
+```
+
+- **Quellen:** [Sequential Impulses, Erin Catto 2006](https://box2d.org/files/ErinCatto_SequentialImpulses_GDC2006.pdf) · [Advanced Character Physics, Thomas Jakobsen 2001](https://gamedeveloper.com/programming/advanced-character-physics) · [OKLab, Björn Ottosson](https://bottosson.github.io/posts/oklab/) · [Geomerative](https://github.com/rikrd/geomerative) · [HYPE](https://github.com/hype/HYPE_Processing)
+- **Beispiele:** Skizzen 157–162.
+
 ## Shader (GPU)
 
 Ein Fragment-Shader rechnet **jedes Pixel gleichzeitig auf der Grafikkarte**. Damit sind Effekte in Echtzeit möglich, die Form für Form zu langsam wären: fließende Farbfelder, Fraktale, Verzerrungen, Rückkopplung.
@@ -847,7 +884,7 @@ python3 -m plotart pde mein_sketch.pde --run    # mit Processing ausführen, Bil
 - [Philosophie](docs/algorithmic-art/geordnete-unruhe.md)
 - [p5.js-Viewer](docs/algorithmic-art/geordnete-unruhe.html)
 
-Weitere Python-Bibliotheken und wie sie mit plotart zusammenspielen (py5, vsketch/vpype, shapely, trimesh …): **[docs/bibliotheken.md](docs/bibliotheken.md)**.
+Weitere Python-Bibliotheken und wie sie mit plotart zusammenspielen (py5, vsketch/vpype, shapely, trimesh …): **[docs/bibliotheken.md](docs/bibliotheken.md)**. Umsteiger von Processing: **[docs/von-processing.md](docs/von-processing.md)**.
 
 ## Am Computer arbeiten
 
@@ -916,19 +953,19 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | Bereich | Funktionen |
 |---|---|
 | **Leinwand** | `size(w, h)` · `size("A4", landscape=True)` · `background(farbe)` · `width`, `height`, `seed` |
-| **Farbe & Stil** | `fill()` · `no_fill()` · `stroke()` · `no_stroke()` · `stroke_weight()` · `stroke_cap()` · `stroke_join()` · `blend_mode()` · `color_mode(HSB)` · `color()` · `hsb()` · `lerp_color()` · `color_ramp()` · `palette()` · `palettes()` · `linear_gradient()` · `radial_gradient()` |
+| **Farbe & Stil** | `fill()` · `no_fill()` · `stroke()` · `no_stroke()` · `stroke_weight()` · `stroke_cap()` · `stroke_join()` · `blend_mode()` · `color_mode(HSB)` · `color()` · `hsb()` · `lerp_color()` · `color_ramp()` · `palette()` · `palettes()` · `linear_gradient()` · `radial_gradient()` · `harmony()` · `vary_color()` · `sort_colors()` |
 | **Formen** | `point` · `line` · `rect` · `square` · `ellipse` · `circle` · `arc` · `triangle` · `quad` · `polygon` · `polyline` · `bezier` · `curve` · `rect_mode()` · `ellipse_mode()` |
 | **Eigene Formen** | `begin_shape()` · `vertex()` · `curve_vertex()` · `bezier_vertex()` · `quadratic_vertex()` · `begin_contour()`/`end_contour()` (Löcher) · `end_shape(CLOSE)` |
 | **Transformation** | `push()`/`pop()` bzw. `with push():` · `translate()` · `rotate()` · `scale()` · `shear_x()` · `shear_y()` · `apply_matrix()` · `reset_matrix()` |
 | **Text & Bild** | `text()` · `text_size()` · `text_font()` · `text_align()` · `text_style()` · `image(numpy_array \| PIL-Bild, x, y, w, h)` |
 | **Zufall & Noise** | `random()` · `random_int()` · `random_gaussian()` · `random_choice()` · `chance(p)` · `shuffle()` · `noise(x, y, z)` · `noise_detail()` · `noise_seed()` |
 | **Mathe** | `map_range()` · `lerp()` · `constrain()` · `dist()` · `smoothstep()` · `ease_in_out()` · `radians()` · `degrees()` · `bulge()` · `iso_point()` · `Vector` · `sin`, `cos`, `sqrt`, … · `PI`, `TAU`, `HALF_PI` |
-| **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` · `dashes()` · `morph_shapes()` · `skeleton()` |
+| **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` · `dashes()` · `morph_shapes()` · `skeleton()` · `convex_hull()` · `path_length()` · `path_at()` · `path_part()` · `path_points()` · `arrange()` · `line_text()` |
 | **Parameter** | `param(name, standard, min, max, step)` · `param(name, "a", options=[…])` · `param(name, True)` · `param(name, "#1f5fbf")` |
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
 | **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `polyhedron()` · `conway()` · `geodesic()` · `minimal_surface()` · `extrude_faces()` · `subdivide_mesh()` · `smooth_mesh()` · `lattice()` · `mesh_edges()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
-| **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` · `EdenGrowth()` |
-| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` · `SmoothLife()` |
+| **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` · `EdenGrowth()` · `tendrils()` |
+| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` · `SmoothLife()` · `RigidWorld()` · `Physics3D()` |
 | **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` · `percolation()` |
 | **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` · `dither_colors()` · `hillshade()` · `jpeg_glitch()` · `data_glitch()` · `Datamosh()` · `noise_smear()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
@@ -1090,6 +1127,12 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 154 | Glitch: Beschädigte JPEG-Datei und rohe Bytes | `jpeg_glitch()`, `data_glitch()` |
 | 155 | Glitch: Datamosh | `Datamosh()`: Szenenwechsel ohne Schlüsselbild (Animation) |
 | 156 | Material: Malerei aus verwischten Pixeln | `noise_smear()` |
+| 157 | Physik: Starre Körper | `RigidWorld()`: Abrisskugel, Haufen, fallende Ketten (Animation, Maus) |
+| 158 | 3D: Ein Tuch fällt über Kugeln | `Physics3D()`: Tuch, Fahne, Zelt (Animation) |
+| 159 | Typografie: Wachsende Schrift | `text_points()` + `tendrils()`, Ranken plottertauglich |
+| 160 | Typografie: Plakat in Linienschrift | `line_text()`, plottertauglich |
+| 161 | Farbe: Harmonien aus einem Ton | `harmony()`, `vary_color()`, `sort_colors()` |
+| 162 | Bewegung: Anordnungen im Wechsel | `arrange()`, `stagger()`, `oscillate()` (Animation) |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -1207,7 +1250,7 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, meshes, emergence, databend, patterns, ornament, mathart, material, glitch
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, meshes, emergence, databend, rigid, lettering, compose, patterns, ornament, mathart, material, glitch
 │   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
@@ -1226,7 +1269,7 @@ plotart/
 ├── sketchfiles.py     Skizzen-Ordner (Speichern/Laden)
 └── cli.py             Kommandozeile
 tools/build_web.py     baut die Browser-Version (Pyodide)
-docs/                  To-do-Liste (ROADMAP.md), TouchDesigner, Bibliotheken, Algorithmic-Art-Musterwerk
+docs/                  To-do-Liste (ROADMAP.md), TouchDesigner, Bibliotheken, Spickzettel von-processing.md, Algorithmic-Art-Musterwerk
 ```
 
 ## Ausblick

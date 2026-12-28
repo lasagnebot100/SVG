@@ -12,7 +12,10 @@ life.py        particle life, primordial particles, Lenia
 motion.py      turmites (Langton's ant), kinematic chains, phase separation (Cahn-Hilliard)
 meshes.py      polyhedra, Conway operators, geodesic domes, subdivision, lattices, minimal surfaces
 organic.py     isosurfaces, metaballs, growing surfaces, phyllotaxis
+rigid.py       rigid bodies with collisions, particles and cloth in 3D, convex hull
 physics.py     lightning (dielectric breakdown), fluids, soft bodies
+lettering.py   single-line font, points and pieces of paths, growing tendrils
+compose.py     colour harmonies, arrangements, keyframes
 ornament.py    tilings (Archimedean, Spectre, Penrose), star patterns, wallpaper groups, Chladni
 analog.py      photograms, ink lines, wave lines, motion curves
 engrave.py     guilloche, engraving, halftone, lens distortion, morphing, ASCII
@@ -27,4 +30,4 @@ material.py    watercolour, paper marbling, domain-warped noise
 Everything is pure Python (numpy/scipy are used for speed when available) and
 deterministic: functions that need randomness use the sketch's seeded generator.
 """
-from . import analog, databend, emergence, engrave, glitch, growth, layout, life, material, mathart, meshes, motion, organic, ornament, patterns, physics, scenery, simulation, technical, textile  # noqa: F401  (registers the tools)
+from . import analog, compose, databend, emergence, engrave, glitch, growth, layout, lettering, life, material, mathart, meshes, motion, organic, ornament, patterns, physics, rigid, scenery, simulation, technical, textile  # noqa: F401  (registers the tools)
