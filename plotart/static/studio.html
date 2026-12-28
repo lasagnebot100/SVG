@@ -176,7 +176,8 @@
   .traits .pct { text-align: right; color: var(--muted); }
   #rarityCount { font-size: 11px; padding: 2px 3px; }
   body:not([data-lang="python"]) .py-only, body:not([data-lang="processing"]) .pde-only,
-  body:not([data-lang="p5"]) .p5-only { display: none !important; }
+  body:not([data-lang="p5"]) .p5-only,
+  body:not([data-lang="processing"], [data-lang="kotlin"]) .frames-only { display: none !important; }
   #p5View { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
   #pdeFrames { width: 64px; }
   #tlBpm { width: 66px; padding: 3px 4px; font-size: 12px; }
@@ -189,6 +190,7 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
   font-family:Georgia,"Times New Roman",serif}.concept b{display:block;font-size:13.5px;color:#222;margin-bottom:4px}
 .concept p{margin:0 0 6px}
 </style>
+<link rel="stylesheet" href="nodes.css">
 </head>
 <body data-lang="python">
 <header>
@@ -198,11 +200,12 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
   <select id="examples" title="Beispiel-Skizze laden"><option value="">Beispiele …</option></select>
   <select id="lang" title="Sprache des Sketches: plotart-Python oder Processing (Java)">
     <option value="python">Python (plotart)</option><option value="processing">Processing (Java)</option>
-    <option value="p5">p5.js (JavaScript)</option><option value="r">R</option></select>
+    <option value="p5">p5.js (JavaScript)</option><option value="r">R</option><option value="kotlin">Kotlin (gȧrt)</option></select>
   <span class="sep"></span>
   <button class="btn primary" id="run" title="Ausführen (Strg/⌘ + Enter)">▶ Ausführen</button>
+  <button class="btn py-only" id="nodesBtn" title="Bild aus Bausteinen zusammenstecken statt Code schreiben">🧩 Bausteine</button>
   <button class="btn py-only" id="live" title="Bei jeder Änderung automatisch ausführen">Live</button>
-  <input type="number" id="pdeFrames" class="pde-only" min="1" max="600" value="120" title="Bilder bei Sketches mit draw()">
+  <input type="number" id="pdeFrames" class="frames-only" min="1" max="600" value="120" title="Anzahl der Bilder bei Animationen">
   <button class="btn pde-only" id="convertPde" title="Den Processing-Sketch nach plotart-Python übertragen">⇄ nach plotart</button>
   <button class="btn p5-only" id="p5Rec" title="Video aufnehmen (WebM) – nochmal klicken beendet die Aufnahme">⏺ Video</button>
   <span class="sep"></span>
@@ -221,13 +224,14 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
   <span class="sep"></span>
   <button class="btn" id="savePy" title="Speichern (Strg/⌘ + S) – Umschalt: Speichern unter">💾</button>
   <button class="btn web-only" id="openPy" title="Skizze (.py) öffnen">📂</button>
-  <input type="file" id="fileIn" accept=".py,.pde,.js,.R,.r,text/x-python,text/javascript,text/plain" hidden>
+  <input type="file" id="fileIn" accept=".py,.pde,.js,.R,.r,.kt,text/x-python,text/javascript,text/plain" hidden>
   <button class="btn" id="help" title="Alle Funktionen (F1)">? Hilfe</button>
   <a class="btn" href="generatoren.html" title="Fertige Generatoren mit Reglern">Generatoren</a>
 </header>
 <main>
   <section class="col editor-col">
     <div id="editorWrap"><textarea id="code" spellcheck="false"></textarea></div>
+    <div id="nodeWrap" tabindex="0" aria-label="Baustein-Editor" hidden></div>
     <div id="console"><span class="muted">Konsole – Ausgaben von print() und Fehler erscheinen hier.</span></div>
   </section>
   <section class="col">
@@ -343,8 +347,8 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
         <div class="vidmsg" id="tileResult"></div>
       </div>
 
-      <h2>Daten <span><button class="btn" id="assetUp" title="Bilder, CSV, JSON, SVG, Schriften hochladen">＋ Datei</button></span></h2>
-      <input type="file" id="assetIn" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.csv,.json,.txt,.svg,.ttf,.ttc,.otf">
+      <h2>Daten <span><button class="btn" id="assetUp" title="Bilder, Ton, CSV, JSON, SVG, Schriften hochladen">＋ Datei</button></span></h2>
+      <input type="file" id="assetIn" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.csv,.json,.txt,.svg,.ttf,.ttc,.otf,.wav,.mp3,.ogg,.flac,.m4a">
       <div class="assets" id="assets"></div>
       <p class="empty" id="assetHint">Dateien hierher ziehen oder „＋ Datei“. Ein Klick fügt den passenden Befehl
         (z. B. <code>load_image("foto.jpg")</code>) in den Code ein. Eingebaut: <code>"beispiel:kugeln"</code>,
@@ -409,6 +413,7 @@ body.midi-learn .field[data-param]{outline:1px dashed #b07a00;outline-offset:2px
 
 <script src="vendor/codemirror.js"></script>
 <script src="backend.js"></script>
+<script src="nodes.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const TOKEN = (() => {
@@ -460,6 +465,7 @@ function setCode(src) {
   silent = true;
   if (cm) { cm.setValue(src); cm.clearHistory(); } else $("code").value = src;
   silent = false;
+  NodeEditor.codeLoaded(src);          // building blocks stored in the sketch? → node view
 }
 
 function initEditor() {
@@ -513,6 +519,7 @@ function clearErrorLine() {
 }
 function markErrorLine(line) {
   clearErrorLine();
+  NodeEditor.markLine(line);
   if (cm && line) { state.errorLine = line - 1; cm.addLineClass(line - 1, "background", "cm-error-line"); }
 }
 
@@ -552,6 +559,7 @@ async function runNow() {
   if (state.lang === "processing") return runPde();
   if (state.lang === "p5") return runP5();
   if (state.lang === "r") return runR();
+  if (state.lang === "kotlin") return runKotlin();
   const id = ++state.req;
   $("seed").value = state.seed;
   setBusy(true);
@@ -939,7 +947,7 @@ $("expPng").onclick = () => {
     return;
   }
   if (!state.svg) return;
-  if (state.lang === "processing" || state.lang === "r") {   // Processing and R render the PNG themselves
+  if (["processing", "r", "kotlin"].includes(state.lang)) {   // Processing, R and Kotlin render the PNG themselves
     const png = pdeFramePng();
     if (png) deliver(new Blob([png], { type: "image/png" }), `${fileStem()}_${state.seed}.png`);
     return;
@@ -1487,6 +1495,7 @@ async function refreshFiles() {
   const sepOpt = new Option("──────────", ""); sepOpt.disabled = true; sel.add(sepOpt);
   sel.add(new Option("＋ Neue Skizze (Bild)", "new:bild"));
   sel.add(new Option("＋ Neue Animation", "new:animation"));
+  sel.add(new Option("＋ Neu aus Bausteinen", "nodes"));
   sel.add(new Option("＋ Neuer Shader (GPU)", "new:shader"));
   sel.add(new Option("💾 Speichern unter …", "saveas"));
   $("folders").innerHTML = `Skizzen: <code>${esc(r.dir)}</code><br>Exporte: <code>output/</code><br>` +
@@ -1511,7 +1520,7 @@ async function openFile(name) {
 
 async function save(saveAs) {
   if (state.lang !== "python") {                 // .pde / .js: download (the sketch folder holds plotart sketches)
-    const ext = { processing: ".pde", p5: ".js", r: ".R" }[state.lang];
+    const ext = { processing: ".pde", p5: ".js", r: ".R", kotlin: ".kt" }[state.lang];
     deliver(new Blob([getCode()], { type: "text/plain" }), fileStem() + ext);
     return;
   }
@@ -1545,7 +1554,8 @@ $("files").onchange = () => {
     if (!confirmDiscard()) return;
     state.file = null; state.savedSource = null; state.params = {}; state.specSig = null; state.keys = {};
     setCode(TEMPLATES[v.slice(4)]); updateFileLabel(); persist(); run(0); loadFavorites(); refreshHistory();
-  } else if (v === "saveas") save(true);
+  } else if (v === "nodes") { if (confirmDiscard()) NodeEditor.startNew(); }
+  else if (v === "saveas") save(true);
 };
 
 // external editor support: reload the file when it changes on disk
@@ -1579,7 +1589,8 @@ $("fileIn").onchange = async () => {
   const f = $("fileIn").files[0]; if (!f) return;
   const text = await f.text();
   const fname = f.name.toLowerCase();
-  setLang(fname.endsWith(".pde") ? "processing" : fname.endsWith(".js") ? "p5" : fname.endsWith(".r") ? "r" : "python", text);
+  setLang(fname.endsWith(".pde") ? "processing" : fname.endsWith(".js") ? "p5" : fname.endsWith(".r") ? "r"
+          : fname.endsWith(".kt") ? "kotlin" : "python", text);
   $("fileIn").value = ""; state.params = {}; state.specSig = null; run(0);
 };
 window.addEventListener("beforeunload", (e) => { if (DESKTOP && isDirty()) { e.preventDefault(); e.returnValue = ""; } });
@@ -1587,6 +1598,7 @@ window.addEventListener("beforeunload", (e) => { if (DESKTOP && isDirty()) { e.p
 // ================================================================== toolbar & keys
 function newSeed() { state.seed = Math.floor(Math.random() * 999999) + 1; run(0); }
 $("run").onclick = () => run(0);
+$("nodesBtn").onclick = () => NodeEditor.toggle();
 $("dice").onclick = newSeed;
 $("seed").onchange = () => { state.seed = parseInt($("seed").value) || 1; run(0); };
 // seed navigation like the algorithmic-art viewer: walk through the variations one by one
@@ -1902,13 +1914,13 @@ function setLang(lang, code = null, silent = false) {
   clearErrorLine();
   if (lang !== "p5") { $("p5View").hidden = true; $("p5View").srcdoc = ""; $("svgView").hidden = false; }
   setCode(code ?? state.sources[lang] ?? (lang === "processing" ? PDE_TEMPLATE : lang === "p5" ? P5_TEMPLATE
-          : lang === "r" ? R_TEMPLATE : (state.examples[0] || {}).source || ""));
+          : lang === "r" ? R_TEMPLATE : lang === "kotlin" ? KOTLIN_TEMPLATE : (state.examples[0] || {}).source || ""));
   persist();
 }
 $("lang").onchange = () => { setLang($("lang").value); run(0); };
 function examplesFor(lang) {
   return (lang === "processing" ? state.pdeExamples : lang === "p5" ? state.p5Examples
-          : lang === "r" ? state.rExamples : state.examples) || [];
+          : lang === "r" ? state.rExamples : lang === "kotlin" ? state.kotlinExamples : state.examples) || [];
 }
 function fillExamples() {            // the example list follows the language
   const sel = $("examples");
@@ -1974,6 +1986,45 @@ for (i in seq_len(n)) {
 function runR() {
   if (!DESKTOP) return runExternal({ label: "R (webR)", call: webRCall });
   return runExternal({ label: "R", cmd: "r_run", payload: { params: state.params } });
+}
+
+const KOTLIN_TEMPLATE = `// Kotlin – ▶ Ausführen zeichnet mit gȧrt (github.com/igr/gart) und Skia, dafür braucht es Java 21 oder neuer.
+// param("Name", Standard, Min, Max) erzeugt einen Regler, colorParam("Farbe", "#1f5fbf") eine Farbauswahl.
+// Random folgt dem Seed. Animation: gart.window().show { c, d, f -> … } mit f.frame als Bildnummer.
+fun main() {
+    val linien = param("Linien", 120, 10, 600)
+    val farbe = colorParam("Farbe", "#1f5fbf")
+
+    val gart = Gart.of("strahlen", 800, 800)
+    val g = gart.gartvas()
+    g.canvas.clear(0xFFF6F3EC.toInt())
+    repeat(linien) {
+        val w = Random.nextFloat() * 2 * PI.toFloat()
+        val r = 80f + Random.nextFloat() * 300f
+        g.canvas.drawLine(400f, 400f, 400f + r * cos(w), 400f + r * sin(w), strokeOf(farbe.alpha(110), 2f))
+    }
+    gart.window().showImage(g)
+}
+`;
+function runKotlin() {
+  if (!DESKTOP) {
+    $("console").innerHTML = '<span class="err">Kotlin läuft nur in der Desktop-Version (python -m plotart).</span>';
+    return;
+  }
+  return runExternal({ label: "Kotlin", call: async () => {
+    // the first run downloads and compiles for a few minutes: show what is happening
+    let open = true;
+    const show = async () => {
+      const s = await backend.call("kotlin_status", {}).catch(() => null);
+      if (open && s && state.lang === "kotlin") setBusy(true, s.message);
+    };
+    const timer = setInterval(show, 1500);
+    show();
+    try {
+      return await backend.call("kotlin_run", { source: getCode(), seed: state.seed, params: state.params,
+                                                frames: parseInt($("pdeFrames").value, 10) || null });
+    } finally { open = false; clearInterval(timer); }
+  } });
 }
 
 // ---- R in the browser: webR (R compiled to WebAssembly), same prelude as plotart/languages/r.py
@@ -2355,7 +2406,7 @@ $("rarityResult").onclick = (e) => {
 // ================================================================== data files (stage 4)
 const ASSET_SNIPPETS = { png: "load_image", jpg: "load_image", jpeg: "load_image", gif: "load_image", webp: "load_image",
   bmp: "load_image", tif: "load_image", tiff: "load_image", csv: "load_csv", json: "load_json", txt: "load_text",
-  svg: "load_svg" };
+  svg: "load_svg", wav: "load_audio", mp3: "load_audio", ogg: "load_audio", flac: "load_audio", m4a: "load_audio" };
 async function refreshAssets() {
   if (!DESKTOP) return;
   let r;
@@ -2422,6 +2473,7 @@ if (DESKTOP) {
     state.pdeExamples = ex.pde || [];
     state.p5Examples = ex.p5 || [];
     state.rExamples = ex.r || [];
+    state.kotlinExamples = ex.kotlin || [];
     state.reference = ref.reference;
   } catch (e) {
     $("loadingMsg").textContent = "Fehler beim Laden: " + e.message;
@@ -2441,7 +2493,7 @@ if (DESKTOP) {
     } catch (e) { state.file = null; }
   }
   state.sources = saved.sources || {};
-  if (["processing", "p5", "r"].includes(saved.lang)) { state.sources.python = src; setLang(saved.lang, null, true); }
+  if (["processing", "p5", "r", "kotlin"].includes(saved.lang)) { state.sources.python = src; setLang(saved.lang, null, true); }
   else { setCode(src); fillExamples(); }
   updateFileLabel();
   run(0);

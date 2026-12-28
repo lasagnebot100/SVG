@@ -55,11 +55,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
-      - name: Software-OpenGL für Shader-Tests (Mesa, ohne Bildschirm)
-        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1-mesa-dri
-      - run: pip install Pillow numpy shapely moderngl
+      - name: Software-OpenGL und -Vulkan für Shader- und WebGPU-Tests (Mesa, ohne Bildschirm)
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1-mesa-dri mesa-vulkan-drivers
+      - run: pip install Pillow numpy shapely moderngl wgpu
       - name: GPU-Kontext prüfen (Shader-Tests dürfen hier nicht übersprungen werden)
         run: python -c "from plotart.sketch.shader import backend; print(backend().renderer())"
+      - name: WebGPU prüfen (GPU-Partikel dürfen hier nicht auf den Prozessor ausweichen)
+        run: python -c "from plotart.sketch import gpu; print(gpu.info()); assert gpu.backend()"
       - run: python -m unittest discover -s tests -v
 
   windows:
@@ -76,6 +78,26 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install Pillow numpy shapely
       - run: python -m unittest discover -s tests -v
+
+  kotlin:
+    # real Kotlin pieces: downloads the compiler and Skia, compiles gȧrt, renders the examples
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: python -m unittest tests.test_kotlin -v
+        env:
+          PLOTART_TEST_KOTLIN: "1"
 
   blender:
     # the Blender add-on against real Blender (bpy module)

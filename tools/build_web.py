@@ -38,6 +38,7 @@ self.onmessage = async (e) => {
       py.runPython("import sys; sys.path.insert(0, '/home/pyodide'); from plotart import bridge");
       self.postMessage({ id, result: true });
     } else {
+      let gpu = false;
       if (arg.cmd.startsWith("sketch_") || arg.cmd === "anim_frames" || arg.cmd === "anim_live") {
         // load numpy, Pillow, … automatically when a sketch imports them
         const source = JSON.parse(arg.body).source || "";
@@ -46,19 +47,30 @@ self.onmessage = async (e) => {
           errorCallback: (msg) => self.postMessage({ progress: msg }),
         });
         // plotart's image functions use Pillow internally (not visible as an import in the sketch)
-        if (/load_image|create_image|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|snapshot\(|apply_shader|filter\(|load_svg|draw_svg|text_paths|text_shape/.test(source)) {
+        if (/load_image|create_image|to_image\(|capture\(|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|snapshot\(|apply_shader|filter\(|load_svg|draw_svg|text_paths|text_shape/.test(source)) {
           await py.loadPackage("pillow", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
-        if (/reaction_diffusion\(|mandelbrot\(|julia\(|newton_fractal\(|Physarum\(|ParticleLife\(|PrimordialParticles\(|Lenia\(|Lightning\(|Fluid\(|metaballs\(|isosurface\(|SurfaceGrowth\(|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|domain_coloring\(|domain_warp\(|density\(|colorize\(/.test(source)) {
+        if (/reaction_diffusion\(|mandelbrot\(|julia\(|newton_fractal\(|Physarum\(|ParticleLife\(|PrimordialParticles\(|Lenia\(|Lightning\(|Fluid\(|metaballs\(|isosurface\(|SurfaceGrowth\(|PhaseSeparation\(|Photogram\(|InkPaper\(|surface_points\(|glass_lights\(|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|domain_coloring\(|domain_warp\(|density\(|colorize\(/.test(source)) {
           await py.loadPackage("numpy", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
         if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry/.test(source)) {
           await py.loadPackage("shapely", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
+        // GPU particles: numpy, and the graphics card must be requested before the (synchronous) sketch runs
+        if (/gpu_?(particles|info)|fractal_?(form|cloud)/i.test(source)) {
+          gpu = true;
+          await py.loadPackage("numpy", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
+          await py.runPythonAsync("from plotart.sketch import gpu as _gpu; await _gpu.prepare()");
+        }
       }
       py.globals.set("_cmd", arg.cmd);
       py.globals.set("_arg", arg.body);
-      self.postMessage({ id, result: py.runPython("bridge.call_json(_cmd, _arg)") });
+      const result = py.runPython("bridge.call_json(_cmd, _arg)");
+      if (gpu) {                                       // browsers report WGSL errors only afterwards
+        const problem = await py.runPythonAsync("await _gpu.check()");
+        if (problem) throw new Error(problem);
+      }
+      self.postMessage({ id, result });
     }
   } catch (err) {
     self.postMessage({ id, error: String((err && err.message) || err) });
@@ -136,7 +148,7 @@ window.PLOTART_BACKEND = (() => {
 
 def python_files() -> dict[str, str]:
     files = {}
-    for path in sorted([*PKG.rglob("*.py"), *PKG.glob("languages/examples/*.pde"), *PKG.glob("languages/examples/*.js"), *PKG.glob("languages/examples/*.R")]):
+    for path in sorted([*PKG.rglob("*.py"), *PKG.glob("languages/examples/*.pde"), *PKG.glob("languages/examples/*.js"), *PKG.glob("languages/examples/*.R"), *PKG.glob("languages/examples/*.kt")]):
         if "__pycache__" in path.parts:
             continue
         files[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
@@ -210,6 +222,8 @@ def build(out: Path, pyodide_url: str) -> Path:
         html = html.replace("</head>", "\n".join(head) + "\n</head>", 1)
         (out / dst).write_text(html, encoding="utf-8")
     shutil.copy2(STATIC / "ausgabe.html", out / "ausgabe.html")    # output window: no Python needed
+    for name in ("nodes.js", "nodes.css"):                         # node editor
+        shutil.copy2(STATIC / name, out / name)
 
     vendor = out / "vendor"
     vendor.mkdir(exist_ok=True)

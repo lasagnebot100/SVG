@@ -39,10 +39,10 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
   - ✅ R-Skripte (aRtsy, ggplot2) über `Rscript` am Computer, mit Seed, Reglern (`plotart_param()`) und Fehlerzeile
   - ✅ R im Browser über webR 0.6.0
   - ✅ Beispiele: Basisgrafik, aRtsy, ggplot2
-- ⬜ **Kotlin (OPENRNDR):**
-  - Vorlagen-Projekt
-  - Datenaustausch mit plotart (SVG, JSON-Geometrie, OSC)
-  - optional Start aus dem Studio, braucht Java und Gradle
+- ✅ **Kotlin (gȧrt)** – Version 1.26.0, `plotart/languages/kotlin.py`:
+  - ✅ Kotlin-Programme mit gȧrt und Skia im Studio: Seed, Regler, Animationen, Fehlerzeile; braucht nur Java 21 oder neuer
+  - ✅ gȧrt statt OPENRNDR, weil OPENRNDR zum Zeichnen ein OpenGL-Fenster braucht und Skia direkt Bilder liefert
+  - ⬜ Kotlin-Farbhervorhebung im Editor, SVG-Export aus Kotlin, Maus und Tastatur
 - ⬜ **React:**
   - React-Komponente `<PlotartWerk>`, um interaktive Werke in Websites und React-Apps einzubetten (passt zur Website-Anbindung)
   - Vorlage für React Three Fiber (3D-Generativkunst)
@@ -86,10 +86,43 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ `metaballs()`, `isosurface()`, `SurfaceGrowth()`, `lathe()`, `phyllotaxis()`, `phyllotaxis3d()`
 - ✅ `mesh()` mit einer Farbe je Fläche
 
+### ✅ XIII – Bewegung & Struktur (Version 1.22.0, Modul `algorithms/motion.py`, Beispiele 86–88)
+
+- ✅ `Turmite()`, `Chain()`, `PhaseSeparation()`
+
+### ✅ XIV – Analog & Fläche (Version 1.23.0, Module `algorithms/analog.py` und `layout.py`, Beispiele 89–99)
+
+- ✅ `Photogram()`, `surface_lines()`, `InkPaper()`, `wave_lines()`, `motion_curve()`, `colorize(shift=…)`
+- ✅ `rect_tiling()`, `grid_worms()`, `surface_points()`
+
+### ✅ XV – Textil, Gravur & Farbversatz (Version 1.24.0, Module `algorithms/textile.py`, `engrave.py`, `technical.py`, Beispiele 100–117)
+
+- ✅ `weave()`, `thread_colors()`, `sashiko()`, `dashes()`, `brick_layout()`
+- ✅ `guilloche()`, `engrave()`, `halftone()`, `bulge()`, `morph_shapes()`, `ascii_art()`
+- ✅ `circuit_board()`, `iso_point()`, `iso_box()`, `rgb_split()`
+
+### ✅ XVI – Landschaft, Glas & Plakat (Version 1.25.0, Modul `algorithms/scenery.py`, Beispiele 140–145)
+
+- ✅ `dither_colors()`, `hillshade()`, `glass_lights()`
+- ✅ Pixellandschaft, vier Kartenarten, Glaslichter, Industrie-Etikett, Plakat mit Form und Wort, Messgeräte
+
+### ✅ XVII – GPU-Partikel (Version 1.26.0, Modul `sketch/gpu.py`, Beispiele 120–124)
+
+- ✅ `create_gpu_particles()`, `draw_gpu_particles()`: bis zu 8 Millionen Teilchen über WebGPU, eigene Kräfte in WGSL
+- ✅ `create_fractal_form()`, `draw_fractal_cloud()`: beleuchtete 3D-Fraktale mit Übergang zwischen zwei Formen
+- ✅ Ersatzweg über numpy, wenn es kein WebGPU gibt
+- ⬜ Auf echten Grafikkarten messen (Windows, Mac, Handy)
+
+### ✅ XVIII – Baustein-Editor (Version 1.26.0, Modul `plotart/nodes`, Beispiele 130–139)
+
+- ✅ Bausteine verbinden statt Code schreiben, Übersetzung in eine normale Skizze
+- ✅ Bausteine für Bilder, Ton, 3D, Simulationen und Shader (107 insgesamt)
+- ⬜ Eigene Bausteine aus einer Gruppe machen; Vorschau direkt im Baustein
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
-- ⬜ Langtons Ameise und Turmiten
+- ✅ Langtons Ameise und Turmiten (1.22.0)
 - ✅ Aquarell-Simulation (geschichtete, verformte Polygone) – siehe Block VII
 - ⬜ Glitch-Baukasten:
   - ✅ Pixel-Sortierung als Funktion (Block X)
@@ -116,7 +149,7 @@ Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space 
   - ✅ Particle Life (1.19.0)
   - ✅ Primordial Particle System (1.19.0)
   - ✅ Physarum (1.17.0)
-  - Spinodale Entmischung (Cahn-Hilliard)
+  - ✅ Spinodale Entmischung (Cahn-Hilliard, 1.22.0)
 - ⬜ **Kontinuierliche Automaten:** ✅ Lenia (1.19.0), SmoothLife
 - ⬜ **Mathe & Physik:**
   - ✅ Phyllotaxis (goldener Winkel, 1.21.0)
@@ -124,7 +157,7 @@ Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space 
   - ✅ Chladni-Figuren (1.19.0)
   - ✅ Metaballs (1.21.0); Signed Distance Fields über `isosurface()`
   - Perkolation
-  - Kinematik (Arme, Ketten, Tentakel)
+  - ✅ Kinematik (Arme, Ketten, Tentakel, 1.22.0)
   - Medial-Achse (Skelett einer Form)
 - ⬜ **Code-Muster:**
   - ✅ gewichtetes Voronoi-Stippling (1.19.0)

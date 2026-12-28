@@ -105,7 +105,7 @@ def sketch_examples(req: dict) -> dict:
     from .languages import list_examples as language_examples
     from .sketch import list_examples
     return {"examples": list_examples(), "pde": language_examples(".pde"), "p5": language_examples(".js"),
-            "r": language_examples(".R")}
+            "r": language_examples(".R"), "kotlin": language_examples(".kt")}
 
 
 def sketch_reference(req: dict) -> dict:
@@ -229,6 +229,24 @@ def pde_convert(req: dict) -> dict:
     return convert_pde(req.get("source", ""), req.get("title") or "")
 
 
+def node_catalog(req: dict) -> dict:
+    """All building blocks of the node editor."""
+    from .nodes import catalog
+    return catalog()
+
+
+def node_compile(req: dict) -> dict:
+    """Node graph → sketch source: {"source", "lines", "animated", "warnings"} or {"graph_error", "node"}."""
+    from .nodes import compile_graph
+    return compile_graph(req.get("graph"))
+
+
+def node_open(req: dict) -> dict:
+    """The node graph stored in a sketch, if there is one: {"graph", "modified"}."""
+    from .nodes import open_source
+    return open_source(req.get("source", ""))
+
+
 def edition_features(req: dict) -> dict:
     """Traits (feature()) of many seeds for the rarity overview – in chunks: {"seeds": [...], "budget_ms"}."""
     from .sketch.edition import collect_features
@@ -284,6 +302,9 @@ COMMANDS = {
     "anim_live": anim_live,
     "edition_features": edition_features,
     "pde_convert": pde_convert,
+    "node_catalog": node_catalog,
+    "node_compile": node_compile,
+    "node_open": node_open,
     "audio_data": audio_data,
     "viewer_html": viewer_html,
     "export_capabilities": export_capabilities,

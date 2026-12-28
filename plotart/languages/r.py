@@ -139,7 +139,7 @@ def _parse_specs(path: Path) -> list[dict]:
             return conv(float(x)) if (num and x) else (x if x else fallback)
         d = val(default)
         if kind == "bool":
-            d = default == "TRUE"
+            d = default.upper() == "TRUE"
         spec = {"name": name, "label": name, "kind": kind, "default": d, "help": "", "choices": None,
                 "min": None, "max": None, "step": None}
         if num:

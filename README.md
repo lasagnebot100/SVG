@@ -24,11 +24,12 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Ton & Interaktion:** `load_audio()` mit Pegel, Spektrum, Bass/Mitten/Höhen und Beat-Erkennung, Ton im Video; Maus, Tastatur und MIDI live im Studio, Aufnahme der Eingaben für den Export
 - **3D in der Skizze:** `box()`, `sphere()`, `torus()`, `mesh()`, Kamera, Lichter, `orbit_control()`; Export als **glTF (.glb)/OBJ**, echte 3D-Objekte in Blender, **verdeckte Linien entfernen** für 3D-Plots
 - **TouchDesigner & OSC:** Studio per OSC fernsteuern, `osc()`/`osc_send()` in Skizzen, Skizzen als Live-Textur in einem Script TOP
-- **p5.js, Processing und R im Studio:** R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
+- **p5.js, Processing, R und Kotlin im Studio:** Kotlin-Programme mit [gȧrt](https://github.com/igr/gart) und Skia; R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
 - **Live & VJ:** Live-Coding ohne Neustart (der Zustand bleibt), Takt mit `bpm`/`beat`/`on_beat()` aus Tap-Tempo oder Ableton Link, Ausgabefenster für den Beamer, Video live per NDI oder Spout an OBS, Resolume und TouchDesigner
 - **Algorithmic-Art-Workflow:** Konzept als Docstring, Seed-Navigation ◀ ▶, jede Skizze als **eigenständige Web-Seite** teilen
 - **p5.js/py5-kompatibel:** camelCase-Namen (`noFill()`, `strokeWeight()`, `createCanvas(…, WEBGL)`, `frameCount` …), shapely-Geometrie und Schraffur eingebaut
 - **GPU-Shader:** GLSL-Fragment-Shader im Shadertoy-Stil als Bildebene oder Nachbearbeitung (`shader_image()`, `apply_shader()`), am Computer über moderngl, im Browser über WebGL2
+- **GPU-Partikel:** Millionen Teilchen und beleuchtete 3D-Fraktale über WebGPU (`create_gpu_particles()`, `draw_fractal_cloud()`), ohne Grafikkarte mit weniger Teilchen am Prozessor
 - **Algorithmen-Baukasten:**
   - Wachstum: Differential Growth, DLA, Space Colonization
   - Simulation: Verlet-Physik, Schwärme, zelluläre Automaten, Reaktion-Diffusion
@@ -43,8 +44,13 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Ornament & Muster:** Spectre-Kachel, Penrose und Quasikristalle, islamische Sternmuster, alle 17 Wandmuster-Gruppen, Chladnische Klangfiguren
 - **Wachstum & Physik:** Blitze und Lichtenberg-Figuren, Tinte in Wasser, weiche Körper aus Gelee
 - **3D & organische Formen:** verschmelzende Kugeln (Metaballs), Flächen aus Formeln, wachsende gefaltete Körper, Blattspiralen im goldenen Winkel
+- **Bewegung & Struktur:** Langtons Ameise und Turmiten, Tentakel und Ketten, Entmischung wie Öl in Wasser
+- **Analog & Fläche:** Fotogramm mit Tiefenschärfe und Korn, Tuschestriche mit Druckkurve, Wellenlinien aus zwei Bildern, Rechteck-Parkett, Rasterwürmer, gleichmäßige Punkte auf 3D-Körpern, Bewegungskurven für Parameter
+- **Textil, Gravur & Farbversatz:** Flechtwerk, Schottenkaro, Sashiko, Ziegelverbände, Guilloche, Kupferstich, Druckraster, Op-Art-Linse, Leiterplatte, isometrische Blöcke, ASCII, Formübergänge, RGB-Versatz
+- **Landschaft, Glas & Plakat:** Pixellandschaften, Wander-, See-, Mond- und Wetterkarten, leuchtendes Glas, Plakate und Messgeräte
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **85 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **138 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -61,7 +67,7 @@ Das **Studio** öffnet sich unter `http://localhost:8765`.
 2. **🎲** würfelt einen neuen Seed, **✨** würfelt alle Regler.
 3. Exportieren über **SVG**, **PNG** oder **Plotter**; **💾 .py** speichert die Skizze.
 
-Optional: `pip install -e ".[full]"` installiert Pillow, numpy, imageio-ffmpeg (für Videos), shapely und moderngl (für Shader) sowie den Befehl `plotart`.
+Optional: `pip install -e ".[full]"` installiert Pillow, numpy, imageio-ffmpeg (für Videos), shapely, moderngl (für Shader) und wgpu (für GPU-Partikel) sowie den Befehl `plotart`.
 
 ### Unter Windows (PowerShell)
 
@@ -96,6 +102,53 @@ for i in range(anzahl):
 ```
 
 Optional kannst du `setup()` und `draw()` definieren wie in p5.js; beide werden einmal aufgerufen.
+
+## Bausteine statt Code
+
+![Baustein-Ansicht im Studio](examples/bausteine.jpg)
+
+Mit **🧩 Bausteine** im Studio entsteht ein Bild aus verbundenen Bausteinen. Es gibt 107 Bausteine und zehn Beispiele zum Verändern: Skizzen 130–139.
+
+**Bedienung**
+
+- **Neuer Baustein:** „＋ Baustein“, Doppelklick auf die Fläche oder Tabulator. Die Suche findet auch Beschreibungen.
+- **Verbinden:** vom Punkt am Rand zu einem anderen Punkt ziehen. Wer ins Leere zieht, bekommt passende Bausteine angeboten.
+- **Trennen:** die Verbindung am Eingang wegziehen.
+- **Auswählen:** anklicken, mit Umschalt mehrere oder einen Rahmen ziehen. Entf löscht, Strg + D verdoppelt, Strg + Z macht rückgängig.
+- **Ansicht:** Mausrad zoomt, Ziehen verschiebt, ⤢ zeigt alles, „Ordnen“ räumt auf. Am iPad mit zwei Fingern.
+
+**Was es gibt**
+
+| Bereich | Bausteine |
+|---|---|
+| Zeichnen, Punkte, Linien, Werte, Mathe, Farbe | Raster, Kreise, Schraffur, Rauschen, Zeit, Formeln, Paletten … |
+| Bilder | Bild oder SVG laden, Helligkeit abtasten, einfärben, 16 Filter, Pixel sortieren, Farbversatz, Bildstörung, Punktieren, Slit-Scan |
+| Ton & Eingabe | Tondatei (Lautstärke, Bässe, Mitten, Höhen, Schlag), Frequenzband, Wellenform, Takt, Maus, MIDI |
+| 3D | Szene mit Kamera und Licht, Grundkörper, Drehkörper, Gelände, Metakugeln, Formelflächen, Kopien an Punkten |
+| Simulation | Schwarm, Schleimpilz, Tinte, Game of Life, Lenia, Teilchenleben, Reaktion-Diffusion, Koralle, Blitz, Tuch, weiche Körper, Klangsand |
+| Shader | sechs Muster, acht Effekte, Nachleuchten, eigener GLSL-Code |
+
+- **Eigene Dateien:** in „Bild laden“, „SVG laden“ und „Ton laden“ auf „＋ Datei hochladen …“ (Desktop-Version). Im Browser stehen die mitgelieferten Dateien bereit.
+- **Zusatzpakete:** Bilder brauchen Pillow, die meisten Simulationen numpy, Shader moderngl. `pip install -e ".[full]"` installiert alles.
+
+**So funktioniert es**
+
+- Acht Arten von Verbindungen, jede mit eigener Farbe: Zahl, Farbe, Punkte, Linien & Formen, Ebene, Bild, Ton, Körper.
+- Manche Eingänge von Simulationen gelten nur beim Start. Sie nehmen Regler an, aber keine Werte, die sich mit der Zeit ändern.
+- Werte dürfen sich **je Punkt** ändern: „Rauschen“ an „Durchmesser“ gibt jedem Kreis eine eigene Größe. Offene Eingänge haben ein Eingabefeld.
+- Der Baustein **„Regler“** erzeugt einen Schieberegler, **„Zeit“** oder „Bewegung“ beim Rauschen macht aus dem Bild eine Animation.
+- **„Bild“** ist das Ziel: Ebene 1 liegt unten, die höchste Nummer oben.
+- Die Bausteine werden in lesbaren Python-Code übersetzt. Ein Klick auf 🧩 zeigt ihn. Seed, Varianten, Favoriten und alle Exporte funktionieren wie gewohnt.
+- Die Bausteine stecken als Kommentar am Ende der `.py`-Datei. Beim Öffnen erscheint wieder die Baustein-Ansicht. Wurde der Code von Hand geändert, fragt das Studio nach, bevor es ihn ersetzt.
+
+Neu für alle Skizzen:
+
+- `random_at(i)` liefert zu jeder Nummer eine feste Zufallszahl, die in jedem Bild einer Animation gleich bleibt.
+- `with capture() as bild:` fängt Gezeichnetes als Bild ein, statt es auf die Leinwand zu setzen.
+- `to_image(feld)` macht aus dem Feld einer Simulation ein Bild.
+- `with scene3d():` öffnet eine 3D-Szene mit eigener Kamera und eigenem Licht.
+
+Vorbild für das Konzept war [NodePainter](https://github.com/grifdail/NodePainter) von grifdail. Es ist kein Code daraus übernommen.
 
 ## Animation
 
@@ -157,7 +210,7 @@ text_shape("Hallo", 50, 200, 120)             # Text als echte Form (Plotter, Bl
 
 | Funktion | Zweck |
 |---|---|
-| `load_image(pfad)` | Bild laden → `.width`, `.height`, `.get()`, `.brightness()`, `.sample(u, v)`, `.grid()`, `.pixels`, `.resize()`, `.crop()`, `.rotate()`, `.filter()`, `.dither()` |
+| `load_image(pfad)` | Bild laden → `.width`, `.height`, `.get()`, `.brightness()`, `.sample(u, v)`, `.grid()`, `.pixels`, `.resize()`, `.crop()`, `.cover(w, h)`, `.contain(w, h)`, `.rotate()`, `.recolor(farben)`, `.filter()`, `.dither()` |
 | `load_csv` · `load_json` · `load_text` · `load_lines` | Daten laden (CSV erkennt `;`, `,`, Tab und Dezimalkomma) |
 | `load_svg` · `draw_svg` | SVG-Grafiken als Punktlisten importieren und zeichnen |
 | `text_paths` · `text_shape` | Text als Umrisse (TrueType-Schriften des Systems oder eigene `.ttf` aus `daten/`; `"sans"` bzw. `"sans-bold"` wählt eine passende Schrift des jeweiligen Systems) |
@@ -171,6 +224,8 @@ text_shape("Hallo", 50, 200, 120)             # Text als echte Form (Plotter, Bl
 | `img.filter(art, stärke)` | `BLUR`, `SHARPEN`, `EDGES`, `EMBOSS`, `GRAY`, `INVERT`, `POSTERIZE`, `THRESHOLD`, `CONTRAST`, `BRIGHTNESS`, `SATURATION`, `PIXELATE`, `GRAIN`, `DITHER`, `SEPIA`, `LEVELS` |
 | `filter(art, stärke)` | Filter auf die ganze Leinwand (wie in p5) |
 | `snapshot()` | Bisher Gezeichnetes als Bild – im nächsten Animationsbild wieder zeichnen = Feedback-Effekte (Beispiel 22) |
+| `with capture() as bild:` | Gezeichnetes als Bild einfangen, z. B. für `pixel_sort(bild)` (Beispiel 135) |
+| `to_image(feld)` | Zahlenfeld oder RGB-Array → Bild mit allen Bild-Methoden (Beispiel 138) |
 
 `filter(funktion, liste)` funktioniert weiterhin wie Pythons eingebautes `filter`.
 
@@ -258,6 +313,7 @@ fill("#1f5fbf"); box(200)
 - **Kamera und Licht:**
   - `camera()`, `perspective()`, `ortho()`, `orbit_control()`
   - `lights()`, `ambient_light()`, `directional_light()`, `point_light()`
+  - `with scene3d():` für mehrere Szenen mit eigener Kamera und eigenem Licht (Beispiel 137)
 - **Ebene z = 0** entspricht genau der 2D-Leinwand. 2D und 3D lassen sich mischen.
 - **Exporte:**
   - Knopf **3D** im Studio: `.glb`; mit Umschalt: `.obj`.
@@ -446,6 +502,107 @@ mesh(punkte, flaechen, True)
 - **Quellen:** [Surface Nets, Mikola Lysenko](https://0fps.net/2012/07/12/smooth-voxel-terrain-part-2/) · [Cellular Forms, Andy Lomas](https://research.gold.ac.uk/id/eprint/24732) (Vorbild, nicht nachgebaut) · [Phyllotaxis, The Algorithmic Beauty of Plants](https://www.algorithmicbotany.org/papers/abop/abop-ch4.pdf)
 - **Beispiele:** Skizzen 82–85.
 
+## Bewegung & Struktur
+
+| Funktion | Was entsteht |
+|---|---|
+| `Turmite(spalten, zeilen, "RL", ants)` · `.step(n)` · `.field()` | Langtons Ameise; ein Buchstabe je Farbe oder eine ganze Tabelle mit Zuständen |
+| `Chain(x, y, glieder, länge, bend)` | Kette: `.reach(x, y)` greift mit festem Fuß (Tentakel), `.follow(x, y)` zieht den Rest nach (Schlange), `.outline()` liefert den Umriss |
+| `PhaseSeparation(spalten, zeilen, mix, width, stop)` | Entmischung: Labyrinthe oder Tropfen, nahtlos kachelbar (braucht numpy) |
+
+```python
+animation(frames=300)
+schlange = Chain(400, 400, 40, 12, bend=30)
+
+def draw():
+    background("#10243a")
+    schlange.follow(400 + 250 * cos(frame_count / 20), 400 + 200 * sin(frame_count / 13))
+    fill("#ffb703")
+    polygon(schlange.outline(30, 2))
+```
+
+- **Regeln zum Ausprobieren:** `"RLLR"` wird symmetrisch, `"LLRR"` ein Gehirn, `"RRLLLRLLLRRR"` wächst zu Keilen.
+- **Quellen:** [Turmite, Wikipedia](https://en.wikipedia.org/wiki/Turmite) · [FABRIK, Aristidou und Lasenby 2011](https://www.andreasaristidou.com/FABRIK) · [Cahn-Hilliard-Gleichung, Wikipedia](https://en.wikipedia.org/wiki/Cahn%E2%80%93Hilliard_equation)
+- **Beispiele:** Skizzen 86–88.
+
+## Analog & Fläche
+
+| Funktion | Was entsteht |
+|---|---|
+| `Photogram(w, h, focus, aperture)` · `.expose(linien, x, y, scale, rotate, lift, light)` · `.image(dunkel, hell)` | 3D-Linien belichten Fotopapier: Tiefenschärfe, Lichthof, Mehrfachbelichtung, Korn, Staub (braucht numpy) |
+| `surface_lines(f, u, v, lines)` | Liniengitter jeder Fläche f(u, v), auch für `polyline3d()` |
+| `InkPaper(w, h, pool, dry)` · `.line(punkte, breite, passes)` · `.image(papier, tinte)` | Tuschestriche, bei denen sich die Tinte an den Enden sammelt und die Mitte austrocknet (braucht numpy) |
+| `wave_lines(amplitude, frequency, …)` | Wellenlinien: ein Bild steuert die Höhe, ein zweites die Dichte |
+| `motion_curve(punkte, t)` | weiche Bewegung durch Stützpunkte, z. B. für Fraktal-Parameter |
+| `colorize(…, shift=t)` | neu: Die Palette wandert nahtlos durch das Bild |
+| `rect_tiling(spalten, zeilen, max_area)` | lückenloses Parkett aus zufälligen Rechtecken |
+| `grid_worms(spalten, zeilen, length, style)` | Würmer, die ein Raster füllen, ohne einander zu berühren |
+| `surface_points(f, n, size)` | gleichmäßig verteilte Punkte samt Normale auf einem Körper (braucht numpy) |
+
+```python
+animation(frames=240)
+
+def draw():
+    c = motion_curve([(-0.8, 0.156), (-0.7, 0.27), (-0.75, 0.11)], t)
+    bild = colorize(julia(300, 300, c), palette("ozean"), cycles=4, shift=t)
+    image(bild, 0, 0, width, height)
+```
+
+- **Vorbilder** (Technik selbst nachgebaut, kein fremder Code): „Photogram“ und „Implied circles“ von adventurecapitalist sowie die Wellenlinien von exsstas (alle r/generative) · [p5-experiments, Maksim Vasilyev](https://github.com/vasilyev-maksim/p5-experiments) · [ts-surface-elements, Ane Johanson](https://github.com/a-johanson/ts-surface-elements)
+- **Beispiele:** Skizzen 89–99.
+
+## Textil, Gravur & Farbversatz
+
+| Funktion | Was entsteht |
+|---|---|
+| `weave(spalten, zeilen, bindung)` | Gewebe: welcher Faden an jeder Kreuzung oben liegt (Leinwand, Köper, Fischgrat, Korb, Atlas oder eigene Vorlage) |
+| `thread_colors([(farbe, fäden), …], n)` | Farbfolge für Kette und Schuss, gespiegelt wie beim Schottenkaro |
+| `sashiko(muster, w, h, size)` · `dashes(linie, strich, lücke)` | japanische Stickmuster als Linien; jede Linie als Stiche |
+| `brick_layout(w, h, long, short, verband)` | Läufer-, Fischgrat- und Korbverband |
+| `guilloche(innen, außen, waves, lines)` | verflochtene Rosetten wie auf Banknoten |
+| `engrave(ton, w, h, spacing, angle, bend)` | Kupferstich: Linien, die im Schatten anschwellen und einer Form folgen |
+| `halftone(ton, w, h, spacing, angle)` | gedrehtes Druckraster, je Farbe ein Winkel |
+| `bulge(x, y, cx, cy, r, stärke)` | Linse oder Trichter für Op-Art |
+| `morph_shapes(a, b, t)` | Form zwischen zwei Formen |
+| `ascii_art(ton, spalten, zeilen, chars)` | Bild aus Schriftzeichen |
+| `circuit_board(spalten, zeilen, chips, traces)` | Leiterplatte, deren Bahnen einander nie berühren |
+| `iso_box(x, y, z, w, d, h, size)` · `iso_point()` | isometrische Quader und Punkte |
+| `rgb_split(motiv, dx, dy)` | zeichnet ein Motiv versetzt in Rot, Grün und Blau |
+
+```python
+size(800, 800)
+background("#000000")
+
+def motiv(farbe):
+    no_fill()
+    stroke(farbe)
+    for linie in guilloche(120, 340, 9, 20):
+        polyline([(400 + x, 400 + y) for x, y in linie])
+
+rgb_split(motiv, 6)
+```
+
+- **Ton:** `engrave()`, `halftone()` und `ascii_art()` nehmen eine Funktion `(x, y)` mit Werten 0 … 1, ein 2D-Feld oder ein Bild. 1 ist volle Deckung.
+- **Vorbilder** (Technik selbst nachgebaut, kein fremder Code, keine Werke kopiert): [linjal.app/patterns](https://linjal.app/patterns) · [Adam Fuhrer](https://adamfuhrer.com/)
+- **Beispiele:** Skizzen 100–117.
+
+## Landschaft, Glas & Plakat
+
+| Funktion | Was entsteht |
+|---|---|
+| `dither_colors(feld, farben)` | wenige Farben im Punktmuster alter Pixelgrafik, für `image(…, smooth=False)` |
+| `hillshade(feld, height, azimuth)` | Schummerung eines Höhenfelds wie auf Wanderkarten |
+| `glass_lights(w, h, [(x, y, r), …], form)` | dunkles Glas, dessen Ränder in Farben aufleuchten: Kugel, Stern, Herz, Tropfen (braucht numpy) |
+
+```python
+size(800, 800)
+feld = [[noise(x * 0.02, y * 0.02) for x in range(200)] for y in range(200)]
+image(colorize(hillshade(feld, 40), ["#1d2b3a", "#f4e9d0"]), 0, 0, width, height)
+```
+
+- **Vorbild** (Technik selbst nachgebaut, kein fremder Code): [linjal.app/patterns](https://linjal.app/patterns) · Schummerung nach [Horn 1981](https://doi.org/10.1109/PROC.1981.11918)
+- **Beispiele:** Skizzen 140–145.
+
 ## Glitch & Bild
 
 Bilder absichtlich stören oder in Punkte verwandeln. Eingabe ist ein Bild aus `load_image()`, `snapshot()` oder `colorize()`, Ergebnis ein neues Bild. Braucht numpy und Pillow.
@@ -499,6 +656,33 @@ def draw():
 - **Ergebnis:** ein normales Bild, also SVG, PNG, Video und Blender wie gewohnt. Der Plotter überspringt es, denn es enthält keine Linien.
 - **Neue Skizze mit Shader:** „📁 Meine Skizzen“ › „＋ Neuer Shader (GPU)“.
 
+## GPU-Partikel (WebGPU)
+
+Die Grafikkarte bewegt und zeichnet **Millionen Teilchen gleichzeitig**. Dafür nutzt plotart WebGPU, den Nachfolger von WebGL.
+
+```python
+size(800, 800)
+animation(frames=300, fps=30)
+teilchen = create_gpu_particles(1_000_000, start="ring", life=200)
+teilchen.curl(0.1, scale=200)                    # Strömung mit Wirbeln
+teilchen.attract(400, 400, 0.05, radius=150)     # Anziehung zur Mitte
+
+def draw():
+    teilchen.step(2)
+    draw_gpu_particles(teilchen, palette("ozean"), background="#05070d", trail=0.9)
+```
+
+- **Start:** `"zufall"`, `"kreis"`, `"ring"`, `"mitte"`, eine Punktliste oder ein Bild (die Teilchen behalten dessen Farben).
+- **Eigene Kräfte:** `wgsl="fn force(pos: vec2f, vel: vec2f, time: f32, id: u32) -> vec2f { … }"`, siehe Beispiel 124.
+- **3D-Fraktale:** `draw_fractal_cloud(form, to=zweite_form, morph=0.5)` setzt ein Fraktal aus beleuchteten Punkten zusammen. Die Idee stammt aus „Point Cloud Fractals“ von Acerola und der [WebGPU-Fassung von ipechman](https://github.com/ipechman/Particles-WebGPU); der Code hier ist neu geschrieben.
+- **Wo es läuft:**
+  - **am Computer** über [wgpu](https://github.com/pygfx/wgpu-py) (`pip install wgpu`; Windows, macOS, Linux),
+  - **im Browser-Studio und in geteilten Web-Seiten**, wenn der Browser WebGPU kann ([Übersicht](https://caniuse.com/webgpu)),
+  - **sonst am Prozessor** mit höchstens 150.000 Teilchen. Ein Hinweis erscheint in der Ausgabe, das Bild sieht ähnlich aus.
+- **Nachsehen, was rechnet:** `print(gpu_info())`. Die Umgebungsvariable `PLOTART_GPU=cpu` erzwingt den Prozessor.
+- **Gleicher Seed, gleiches Bild:** gilt auf demselben Gerät. Zwischen verschiedenen Grafikkarten können sich nach vielen Schritten kleine Unterschiede aufbauen.
+- **Ergebnis:** ein Bild (PNG, SVG mit eingebettetem Bild, Video). Der Plotter überspringt es. Riesige Exporte rechnen mit höchstens 8 Millionen Bildpunkten und werden dann vergrößert.
+
 ## TouchDesigner & OSC
 
 ```bash
@@ -537,9 +721,9 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 
 - **Beispiele:** 60 (Visuals im Takt), 61 (Live-Coding: der Zustand bleibt).
 
-## Andere Sprachen im Studio: p5.js, Processing und R
+## Andere Sprachen im Studio: p5.js, Processing, R und Kotlin
 
-Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele …“ stehen passende Beispiele.
+Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**, **Kotlin**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`, `.kt`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele …“ stehen passende Beispiele.
 
 ### p5.js
 
@@ -559,6 +743,23 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 - **Seed** gilt für `runif()`, `rnorm()` und Co.; ggplot-Grafiken werden automatisch gezeichnet, jede Grafik-Seite wird ein Bild.
 - **Fehler** erscheinen mit Zeilennummer, Ausgaben von `cat()`/`print()` in der Konsole.
 - **Beispiele:** Basisgrafik, [aRtsy](https://koenderks.github.io/aRtsy/) (Strömungslinien) und ggplot2 (Phyllotaxis-Spirale). Pakete einmalig in R installieren: `install.packages(c("ggplot2", "aRtsy"))`.
+
+### Kotlin
+
+Kotlin-Programme zeichnen mit **[gȧrt](https://github.com/igr/gart)** von Igor Spasić (BSD-2-Clause) und der Grafikbibliothek **[Skia](https://skia.org)** ([Skiko](https://github.com/JetBrains/skiko), Apache 2.0). gȧrt bringt unter anderem Marmorieren, Pinsel, Strömungslinien, Rauschen, Farbpaletten, Attraktoren und Halbton mit ([Übersicht](https://github.com/igr/gart/blob/main/docs/features.md)).
+
+- **Voraussetzung:** Java 21 oder neuer. plotart findet es auch ohne PATH, zum Beispiel das Java von IntelliJ IDEA; sonst den Pfad in `PLOTART_JAVA` angeben. Kotlin und Gradle müssen nicht installiert sein.
+- **Erster Start:** plotart lädt einmalig rund 75 MB (Kotlin-Compiler, Skia, Schriften; mit Prüfsummen) und übersetzt gȧrt. Danach geht alles ohne Internet, ein geändertes Programm braucht meist wenige Sekunden, ein bewegter Regler keine neue Übersetzung.
+  - Der Ordner dafür ist `%LOCALAPPDATA%\plotart\kotlin` (Windows), `~/Library/Caches/plotart/kotlin` (Mac) oder `~/.cache/plotart/kotlin` (Linux); anderer Ort: `PLOTART_KOTLIN_DIR`. Er lässt sich jederzeit löschen.
+- **Regler:** `param("Anzahl", 60, 5, 400)`, auch mit Kommazahlen, `true`/`false`, Text oder `listOf("a", "b")`; `colorParam("Farbe", "#1f5fbf")` für Farben. Die Regler von gȧrt selbst (`pi()`, `pf()`, `ps()`) erscheinen ebenfalls.
+- **Seed:** gilt für `Random`, `Math.random()` und `shuffled()`; `seed` liefert die Zahl. Ausnahme: `ThreadLocalRandom` und Zufall in mehreren Threads.
+- **Bild oder Animation:** `gart.window().showImage(g)` und `gart.saveImage(g)` liefern ein Bild, `gart.window().show { c, d, f -> … }` eine Animation. Das Feld neben ▶ legt die Anzahl der Bilder fest.
+- **Fertige gȧrt-Programme** laufen unverändert, solange sie aus einer Datei bestehen. Statt eines Fensters erscheint das Bild im Studio; Tastatur und Maus gibt es dabei nicht. Programme ohne eigenen gȧrt-Import bekommen die wichtigsten Importe automatisch.
+- **Beispiele:** Kreise, Marmorpapier, Strömung mit Buntstift, Pendelwelle (Animation). Kotlin läuft nur am Computer, nicht in der Browser-Version.
+
+```bash
+python3 -m plotart kotlin bild.kt -s 7 -p Anzahl=80    # Bilder nach output/bild_7/
+```
 
 ### Processing
 
@@ -664,16 +865,17 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Transformation** | `push()`/`pop()` bzw. `with push():` · `translate()` · `rotate()` · `scale()` · `shear_x()` · `shear_y()` · `apply_matrix()` · `reset_matrix()` |
 | **Text & Bild** | `text()` · `text_size()` · `text_font()` · `text_align()` · `text_style()` · `image(numpy_array \| PIL-Bild, x, y, w, h)` |
 | **Zufall & Noise** | `random()` · `random_int()` · `random_gaussian()` · `random_choice()` · `chance(p)` · `shuffle()` · `noise(x, y, z)` · `noise_detail()` · `noise_seed()` |
-| **Mathe** | `map_range()` · `lerp()` · `constrain()` · `dist()` · `smoothstep()` · `ease_in_out()` · `radians()` · `degrees()` · `Vector` · `sin`, `cos`, `sqrt`, … · `PI`, `TAU`, `HALF_PI` |
-| **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` |
+| **Mathe** | `map_range()` · `lerp()` · `constrain()` · `dist()` · `smoothstep()` · `ease_in_out()` · `radians()` · `degrees()` · `bulge()` · `iso_point()` · `Vector` · `sin`, `cos`, `sqrt`, … · `PI`, `TAU`, `HALF_PI` |
+| **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` · `dashes()` · `morph_shapes()` |
 | **Parameter** | `param(name, standard, min, max, step)` · `param(name, "a", options=[…])` · `param(name, True)` · `param(name, "#1f5fbf")` |
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
-| **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
+| **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
 | **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` |
-| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` |
-| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` |
-| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` |
+| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` |
+| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` |
+| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` · `dither_colors()` · `hillshade()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
+| **GPU-Partikel** | `create_gpu_particles()` mit `.curl()` `.attract()` `.swirl()` `.gravity()` `.go_home()` `.clear_forces()` `.step()` · `draw_gpu_particles()` · `create_fractal_form()` · `draw_fractal_cloud()` · `gpu_info()` |
 | **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` |
 
 Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")`, `fill("#1f5fbf", 128)`, `fill("tomato")`, `fill(color("navy").alpha(0.5))`, `fill(verlauf)`. Die vollständige Liste mit Beschreibungen steht im Studio unter **„? Hilfe“**.
@@ -767,6 +969,59 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 83 | 3D: Gewachsener Körper | `SurfaceGrowth()`: Falten oder Knospen (Animation) |
 | 84 | Mathe: Blattspirale im goldenen Winkel | `phyllotaxis()`: Blätter, Kerne, Fibonacci-Spiralen |
 | 85 | 3D: Kaktus und Zapfen im goldenen Winkel | `phyllotaxis3d()` + `lathe()` (Animation) |
+| 86 | Simulation: Langtons Ameise und ihre Verwandten | `Turmite()`: Teppich, Autobahn, Spirale (Animation) |
+| 87 | Simulation: Tentakel | `Chain()`: Fangarme greifen nach Zielen oder der Maus (Animation) |
+| 88 | Simulation: Entmischung | `PhaseSeparation()` als Höhenlinien oder Fläche (Animation) |
+| 89 | Material: Fotogramm | `Photogram()` + `surface_lines()`: Schneckenhaus, Ringkette, Sattelfläche |
+| 90 | Material: Tuschelinien und verborgene Formen | `InkPaper()`: Mond, Hügel und Ringe nur aus geraden Strichen |
+| 91 | Muster: Wellenlinien aus zwei Bildern | `wave_lines()`: Strahlen und Ringe oder Porträt (Animation) |
+| 92 | Mathe: Fraktal-Fahrt mit wandernder Palette | `motion_curve()` + `julia()` + `colorize(shift=…)` (Animation) |
+| 93 | Muster: Rechteck-Parkett mit Welle | `rect_tiling()` (Animation) |
+| 94 | Muster: Rasterwürmer | `grid_worms()`: Schnecken, Zufall, Gerade (Animation) |
+| 95 | Muster: Bogennetz | Bögen zwischen Randpunkten, `bezier()` (Animation) |
+| 96 | Muster: Gewundene Scheiben | Spirale oder verschachtelt, kleine Winkel, große Wirkung (Animation) |
+| 97 | Muster: Säulen und Echo-Kurve | Balken mit wandernder Lücke; Zufallskurve mit Kopien (Animation) |
+| 98 | 3D: Ringe auf organischen Körpern | `surface_points()` + `isosurface()` (Animation) |
+| 99 | 3D: Würfelgitter mit Lichtkern | `box()`, `point_light()`, Kugelwelle (Animation) |
+| 100 | Muster: Op-Art-Kugel | `bulge()`: Schachbrett, Würfel, Streifen (Animation) |
+| 101 | Textil: Flechtwerk | `weave()`: fünf Bindungen |
+| 102 | Textil: Schottenkaro | `thread_colors()` + `weave()` |
+| 103 | Textil: Sashiko | `sashiko()` + `dashes()`, plottertauglich |
+| 104 | Muster: Ziegel und Parkett | `brick_layout()` (Animation) |
+| 105 | Textil: Patchworkdecke | gedrehte Blöcke aus halben Quadraten, Nähte mit `dashes()` |
+| 106 | Mathe: Guilloche | `guilloche()` (Animation) |
+| 107 | Bild: Kupferstich | `engrave()`: Kugeln oder eigenes Bild |
+| 108 | Muster: Leiterplatte | `circuit_board()` mit laufenden Signalen (Animation) |
+| 109 | Muster: Isometrische Stadt | `iso_box()` + `iso_point()` |
+| 110 | Glitch: Kugel in Rot, Grün und Blau | `rgb_split()`: Kugel, Tuch, Tropfen (Animation) |
+| 111 | Glitch: Silhouetten aus Wellen | `morph_shapes()` + `rgb_split()` (Animation) |
+| 112 | Glitch: Zerfallender Würfel | `iso_point()` + `rgb_split()` (Animation) |
+| 113 | Bild: Farbraster | `halftone()`: CMYK und RGB (Animation) |
+| 114 | Muster: Moiré | Ringe, Strahlen, Wellen (Animation) |
+| 115 | Bild: Planet aus Zeichen | `ascii_art()` (Animation) |
+| 116 | Muster: Lichtbalken | Verläufe im Mischmodus SCREEN (Animation) |
+| 117 | Muster: Blumenranken | Blätter, Locken und Blüten entlang von Noise-Wegen |
+| 120 | GPU: Eine halbe Million Teilchen in der Strömung | `create_gpu_particles()`, `.curl()`, Maus zieht an (Animation) |
+| 121 | GPU: Teilchen-Galaxie | `.attract()` und `.swirl()` um zwei Kerne (Animation) |
+| 122 | GPU: Ein Bild zerstäubt und setzt sich zusammen | Bild als Start, `.go_home()` (Animation) |
+| 123 | GPU: Fraktal aus einer Million Lichtpunkten | `draw_fractal_cloud()`: Übergang zwischen zwei Formen, nahtloser Loop |
+| 124 | GPU: Eigene Kraft in WGSL | `wgsl=` mit Ersatz in numpy (Animation) |
+| 130 | Bausteine: Atmendes Punktfeld | Raster, Rauschen und Farbverlauf (Animation) |
+| 131 | Bausteine: Gebirge aus Linien | „Linien verformen“ mit eigener Formel |
+| 132 | Bausteine: Mandala | Ringe und „Drehkopien“ |
+| 133 | Bausteine: Schraffierte Zellen | Voronoi-Zellen, je Zelle eigene Schraffur (für den Plotter) |
+| 134 | Bausteine: Bild aus Punkten | Foto abtasten, Helligkeit → Größe und Farbe |
+| 135 | Bausteine: Tropfende Formen | Ebene als Bild, Pixel sortieren, Farbversatz |
+| 136 | Bausteine: Klangring | Ton: Frequenzbänder, Bässe und Schlag (Animation) |
+| 137 | Bausteine: Würfelwelle in 3D | „Körper an Punkten“ mit eigener Höhe je Punkt (Animation) |
+| 138 | Bausteine: Leuchtender Schleimpilz | Simulation einfärben (Animation, braucht numpy) |
+| 139 | Bausteine: Lichtspuren (Shader) | „Nachleuchten“ und Glühen (Animation, braucht moderngl) |
+| 140 | Bild: Pixellandschaft | `dither_colors()`: Bergsee, Wüste, Stadt bei Tag, Abend und Nacht (Animation) |
+| 141 | Karte: Erfundenes Land | `hillshade()` + `contour_lines()`: Wander-, See-, Mond- und Wetterkarte |
+| 142 | Material: Glaslichter | `glass_lights()` (Animation) |
+| 143 | Plakat: Industrie-Etikett | `rect_tiling()`: Warnband, Codes, Zielscheiben, Nummern |
+| 144 | Plakat: Eine Form, ein Wort | Möbiusband, Rosette, Ringe, Fächer, Knoten (Animation) |
+| 145 | Plakat: Messgeräte | neun Instrumente mit Werten aus der Zeichnung (Animation) |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -884,11 +1139,14 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, patterns, ornament, mathart, material, glitch
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, patterns, ornament, mathart, material, glitch
+│   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
 ├── osc.py             OSC über UDP (reines Python)
-├── languages/         Processing (processing.py, pde_convert.py), R (r.py); Beispiele (.pde, .js, .R)
+├── languages/         Processing (processing.py, pde_convert.py), R (r.py), Kotlin (kotlin.py, kotlin_src/); Beispiele (.pde, .js, .R, .kt)
+├── nodes/             Baustein-Editor: catalog.py (Grundbausteine), media.py (Bilder, Ton),
+│                      scenes.py (3D, Simulation, Shader), shaders.py (GLSL), compiler.py (Graph → Skizze)
 ├── tempo.py           Ableton Link für den Live-Modus
 ├── videoout.py        Video live an andere Programme (NDI, Spout)
 ├── viewer.py          Skizze als eigenständige Web-Seite
