@@ -77,6 +77,10 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 
 - ✅ `pixel_sort()`, `channel_shift()`, `slice_shift()`, `SlitScan()`, `stipple()`
 
+### ✅ XI – Wachstum & Physik (Version 1.20.0, Modul `algorithms/physics.py`, Beispiele 79–81)
+
+- ✅ `Lightning()`, `Fluid()`, `SoftBodies()`
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
@@ -102,7 +106,7 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space Colonization, Zellautomaten, Boids, Verlet/Stoff, Delaunay/Voronoi, Lloyd, Marching Squares, WFC, Flow Fields.
 
 - ⬜ **Wachstum:**
-  - Dielectric Breakdown (Lichtenberg-Figuren)
+  - ✅ Dielectric Breakdown (Lichtenberg-Figuren, 1.20.0)
   - Eden-Wachstum
   - ✅ Particle Life (1.19.0)
   - ✅ Primordial Particle System (1.19.0)
@@ -119,8 +123,8 @@ Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space 
   - Medial-Achse (Skelett einer Form)
 - ⬜ **Code-Muster:**
   - ✅ gewichtetes Voronoi-Stippling (1.19.0)
-  - Fluid-Simulation
-  - Soft-Body-Physik
+  - ✅ Fluid-Simulation (1.20.0)
+  - ✅ Soft-Body-Physik (1.20.0)
   - Polygon-Clipping und CSG
   - Kollisionen, Metaballs
 - ⬜ **3D-Morphogenese:**

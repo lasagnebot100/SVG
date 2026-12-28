@@ -41,8 +41,9 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Farbe & Material:** Aquarell, Marmorpapier, Domain Warping; Farben mischen wie Malfarbe (Blau + Gelb = Grün) oder gleichmäßig in OKLab
 - **Lebende Systeme:** Particle Life, Urzellen (Primordial Particles) und Lenia, das stufenlose Game of Life
 - **Ornament & Muster:** Spectre-Kachel, Penrose und Quasikristalle, islamische Sternmuster, alle 17 Wandmuster-Gruppen, Chladnische Klangfiguren
+- **Wachstum & Physik:** Blitze und Lichtenberg-Figuren, Tinte in Wasser, weiche Körper aus Gelee
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **78 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **81 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -394,6 +395,29 @@ for stern in star_pattern(tiling("4.8.8", width, height, 60), 65):
 - **Quellen:** [Sternmuster, Craig S. Kaplan](https://cs.uwaterloo.ca/~csk/other/starpatterns/) · [Spectre, Smith u. a. 2023](https://arxiv.org/abs/2305.17743) · [Chladni-Figuren](https://barbegenerativediary.com/en/tutorials/how-to-create-a-chladni-figure-with-processing/)
 - **Beispiele:** Skizzen 72–75.
 
+## Wachstum & Physik
+
+| Funktion | Was entsteht |
+|---|---|
+| `Lightning(w, h, start, eta, cell, pull, inside)` · `.grow(n, until)` | Blitz oder Lichtenberg-Figur; `.branches` liefert Linien mit Zweigstärke, `.main` den Hauptkanal (braucht numpy) |
+| `Fluid(spalten, zeilen, swirl, fade, buoyancy)` | Flüssigkeit: `.push()` bewegt, `.drop()` färbt, `.paint()` macht beides, `.image(papier)` liefert das Bild (braucht numpy) |
+| `SoftBodies(w, h, gravity)` · `.blob()` · `.shape()` · `.pull()` | weiche Körper, die sich quetschen und stapeln (ohne Zusatzpakete) |
+
+```python
+animation(frames=300)
+wasser = Fluid(150, 150)
+
+def draw():
+    wasser.paint(75, 140, sin(frame_count / 9), -1, "#e63a2e", radius=6)
+    wasser.step()
+    image(wasser.image("#f4efe6"), 0, 0, width, height)
+```
+
+- **Blitz formen:** `eta=1` wächst buschig, `eta=6` fast als einzelne Linie; `pull=(0, 1.5)` zieht nach unten.
+- **Rauch:** `Fluid(…, buoyancy=0.05)` lässt die Farbe aufsteigen.
+- **Quellen:** [Laplacian Growth, Kim u. a. 2007](https://gamma.cs.unc.edu/FRAC/laplacian_large.pdf) · [Stable Fluids, Jos Stam](https://pages.cs.wisc.edu/~chaol/data/cs777/stam-stable_fluids.pdf) · [Soft Body mit Druckmodell, Maciej Matyka](https://arxiv.org/abs/physics/0407003)
+- **Beispiele:** Skizzen 79–81.
+
 ## Glitch & Bild
 
 Bilder absichtlich stören oder in Punkte verwandeln. Eingabe ist ein Bild aus `load_image()`, `snapshot()` oder `colorize()`, Ergebnis ein neues Bild. Braucht numpy und Pillow.
@@ -617,8 +641,8 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Parameter** | `param(name, standard, min, max, step)` · `param(name, "a", options=[…])` · `param(name, True)` · `param(name, "#1f5fbf")` |
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
 | **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
-| **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` |
-| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` |
+| **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` |
+| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` |
 | **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` |
 | **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
@@ -708,6 +732,9 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 76 | Glitch: Pixel-Sortierung, Farbversatz und Sprünge | `pixel_sort()`, `channel_shift()`, `slice_shift()` |
 | 77 | Glitch: Slit-Scan | `SlitScan()` + `snapshot()`: jede Zeile ein anderer Moment (Animation) |
 | 78 | Bild: Punktierung (Stippling) | `stipple()`: gewichtete Voronoi-Punkte, als SVG scharf |
+| 79 | Wachstum: Blitz und Lichtenberg-Figur | `Lightning()`: Scheibe, Blitz von oben oder vom Rand nach innen, reine Linien |
+| 80 | Simulation: Tinte im Wasser | `Fluid()`: farbige Strahlen, Maus rührt um (Animation) |
+| 81 | Simulation: Weiche Körper | `SoftBodies()`: Geleetropfen fallen und stapeln sich, Maus zieht (Animation) |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -825,7 +852,7 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, patterns, ornament, mathart, material, glitch
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, patterns, ornament, mathart, material, glitch
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
 ├── osc.py             OSC über UDP (reines Python)
