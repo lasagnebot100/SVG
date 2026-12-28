@@ -99,6 +99,22 @@ jobs:
         env:
           PLOTART_TEST_KOTLIN: "1"
 
+  react:
+    # the starter project of `plotart react` with the real npm packages
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - run: pip install Pillow
+      - run: python -m unittest tests.test_embed -v
+        env:
+          PLOTART_TEST_REACT: "1"
+
   blender:
     # the Blender add-on against real Blender (bpy module)
     runs-on: ubuntu-24.04

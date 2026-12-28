@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%%TITLE%% einbetten</title>
+<style>
+  body { margin: 0; font: 16px/1.55 system-ui, sans-serif; color: #1b1b19; background: #fff; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px; align-items: start; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; } h2 { font-size: 18px; margin: 32px 0 6px; }
+  p { margin: 0 0 12px; max-width: 62ch; } ol { padding-left: 1.3em; margin: 0 0 12px; }
+  .work { position: sticky; top: 24px; }
+  label { display: block; font-weight: 600; margin: 20px 0 6px; }
+  input { width: 100%; box-sizing: border-box; font: inherit; padding: 10px 12px; border: 1px solid #8b8980; border-radius: 6px; }
+  pre { margin: 0 0 8px; padding: 14px; background: #f1f0ec; border-radius: 6px; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  button { font: 600 15px system-ui, sans-serif; padding: 10px 16px; border: 0; border-radius: 6px; background: #1b1b19; color: #fff; cursor: pointer; }
+  button:hover { background: #45443f; } :focus-visible { outline: 3px solid #2f6fb3; outline-offset: 2px; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } .work { position: static; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="work"><iframe src="werk.html?embed=1&amp;controls=1" title="%%TITLE%%" sandbox="allow-scripts"
+       style="display: block; width: 100%; aspect-ratio: %%RATIO%%; border: 0"></iframe></div>
+  <div>
+    <h1>%%TITLE%% einbetten</h1>
+    <ol>
+      <li><strong>werk.html</strong> auf deine Website oder deinen Webspace laden.</li>
+      <li>Die Adresse der hochgeladenen Datei hier eintragen.</li>
+      <li>Einen Schnipsel kopieren und auf der Seite einfügen, bei Baukästen in ein Feld für HTML oder eingebetteten Code.</li>
+    </ol>
+    <label for="url">Adresse von werk.html</label>
+    <input id="url" type="url" placeholder="https://deine-website.at/kunst/werk.html" autocomplete="off">
+
+    <h2>Lädt von selbst</h2>
+    <p>Das Vorschaubild ist sofort da, das Werk wird lebendig, sobald Python geladen ist (rund 10 MB beim ersten Mal).</p>
+    <pre id="iframe"></pre><button type="button" data-copy="iframe">Kopieren</button>
+
+    <h2>Lädt erst nach einem Klick</h2>
+    <p>Spart Daten am Handy. Auch die Verbindung zu cdn.jsdelivr.net, von wo Python kommt, entsteht erst nach dem Klick.</p>
+    <pre id="click"></pre><button type="button" data-copy="click">Kopieren</button>
+
+    <h2>In einer React-App</h2>
+    <p>PlotartWerk.jsx in den Ordner <strong>src</strong> kopieren, werk.html in den Ordner <strong>public</strong>.</p>
+    <pre id="react"></pre><button type="button" data-copy="react">Kopieren</button>
+  </div>
+</main>
+<script>
+const DATA = %%DATA%%;
+const input = document.getElementById("url");
+const attr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+input.value = DATA.url;
+function update() {
+  const url = input.value.trim();
+  const start = attr((url || DATA.page) + (url.includes("?") ? "&" : "?"));
+  document.getElementById("iframe").textContent = DATA.iframe.replace("%URL%?", () => start);
+  document.getElementById("click").textContent = DATA.click.replace("%URL%?", () => start);
+  document.getElementById("react").textContent = DATA.react.replace('"%URL%"', () => JSON.stringify(url || "/" + DATA.page));
+}
+input.oninput = update; update();
+for (const b of document.querySelectorAll("[data-copy]")) b.onclick = async () => {
+  const pre = document.getElementById(b.dataset.copy);
+  try { await navigator.clipboard.writeText(pre.textContent); b.textContent = "Kopiert"; }
+  catch (e) { getSelection().selectAllChildren(pre); b.textContent = "Markiert, jetzt Strg+C drücken"; }
+  setTimeout(() => { b.textContent = "Kopieren"; }, 2500);
+};
+</script>
+</body>
+</html>

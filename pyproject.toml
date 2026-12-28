@@ -26,4 +26,23 @@ plotart = "plotart.cli:main"
 include = ["plotart*"]
 
 [tool.setuptools.package-data]
-plotart = ["static/*.html", "static/*.js", "static/*.css", "static/icons.svg", "static/LIZENZEN.txt", "static/fonts/*", "static/thumbs/*", "static/vendor/*", "sketch/examples/*.py", "languages/examples/*.pde", "languages/examples/*.js", "languages/examples/*.R", "languages/examples/*.kt", "languages/kotlin_src/*"]
+plotart = [
+    "static/*.html",
+    "static/*.js",
+    "static/*.css",
+    "static/icons.svg",
+    "static/LIZENZEN.txt",
+    "static/fonts/*",
+    "static/thumbs/*",
+    "static/vendor/*",
+    "sketch/examples/*.py",
+    "languages/examples/*.pde",
+    "languages/examples/*.js",
+    "languages/examples/*.R",
+    "languages/examples/*.kt",
+    "languages/kotlin_src/*",
+    "embed/component/*",
+    "embed/react/*",
+    "embed/react/src/*",
+    "embed/react/src/three/*",
+]

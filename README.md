@@ -26,6 +26,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **TouchDesigner & OSC:** Studio per OSC fernsteuern, `osc()`/`osc_send()` in Skizzen, Skizzen als Live-Textur in einem Script TOP
 - **p5.js, Processing, R und Kotlin im Studio:** Kotlin-Programme mit [gȧrt](https://github.com/igr/gart) und Skia; R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
 - **Live & VJ:** Live-Coding ohne Neustart (der Zustand bleibt), Takt mit `bpm`/`beat`/`on_beat()` aus Tap-Tempo oder Ableton Link, Ausgabefenster für den Beamer, Video live per NDI oder Spout an OBS, Resolume und TouchDesigner
+- **Einbetten in Websites und React:** Werk als iframe-Schnipsel oder als Komponente `<PlotartWerk>`, dazu ein Startprojekt mit React Three Fiber
 - **Algorithmic-Art-Workflow:** Konzept als Docstring, Seed-Navigation ◀ ▶, jede Skizze als **eigenständige Web-Seite** teilen
 - **p5.js/py5-kompatibel:** camelCase-Namen (`noFill()`, `strokeWeight()`, `createCanvas(…, WEBGL)`, `frameCount` …), shapely-Geometrie und Schraffur eingebaut
 - **GPU-Shader:** GLSL-Fragment-Shader im Shadertoy-Stil als Bildebene oder Nachbearbeitung (`shader_image()`, `apply_shader()`), am Computer über moderngl, im Browser über WebGL2
@@ -1049,9 +1050,65 @@ Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele“, oder p
 | **PNG-Sequenz** | Jedes Bild als PNG mit Transparenz, als ZIP | Zum Weiterbearbeiten in After Effects, Blender & Co. |
 | **.py** | Die Skizze selbst | Mit 📂 wieder öffnen |
 | **3D (.glb / .obj)** | 3D-Formen der Skizze | für Blender, TouchDesigner, three.js, 3D-Druck-Werkzeuge |
-| **Web-Seite (.html)** | eigenständige Seite mit Seed-Navigation und Reglern | Python läuft im Browser (braucht beim Öffnen Internet) |
+| **Web-Seite (.html)** | eigenständige Seite mit Seed-Navigation und Reglern, reagiert auf Maus, Finger und Tastatur | Python läuft im Browser (braucht beim Öffnen Internet) |
+| **Einbett-Paket** | Werk, Vorschaubild, iframe-Schnipsel, React-Komponente | siehe [In Websites und React einbetten](#in-websites-und-react-einbetten) |
 
 Ein Plotter zeichnet jede Linie, auch verdeckte. Mit **„Verdeckte Linien entfernen“** (CLI: `--verdeckt`) werden Linien unter später gezeichneten, deckenden Flächen entfernt: für 3D-Szenen und überlappende Formen.
+
+## In Websites und React einbetten
+
+### In jede Website (iframe)
+
+```bash
+python3 -m plotart sketch 44 --embed
+```
+
+Das schreibt den Ordner `output/44_muster_truchet_1_einbetten/`. Öffne darin **`einbetten.html`**: Die Seite zeigt das Werk und fertige Schnipsel zum Kopieren.
+
+1. `werk.html` auf die eigene Website oder einen Webspace laden.
+2. Die Adresse der Datei in `einbetten.html` eintragen (oder gleich mit `--url https://…/werk.html` angeben).
+3. Den Schnipsel kopieren und auf der Seite einfügen, bei Website-Baukästen in ein Feld für HTML oder eingebetteten Code.
+
+```html
+<iframe src="https://deine-website.at/werk.html?embed=1&amp;controls=1" title="Truchet-Kacheln"
+        style="width: 100%; aspect-ratio: 800 / 800; border: 0"
+        loading="lazy" sandbox="allow-scripts"></iframe>
+```
+
+| Zusatz in der Adresse | Wirkung |
+|---|---|
+| `embed=1` | nur das Werk, ohne Seitenleiste |
+| `controls=1` | Knöpfe „Pause“ und „Neue Variante“ |
+| `start=click` | Python erst nach einem Klick laden |
+| `seed=7` | andere Variante |
+| `params=…` | Regler-Werte als JSON, für Adressen kodiert, z. B. `%7B%22Raster%22%3A9%7D` für `{"Raster":9}` |
+
+- **Ladezeit:** Das Vorschaubild ist sofort da. Python kommt danach vom CDN jsDelivr (rund 10 MB beim ersten Mal, dann aus dem Cache).
+- **Datenschutz:** Die Einbett-Ansicht lädt keine Google-Schriften. Die Verbindung zu jsDelivr entsteht mit `start=click` erst nach dem Klick.
+- **Bewegung:** Wer im System „Bewegung reduzieren“ eingestellt hat, sieht Animationen angehalten. Mit `controls=1` lassen sie sich starten.
+
+### In eine React-App
+
+Im selben Ordner liegt **`PlotartWerk.jsx`** (React 18 oder neuer, keine weiteren Pakete; `PlotartWerk.d.ts` für TypeScript):
+
+```jsx
+import PlotartWerk from "./PlotartWerk.jsx";
+
+<PlotartWerk src="/werk.html" title="Truchet-Kacheln" ratio="1 / 1"
+             seed={seed} params={{ Raster: 9 }} controls
+             onReady={(info) => console.log(info.controls)} />
+```
+
+Ändern sich `seed` oder `params`, zeichnet das Werk neu, ohne Python neu zu laden. Über eine `ref` gibt es `random()`, `reset()`, `play()`, `pause()` und `toImage()` (PNG).
+
+### Startprojekt mit React Three Fiber
+
+```bash
+python3 -m plotart react 25                # Beispiel 25 → output/react-25_3d_saeulenstadt/
+python3 -m plotart react meine_skizze.py -o meine-website
+```
+
+Danach im neuen Ordner `npm install` und `npm run dev` ausführen (braucht [Node.js](https://nodejs.org) ab 22.12). Das Projekt zeigt das Werk mit Reglern aus React und eine generative 3D-Szene mit [React Three Fiber](https://r3f.docs.pmnd.rs/). Enthält die Skizze 3D-Formen, ist ihr Modell als `.glb` dabei. Ein vorhandener Ordner wird nie überschrieben.
 
 ## Kommandozeile
 
@@ -1069,6 +1126,8 @@ python3 -m plotart studio --osc-in 9000 --osc-out 127.0.0.1:9001   # OSC (TouchD
 python3 -m plotart sketch 25 --plotter --verdeckt    # 3D-Plot ohne verdeckte Linien
 python3 -m plotart sketch 25 --3d glb                # 3D-Formen als glTF
 python3 -m plotart sketch 32 --html                  # Skizze als eigenständige Web-Seite
+python3 -m plotart sketch 44 --embed                 # Paket zum Einbetten in Websites
+python3 -m plotart react 25                          # React-Projekt mit Werk und 3D-Szene
 python3 -m plotart touchdesigner                     # Callbacks-Datei für einen Script TOP
 ```
 
@@ -1161,7 +1220,8 @@ plotart/
 │                      scenes.py (3D, Simulation, Shader), shaders.py (GLSL), compiler.py (Graph → Skizze)
 ├── tempo.py           Ableton Link für den Live-Modus
 ├── videoout.py        Video live an andere Programme (NDI, Spout)
-├── viewer.py          Skizze als eigenständige Web-Seite
+├── viewer.py          Skizze als eigenständige Web-Seite (mit Einbett-Ansicht)
+├── embed/             Einbetten: component/ (React-Komponente, Kopierseite), react/ (Startprojekt mit React Three Fiber)
 ├── blender/           Blender-Anbindung: Szene, Geometrie, Aufbau (bpy), Add-on, Paket
 ├── generators/        fertige Plotter-Generatoren
 ├── static/            Studio (studio.html, studio.css, ui.js), Ausgabefenster, Generator-Seite, Code-Editor (CodeMirror 5, MIT),
