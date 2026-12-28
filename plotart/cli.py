@@ -282,13 +282,43 @@ def _pde_cmd(args) -> int:
     except ProcessingError as exc:
         print(f"✗ {exc}", file=sys.stderr)
         return 1
+    return _save_frames(r, src_path.stem, args)
+
+
+def _kotlin_cmd(args) -> int:
+    """plotart kotlin datei.kt: run a Kotlin piece and save its pictures."""
+    from pathlib import Path
+    from .languages.kotlin import KotlinError, run_kotlin
+    src_path = Path(args.file)
+    if not src_path.is_file():
+        print(f"✗ {src_path} gibt es nicht", file=sys.stderr)
+        return 1
+    params = {}
+    for item in args.param:
+        name, eq, value = item.partition("=")
+        if not eq:
+            print(f"✗ -p {item}: erwartet wird NAME=WERT", file=sys.stderr)
+            return 1
+        params[name] = value
+    try:
+        r = run_kotlin(src_path.read_text(encoding="utf-8"), params, args.seed, args.frames,
+                       report=lambda text: print(f"  {text}", file=sys.stderr))
+    except KotlinError as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 1
+    return _save_frames(r, src_path.stem, args)
+
+
+def _save_frames(r: dict, stem: str, args) -> int:
+    """Log, error message and pictures of a run in another language (Processing, Kotlin)."""
+    from pathlib import Path
     if r["log"]:
         print(r["log"])
     if r["error"]:
         where = f"Zeile {r['error']['line']}: " if r["error"].get("line") else ""
         print(f"✗ {where}{r['error']['message']}", file=sys.stderr)
         return 1
-    out = Path(args.out) / f"{src_path.stem}_{args.seed}"
+    out = Path(args.out) / f"{stem}_{args.seed}"
     out.mkdir(parents=True, exist_ok=True)
     for i, png in enumerate(r["frames"], 1):
         (out / f"bild_{i:04d}.png").write_bytes(png)
@@ -374,6 +404,13 @@ def main(argv=None):
     pd.add_argument("-s", "--seed", type=int, default=1, help="Seed für random() und noise()")
     pd.add_argument("-o", "--out", default="output", help="--run: Ausgabeordner")
 
+    kt = sub.add_parser("kotlin", help="Kotlin-Programm (.kt, gȧrt) ausführen, Bilder nach output/")
+    kt.add_argument("file", help="Pfad zur .kt-Datei")
+    kt.add_argument("--frames", type=int, help="Anzahl Bilder bei Animationen (Standard 120)")
+    kt.add_argument("-s", "--seed", type=int, default=1, help="Seed für Random und Math.random()")
+    kt.add_argument("-p", "--param", action="append", default=[], metavar="NAME=WERT", help="Regler setzen (mehrfach möglich)")
+    kt.add_argument("-o", "--out", default="output", help="Ausgabeordner")
+
     sub.add_parser("list", help="Generatoren und Parameter auflisten")
 
     r = sub.add_parser("render", help="ein Bild erzeugen")
@@ -404,6 +441,9 @@ def main(argv=None):
 
     if args.cmd == "pde":
         sys.exit(_pde_cmd(args))
+
+    if args.cmd == "kotlin":
+        sys.exit(_kotlin_cmd(args))
 
     if args.cmd == "blender-addon":
         from .blender.package import build_addon

@@ -26,4 +26,4 @@ plotart = "plotart.cli:main"
 include = ["plotart*"]
 
 [tool.setuptools.package-data]
-plotart = ["static/*.html", "static/vendor/*", "sketch/examples/*.py", "languages/examples/*.pde", "languages/examples/*.js", "languages/examples/*.R"]
+plotart = ["static/*.html", "static/vendor/*", "sketch/examples/*.py", "languages/examples/*.pde", "languages/examples/*.js", "languages/examples/*.R", "languages/examples/*.kt", "languages/kotlin_src/*"]

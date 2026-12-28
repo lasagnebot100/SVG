@@ -24,7 +24,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Ton & Interaktion:** `load_audio()` mit Pegel, Spektrum, Bass/Mitten/Höhen und Beat-Erkennung, Ton im Video; Maus, Tastatur und MIDI live im Studio, Aufnahme der Eingaben für den Export
 - **3D in der Skizze:** `box()`, `sphere()`, `torus()`, `mesh()`, Kamera, Lichter, `orbit_control()`; Export als **glTF (.glb)/OBJ**, echte 3D-Objekte in Blender, **verdeckte Linien entfernen** für 3D-Plots
 - **TouchDesigner & OSC:** Studio per OSC fernsteuern, `osc()`/`osc_send()` in Skizzen, Skizzen als Live-Textur in einem Script TOP
-- **p5.js, Processing und R im Studio:** R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
+- **p5.js, Processing, R und Kotlin im Studio:** Kotlin-Programme mit [gȧrt](https://github.com/igr/gart) und Skia; R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
 - **Live & VJ:** Live-Coding ohne Neustart (der Zustand bleibt), Takt mit `bpm`/`beat`/`on_beat()` aus Tap-Tempo oder Ableton Link, Ausgabefenster für den Beamer, Video live per NDI oder Spout an OBS, Resolume und TouchDesigner
 - **Algorithmic-Art-Workflow:** Konzept als Docstring, Seed-Navigation ◀ ▶, jede Skizze als **eigenständige Web-Seite** teilen
 - **p5.js/py5-kompatibel:** camelCase-Namen (`noFill()`, `strokeWeight()`, `createCanvas(…, WEBGL)`, `frameCount` …), shapely-Geometrie und Schraffur eingebaut
@@ -642,9 +642,9 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 
 - **Beispiele:** 60 (Visuals im Takt), 61 (Live-Coding: der Zustand bleibt).
 
-## Andere Sprachen im Studio: p5.js, Processing und R
+## Andere Sprachen im Studio: p5.js, Processing, R und Kotlin
 
-Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele …“ stehen passende Beispiele.
+Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**, **Kotlin**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`, `.kt`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele …“ stehen passende Beispiele.
 
 ### p5.js
 
@@ -664,6 +664,23 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 - **Seed** gilt für `runif()`, `rnorm()` und Co.; ggplot-Grafiken werden automatisch gezeichnet, jede Grafik-Seite wird ein Bild.
 - **Fehler** erscheinen mit Zeilennummer, Ausgaben von `cat()`/`print()` in der Konsole.
 - **Beispiele:** Basisgrafik, [aRtsy](https://koenderks.github.io/aRtsy/) (Strömungslinien) und ggplot2 (Phyllotaxis-Spirale). Pakete einmalig in R installieren: `install.packages(c("ggplot2", "aRtsy"))`.
+
+### Kotlin
+
+Kotlin-Programme zeichnen mit **[gȧrt](https://github.com/igr/gart)** von Igor Spasić (BSD-2-Clause) und der Grafikbibliothek **[Skia](https://skia.org)** ([Skiko](https://github.com/JetBrains/skiko), Apache 2.0). gȧrt bringt unter anderem Marmorieren, Pinsel, Strömungslinien, Rauschen, Farbpaletten, Attraktoren und Halbton mit ([Übersicht](https://github.com/igr/gart/blob/main/docs/features.md)).
+
+- **Voraussetzung:** Java 21 oder neuer. plotart findet es auch ohne PATH, zum Beispiel das Java von IntelliJ IDEA; sonst den Pfad in `PLOTART_JAVA` angeben. Kotlin und Gradle müssen nicht installiert sein.
+- **Erster Start:** plotart lädt einmalig rund 75 MB (Kotlin-Compiler, Skia, Schriften; mit Prüfsummen) und übersetzt gȧrt. Danach geht alles ohne Internet, ein geändertes Programm braucht meist wenige Sekunden, ein bewegter Regler keine neue Übersetzung.
+  - Der Ordner dafür ist `%LOCALAPPDATA%\plotart\kotlin` (Windows), `~/Library/Caches/plotart/kotlin` (Mac) oder `~/.cache/plotart/kotlin` (Linux); anderer Ort: `PLOTART_KOTLIN_DIR`. Er lässt sich jederzeit löschen.
+- **Regler:** `param("Anzahl", 60, 5, 400)`, auch mit Kommazahlen, `true`/`false`, Text oder `listOf("a", "b")`; `colorParam("Farbe", "#1f5fbf")` für Farben. Die Regler von gȧrt selbst (`pi()`, `pf()`, `ps()`) erscheinen ebenfalls.
+- **Seed:** gilt für `Random`, `Math.random()` und `shuffled()`; `seed` liefert die Zahl. Ausnahme: `ThreadLocalRandom` und Zufall in mehreren Threads.
+- **Bild oder Animation:** `gart.window().showImage(g)` und `gart.saveImage(g)` liefern ein Bild, `gart.window().show { c, d, f -> … }` eine Animation. Das Feld neben ▶ legt die Anzahl der Bilder fest.
+- **Fertige gȧrt-Programme** laufen unverändert, solange sie aus einer Datei bestehen. Statt eines Fensters erscheint das Bild im Studio; Tastatur und Maus gibt es dabei nicht. Programme ohne eigenen gȧrt-Import bekommen die wichtigsten Importe automatisch.
+- **Beispiele:** Kreise, Marmorpapier, Strömung mit Buntstift, Pendelwelle (Animation). Kotlin läuft nur am Computer, nicht in der Browser-Version.
+
+```bash
+python3 -m plotart kotlin bild.kt -s 7 -p Anzahl=80    # Bilder nach output/bild_7/
+```
 
 ### Processing
 
@@ -1031,7 +1048,7 @@ plotart/
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
 ├── osc.py             OSC über UDP (reines Python)
-├── languages/         Processing (processing.py, pde_convert.py), R (r.py); Beispiele (.pde, .js, .R)
+├── languages/         Processing (processing.py, pde_convert.py), R (r.py), Kotlin (kotlin.py, kotlin_src/); Beispiele (.pde, .js, .R, .kt)
 ├── tempo.py           Ableton Link für den Live-Modus
 ├── videoout.py        Video live an andere Programme (NDI, Spout)
 ├── viewer.py          Skizze als eigenständige Web-Seite

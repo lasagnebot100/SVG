@@ -222,7 +222,7 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": str(exc)}
 
     def _desktop_command(self, cmd: str, req: dict):
-        """Commands that only exist in the desktop server (files, export jobs, Processing)."""
+        """Commands that only exist in the desktop server (files, export jobs, Processing, R, Kotlin)."""
         if cmd == "pde_run":
             from .languages.processing import ProcessingError, frames_as_svg, run_pde
             try:
@@ -241,6 +241,19 @@ class Handler(BaseHTTPRequestHandler):
                 return {"error": str(exc)}
             return {"frames": [{"svg": s, "clears": True} for s in frames_as_svg(r["frames"])],
                     "width": r["width"], "height": r["height"], "fps": 10, "log": r["log"], "ms": r["ms"],
+                    "params": r["params"], "sketch_error": r["error"]}
+        if cmd == "kotlin_status":
+            from .languages.kotlin import status
+            return status()
+        if cmd == "kotlin_run":
+            from .languages.kotlin import KotlinError, run_kotlin
+            from .languages.processing import frames_as_svg
+            try:
+                r = run_kotlin(req.get("source", ""), req.get("params") or {}, int(req.get("seed") or 1), req.get("frames"))
+            except KotlinError as exc:
+                return {"error": str(exc)}
+            return {"frames": [{"svg": s, "clears": True} for s in frames_as_svg(r["frames"])],
+                    "width": r["width"], "height": r["height"], "fps": r["fps"], "log": r["log"], "ms": r["ms"],
                     "params": r["params"], "sketch_error": r["error"]}
         if cmd == "sketch_files":
             return {"dir": str(self.sketches.dir), "files": self.sketches.list()}

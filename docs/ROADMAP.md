@@ -39,10 +39,10 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
   - ✅ R-Skripte (aRtsy, ggplot2) über `Rscript` am Computer, mit Seed, Reglern (`plotart_param()`) und Fehlerzeile
   - ✅ R im Browser über webR 0.6.0
   - ✅ Beispiele: Basisgrafik, aRtsy, ggplot2
-- ⬜ **Kotlin (OPENRNDR):**
-  - Vorlagen-Projekt
-  - Datenaustausch mit plotart (SVG, JSON-Geometrie, OSC)
-  - optional Start aus dem Studio, braucht Java und Gradle
+- ✅ **Kotlin (gȧrt)** – Version 1.24.0, `plotart/languages/kotlin.py`:
+  - ✅ Kotlin-Programme mit gȧrt und Skia im Studio: Seed, Regler, Animationen, Fehlerzeile; braucht nur Java 21 oder neuer
+  - ✅ gȧrt statt OPENRNDR, weil OPENRNDR zum Zeichnen ein OpenGL-Fenster braucht und Skia direkt Bilder liefert
+  - ⬜ Kotlin-Farbhervorhebung im Editor, SVG-Export aus Kotlin, Maus und Tastatur
 - ⬜ **React:**
   - React-Komponente `<PlotartWerk>`, um interaktive Werke in Websites und React-Apps einzubetten (passt zur Website-Anbindung)
   - Vorlage für React Three Fiber (3D-Generativkunst)
