@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parent
-PYODIDE_URL = "https://cdn.jsdelivr.net/npm/pyodide@0.26.4/full/"
+PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
 _SKIP_DIRS = {"blender", "touchdesigner", "examples", "static", "__pycache__"}
 _SKIP_FILES = {"web.py", "cli.py", "__main__.py", "viewer.py", "worker.py", "sketchfiles.py"}
 
