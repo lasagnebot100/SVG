@@ -86,6 +86,12 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ `metaballs()`, `isosurface()`, `SurfaceGrowth()`, `lathe()`, `phyllotaxis()`, `phyllotaxis3d()`
 - ✅ `mesh()` mit einer Farbe je Fläche
 
+### ✅ Baustein-Editor (Modul `plotart/nodes`, Beispiele 130–133)
+
+- ✅ Bausteine verbinden statt Code schreiben, Übersetzung in eine normale Skizze
+- ⬜ Weitere Bausteine: Bilder, Ton, 3D, Simulationen, Shader
+- ⬜ Eigene Bausteine aus einer Gruppe machen; Vorschau direkt im Baustein
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64

@@ -58,6 +58,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/studio.html`:** das gesamte Studio in einer Datei, mit CodeMirror 5.
+- **`plotart/nodes/`:** Baustein-Editor. `catalog.py` = alle Bausteine (`@node(…)`, der Dekorator genügt für einen neuen), `compiler.py` = Graph → Skizze, Graph steht als Kommentar am Ende der `.py`; Oberfläche in `static/nodes.js` und `static/nodes.css` (Haken in `studio.html`: `NodeEditor.codeLoaded()`, `.markLine()`). Beispiele ab 130.
 - **Weitere Module:**
   - `plotart/blender/`: Brücke zu Blender
   - `plotart/touchdesigner/`: Script-TOP-Renderer

@@ -44,7 +44,8 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Wachstum & Physik:** Blitze und Lichtenberg-Figuren, Tinte in Wasser, weiche Körper aus Gelee
 - **3D & organische Formen:** verschmelzende Kugeln (Metaballs), Flächen aus Formeln, wachsende gefaltete Körper, Blattspiralen im goldenen Winkel
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **85 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **Bausteine statt Code:** Bilder und Animationen im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
+- **89 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -96,6 +97,33 @@ for i in range(anzahl):
 ```
 
 Optional kannst du `setup()` und `draw()` definieren wie in p5.js; beide werden einmal aufgerufen.
+
+## Bausteine statt Code
+
+![Baustein-Ansicht im Studio](examples/bausteine.jpg)
+
+Mit **🧩 Bausteine** im Studio entsteht ein Bild aus verbundenen Bausteinen. Vier Beispiele zum Verändern: Skizzen 130–133.
+
+**Bedienung**
+
+- **Neuer Baustein:** „＋ Baustein“, Doppelklick auf die Fläche oder Tabulator. Die Suche findet auch Beschreibungen.
+- **Verbinden:** vom Punkt am Rand zu einem anderen Punkt ziehen. Wer ins Leere zieht, bekommt passende Bausteine angeboten.
+- **Trennen:** die Verbindung am Eingang wegziehen.
+- **Auswählen:** anklicken, mit Umschalt mehrere oder einen Rahmen ziehen. Entf löscht, Strg + D verdoppelt, Strg + Z macht rückgängig.
+- **Ansicht:** Mausrad zoomt, Ziehen verschiebt, ⤢ zeigt alles, „Ordnen“ räumt auf. Am iPad mit zwei Fingern.
+
+**So funktioniert es**
+
+- Fünf Arten von Verbindungen, jede mit eigener Farbe: Zahl, Farbe, Punkte, Linien & Formen, Ebene.
+- Werte dürfen sich **je Punkt** ändern: „Rauschen“ an „Durchmesser“ gibt jedem Kreis eine eigene Größe. Offene Eingänge haben ein Eingabefeld.
+- Der Baustein **„Regler“** erzeugt einen Schieberegler, **„Zeit“** oder „Bewegung“ beim Rauschen macht aus dem Bild eine Animation.
+- **„Bild“** ist das Ziel: Ebene 1 liegt unten, die höchste Nummer oben.
+- Die Bausteine werden in lesbaren Python-Code übersetzt. Ein Klick auf 🧩 zeigt ihn. Seed, Varianten, Favoriten und alle Exporte funktionieren wie gewohnt.
+- Die Bausteine stecken als Kommentar am Ende der `.py`-Datei. Beim Öffnen erscheint wieder die Baustein-Ansicht. Wurde der Code von Hand geändert, fragt das Studio nach, bevor es ihn ersetzt.
+
+Neu für alle Skizzen: `random_at(i)` liefert zu jeder Nummer eine feste Zufallszahl, die in jedem Bild einer Animation gleich bleibt.
+
+Vorbild für das Konzept war [NodePainter](https://github.com/grifdail/NodePainter) von grifdail. Es ist kein Code daraus übernommen.
 
 ## Animation
 
@@ -767,6 +795,10 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 83 | 3D: Gewachsener Körper | `SurfaceGrowth()`: Falten oder Knospen (Animation) |
 | 84 | Mathe: Blattspirale im goldenen Winkel | `phyllotaxis()`: Blätter, Kerne, Fibonacci-Spiralen |
 | 85 | 3D: Kaktus und Zapfen im goldenen Winkel | `phyllotaxis3d()` + `lathe()` (Animation) |
+| 130 | Bausteine: Atmendes Punktfeld | Raster, Rauschen und Farbverlauf (Animation) |
+| 131 | Bausteine: Gebirge aus Linien | „Linien verformen“ mit eigener Formel |
+| 132 | Bausteine: Mandala | Ringe und „Drehkopien“ |
+| 133 | Bausteine: Schraffierte Zellen | Voronoi-Zellen, je Zelle eigene Schraffur (für den Plotter) |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -888,6 +920,7 @@ plotart/
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
 ├── osc.py             OSC über UDP (reines Python)
+├── nodes/             Baustein-Editor: catalog.py (alle Bausteine), compiler.py (Graph → Skizze)
 ├── languages/         Processing (processing.py, pde_convert.py), R (r.py); Beispiele (.pde, .js, .R)
 ├── tempo.py           Ableton Link für den Live-Modus
 ├── videoout.py        Video live an andere Programme (NDI, Spout)

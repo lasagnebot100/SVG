@@ -1171,6 +1171,11 @@ class Sketch:
         return out
 
     @api("Zufall & Noise")
+    def random_at(self, i, key=0, a=0.0, b=1.0):
+        """Feste Zufallszahl zur Nummer i: bleibt in jedem Bild der Animation gleich. key = eigene Reihe."""
+        return a + _random.Random(f"{self.seed}:{key}:{i}").random() * (b - a)
+
+    @api("Zufall & Noise")
     def random_seed(self, n):
         """Setzt den Zufalls-Seed neu."""
         self.rng.seed(n)

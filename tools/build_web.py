@@ -210,6 +210,8 @@ def build(out: Path, pyodide_url: str) -> Path:
         html = html.replace("</head>", "\n".join(head) + "\n</head>", 1)
         (out / dst).write_text(html, encoding="utf-8")
     shutil.copy2(STATIC / "ausgabe.html", out / "ausgabe.html")    # output window: no Python needed
+    for name in ("nodes.js", "nodes.css"):                         # node editor
+        shutil.copy2(STATIC / name, out / name)
 
     vendor = out / "vendor"
     vendor.mkdir(exist_ok=True)
