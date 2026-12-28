@@ -1,4 +1,4 @@
-"""Simulations: Verlet physics (particles, springs, cloth), boids, cellular automata, reaction–diffusion."""
+"""Simulations: Verlet physics (particles, springs, cloth), boids, cellular automata, reaction–diffusion, Physarum."""
 from __future__ import annotations
 
 import math
@@ -411,3 +411,161 @@ def reaction_diffusion(cols=200, rows=200, steps=3000, feed=0.055, kill=0.062, d
         np.clip(A, 0, 1, out=A)
         np.clip(B, 0, 1, out=B)
     return np.clip(A - B, 0, 1)
+
+
+# ---------------------------------------------------------------------------- slime mould (Physarum)
+@tool("Simulation", needs_rng=True)
+class Physarum:
+    """Schleimpilz (Physarum nach Jeff Jones): Teilchen folgen ihrer eigenen Duftspur → Adernetze (braucht numpy).
+
+    p = Physarum(400, 400, agents=25000); p.step(5); image(colorize(p.field(), pal), 0, 0, width, height)
+    Winkel in Grad, jederzeit änderbar: sensor_angle (15 lebendige Adern, 45 ruhige Waben), turn_angle,
+    sensor_distance (Maschenweite), speed, deposit, decay (Verblassen je Schritt, 0–1). saturation: ab dieser
+    Spurstärke riecht alles gleich – kleiner = dichteres, haltbareres Netz, None = alles sammelt sich in wenigen Adern.
+    start: "zufall", "kreis", "ring", "mitte" oder Punkte [(x, y), …]. p.food(x, y) legt Futter aus.
+    """
+
+    def __init__(self, cols, rows, agents=None, sensor_angle=15.0, sensor_distance=9.0, turn_angle=45.0,
+                 speed=1.0, deposit=5.0, decay=0.1, saturation=6.0, start="zufall",
+                 wrap=True, rng=None):
+        try:
+            import numpy as np
+        except ImportError:
+            raise ValueError("Physarum() braucht numpy: pip install numpy") from None
+        self.cols, self.rows = int(cols), int(rows)
+        if self.cols < 3 or self.rows < 3:
+            raise ValueError("Physarum(): Das Feld muss mindestens 3 × 3 groß sein.")
+        n = self.cols * self.rows * 15 // 100 if agents is None else int(agents)
+        if n < 1:
+            raise ValueError("Physarum(): agents muss mindestens 1 sein.")
+        if rng is None:
+            import random
+            rng = random.Random(1)
+        self._np = np
+        self._gen = np.random.default_rng(rng.getrandbits(64))      # vectorised, but driven by the sketch seed
+        self.sensor_angle, self.sensor_distance = float(sensor_angle), float(sensor_distance)
+        self.turn_angle, self.speed = float(turn_angle), float(speed)
+        self.deposit, self.decay = float(deposit), float(decay)
+        self.saturation = None if saturation is None else float(saturation)
+        self.wrap = bool(wrap)
+        self.trail = np.zeros((self.rows, self.cols))
+        self.generation = 0
+        self._food: list = []                                       # [mask, remaining steps or None]
+        self._place(n, start)
+
+    def _place(self, n, start):
+        np, g = self._np, self._gen
+        cx, cy, size = self.cols / 2, self.rows / 2, min(self.cols, self.rows)
+        self.angle = g.random(n) * math.tau
+        if not isinstance(start, str):
+            pts = np.asarray([(p[0], p[1]) for p in start], dtype=float).reshape(-1, 2)
+            if not len(pts):
+                raise ValueError("Physarum(): start enthält keine Punkte.")
+            pick = np.arange(n) % len(pts)                          # spread the agents evenly over the points
+            self.x, self.y = pts[pick, 0], pts[pick, 1]
+        elif start == "zufall":
+            self.x, self.y = g.random(n) * self.cols, g.random(n) * self.rows
+        elif start in ("kreis", "ring", "mitte"):
+            a, u = g.random(n) * math.tau, g.random(n)
+            r = {"kreis": 0.35 * np.sqrt(u), "ring": 0.33 + 0.02 * u, "mitte": 0.03 * np.sqrt(u)}[start] * size
+            self.x, self.y = cx + np.cos(a) * r, cy + np.sin(a) * r
+        else:
+            raise ValueError(f'Physarum(): start="{start}" gibt es nicht. '
+                             'Möglich: "zufall", "kreis", "ring", "mitte" oder eine Liste von Punkten.')
+        self._bound()
+
+    def _bound(self):
+        """Keep the agents inside: wrap around, or stop at the border and pick a new direction."""
+        np = self._np
+        if self.wrap:
+            self.x, self.y = self.x % self.cols, self.y % self.rows
+            self.x[self.x >= self.cols] = 0.0                       # (-1e-17) % 400 rounds up to 400.0
+            self.y[self.y >= self.rows] = 0.0
+            return
+        out = (self.x < 0) | (self.x >= self.cols) | (self.y < 0) | (self.y >= self.rows)
+        k = int(out.sum())
+        if k:
+            self.angle[out] = self._gen.random(k) * math.tau
+            self.x = np.clip(self.x, 0, self.cols - 1e-6)
+            self.y = np.clip(self.y, 0, self.rows - 1e-6)
+
+    def __len__(self):
+        return len(self.x)
+
+    @property
+    def points(self):
+        """Teilchen als Liste [(x, y)] in Feld-Koordinaten."""
+        return list(zip(self.x.tolist(), self.y.tolist()))
+
+    def food(self, x, y, strength=5.0, radius=8.0, steps=None):
+        """Futterstelle bei (x, y) in Feld-Koordinaten: zieht das Netz an. steps: nur so viele Schritte lang."""
+        np = self._np
+        if radius <= 0:
+            raise ValueError("Physarum.food(): radius muss größer als 0 sein.")
+        dx = np.abs(np.arange(self.cols) + 0.5 - x)
+        dy = np.abs(np.arange(self.rows) + 0.5 - y)
+        if self.wrap:
+            dx, dy = np.minimum(dx, self.cols - dx), np.minimum(dy, self.rows - dy)
+        d2 = (dx[None, :] ** 2 + dy[:, None] ** 2) / float(radius) ** 2
+        self._food.append([strength * np.clip(1 - d2, 0, None), None if steps is None else int(steps)])
+        return self
+
+    def clear_food(self):
+        """Alle Futterstellen entfernen."""
+        self._food = []
+        return self
+
+    def step(self, n=1):
+        """n Zeitschritte rechnen."""
+        for _ in range(int(n)):
+            self._step()
+        return self
+
+    def _sense(self, offset):
+        np = self._np
+        a = self.angle + offset
+        ix = np.floor(self.x + np.cos(a) * self.sensor_distance).astype(np.int64)
+        iy = np.floor(self.y + np.sin(a) * self.sensor_distance).astype(np.int64)
+        if self.wrap:
+            ix, iy = ix % self.cols, iy % self.rows
+        else:
+            ix, iy = np.clip(ix, 0, self.cols - 1), np.clip(iy, 0, self.rows - 1)
+        t = self.trail.ravel()[iy * self.cols + ix]
+        # without a limit all agents pile up on a few veins and the network collapses after some hundred steps
+        return t if self.saturation is None else np.minimum(t, self.saturation)
+
+    def _step(self):
+        np = self._np
+        # 1. sense and turn towards the strongest trail (undecided agents turn left or right at random)
+        sa, ta = math.radians(self.sensor_angle), math.radians(self.turn_angle)
+        front, left, right = self._sense(0.0), self._sense(-sa), self._sense(sa)
+        coin = np.where(self._gen.random(len(self.x)) < 0.5, -1.0, 1.0)
+        turn = np.where(left > right, -1.0, 1.0)
+        turn = np.where((front < left) & (front < right), coin, turn)
+        turn = np.where((front >= left) & (front >= right), 0.0, turn)
+        self.angle = (self.angle + turn * ta) % math.tau
+        # 2. move and leave a trail
+        self.x = self.x + np.cos(self.angle) * self.speed
+        self.y = self.y + np.sin(self.angle) * self.speed
+        self._bound()
+        cell = self.y.astype(np.int64) * self.cols + self.x.astype(np.int64)
+        t = self.trail + self.deposit * np.bincount(cell, minlength=self.rows * self.cols).reshape(self.trail.shape)
+        for f in self._food:
+            t += f[0]
+            if f[1] is not None:
+                f[1] -= 1
+        self._food = [f for f in self._food if f[1] is None or f[1] > 0]
+        # 3. blur (3 × 3 mean) and fade
+        t = np.pad(t, 1, mode="wrap" if self.wrap else "edge")
+        t = t[:-2] + t[1:-1] + t[2:]
+        t = t[:, :-2] + t[:, 1:-1] + t[:, 2:]
+        self.trail = t * ((1.0 - min(max(self.decay, 0.0), 1.0)) / 9.0)
+        self.generation += 1
+
+    def field(self, gamma=0.6):
+        """Spur als Feld (Zeilen × Spalten, 0 … 1) für colorize(), image() und contour_lines(). gamma < 1 hebt Zartes hervor."""
+        np = self._np
+        top = float(np.percentile(self.trail, 99.5)) or float(self.trail.max())
+        if top <= 0:
+            return np.zeros_like(self.trail)
+        return np.clip(self.trail / top, 0, 1) ** gamma

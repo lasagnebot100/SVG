@@ -2,15 +2,17 @@
 import importlib.util
 import math
 import random
+import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from plotart.sketch import run_sketch
 from plotart.sketch.algorithms.growth import DLA, DifferentialGrowth, SpaceColonization
 from plotart.sketch.algorithms.patterns import (_expand_tiles, circle_packing, contour_lines, delaunay, join_paths,
                                                 lsystem, streamlines, tile_paths, truchet, tsp_path, turtle,
                                                 wave_function_collapse)
-from plotart.sketch.algorithms.simulation import Flock, Life, Physics, elementary_ca, reaction_diffusion
+from plotart.sketch.algorithms.simulation import Flock, Life, Physarum, Physics, elementary_ca, reaction_diffusion
 
 HAS_NUMPY = importlib.util.find_spec("numpy") is not None
 HAS_PIL = importlib.util.find_spec("PIL") is not None
@@ -114,6 +116,72 @@ class SimulationTests(unittest.TestCase):
         f = reaction_diffusion(40, 30, 200, rng=random.Random(1))
         self.assertEqual(f.shape, (30, 40))
         self.assertTrue(0 <= f.min() <= f.max() <= 1)
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy fehlt")
+    def test_physarum_seed_and_field(self):
+        def field(seed):
+            return Physarum(60, 40, agents=600, rng=random.Random(seed)).step(30).field()
+        a = field(1)
+        self.assertEqual(a.shape, (40, 60))
+        self.assertTrue(0 <= a.min() < a.max() <= 1)
+        self.assertTrue((a == field(1)).all())
+        self.assertFalse((a == field(2)).all())
+        self.assertEqual(Physarum(20, 20, rng=random.Random(1)).field().max(), 0)      # no trail yet
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy fehlt")
+    def test_physarum_stays_inside(self):
+        for wrap in (True, False):
+            for start in ("zufall", "kreis", "ring", "mitte", [(0, 0), (49, 29), (-5, 200)]):
+                with self.subTest(wrap=wrap, start=start):
+                    p = Physarum(50, 30, agents=200, speed=3, start=start, wrap=wrap, rng=random.Random(4))
+                    p.step(40)
+                    self.assertEqual(len(p), 200)
+                    self.assertTrue(all(0 <= x < 50 and 0 <= y < 30 for x, y in p.points))
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy fehlt")
+    def test_physarum_forms_network(self):
+        """The agents gather in veins: the trail is much less even than right after the start."""
+        p = Physarum(120, 120, rng=random.Random(5)).step(5)
+        before = p.trail.std() / p.trail.mean()
+        p.step(300)
+        self.assertGreater(p.trail.std() / p.trail.mean(), 2 * before)
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy fehlt")
+    def test_physarum_food(self):
+        def near(food):
+            p = Physarum(100, 100, agents=1500, rng=random.Random(6))
+            if food:
+                p.food(50, 50, strength=8, radius=12)
+            p.step(150)
+            return sum(math.hypot(x - 50, y - 50) < 15 for x, y in p.points)
+        self.assertGreater(near(True), 1.5 * near(False))
+        p = Physarum(30, 30, rng=random.Random(1)).food(5, 5, steps=2).food(9, 9)
+        p.step(3)
+        self.assertEqual(len(p._food), 1)                              # the timed one has expired
+        self.assertEqual(p.clear_food()._food, [])
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy fehlt")
+    def test_physarum_errors(self):
+        for args, kw in (((2, 50), {}), ((50, 50), {"agents": 0}), ((50, 50), {"start": "stern"}),
+                         ((50, 50), {"start": []})):
+            with self.subTest(args=args, kw=kw), self.assertRaisesRegex(ValueError, "Physarum"):
+                Physarum(*args, **kw)
+        with self.assertRaisesRegex(ValueError, "radius"):
+            Physarum(20, 20).food(5, 5, radius=0)
+
+    def test_physarum_without_numpy(self):
+        with mock.patch.dict(sys.modules, {"numpy": None}), \
+                self.assertRaisesRegex(ValueError, "pip install numpy"):
+            Physarum(50, 50)
+
+    @unittest.skipUnless(HAS_NUMPY, "numpy fehlt")
+    def test_example_64(self):
+        src = (EXAMPLES / "64_simulation_schleimpilz.py").read_text(encoding="utf-8")
+        for params in ({}, {"Stil": "Waben", "Darstellung": "Linien"}, {"Stil": "Fäden", "Start": "ring"}):
+            with self.subTest(params):
+                r = run_sketch(src, seed=3, params=params)
+                self.assertIsNone(r["error"], r["error"])
+                self.assertGreater(r["items"], 0)
 
 
 class PatternTests(unittest.TestCase):

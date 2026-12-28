@@ -96,6 +96,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   5. C – KI-Assistent: wartet auf die Entscheidung des Nutzers zum (kostenpflichtigen) Anthropic-API-Schlüssel
 - **Werkzeuge am Rechner des Nutzers** (geprüft 21. Oktober 2026): Processing 4.5.7 unter `C:\Program Files\Processing` (CLI geht); R 4.6.1 unter `C:\Program Files\R\R-4.6.1`, nicht im PATH, ohne Pakete (ggplot2, aRtsy, jsonlite fehlen); Java nur 8 (Kotlin/OPENRNDR braucht 17+ und Gradle); Node über nvm, aber keine Version aktiv.
 - **Entscheidungen Block I** (21. Oktober 2026): p5.js 1.11.13 mitgeliefert (`static/vendor/p5.min.js`, wird ins iframe eingebettet, weil ein sandbox-iframe nicht von localhost laden darf); R-Pakete jsonlite, ggplot2, aRtsy, svglite in die R-Bibliothek des Nutzers installiert; Node 24 kommt über scoop (`%USERPROFILE%\scoop\apps\nodejs-lts\current`), nvm wurde nicht verändert; für Kotlin/Gradle gibt es ein JDK 25 in IntelliJ IDEA (`scoop\apps\idea\current\IDE\jbr`), Gradle 9.8 und Kotlin 2.4 über scoop.
+- **Schleimpilz (Physarum):** ✅ (1.17.0, Klasse `Physarum` in `algorithms/simulation.py`, braucht numpy).
 - **VII – Farbe & Material** (28. Dezember 2026, 1.18.0): Aquarell, Marmorpapier, Domain Warping, Farbmischung. Weitere vorgeschlagene Blöcke: Lebende Systeme, Ornament & Muster, Glitch & Bild.
 - **III, V, VI** (weitere Algorithmen, Morphogenese, Processing-Bibliotheken) sind noch nicht eingeplant.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.

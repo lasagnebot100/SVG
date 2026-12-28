@@ -39,7 +39,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
   - Differentialgleichungen: RK4, Phasenporträts, seltsame Attraktoren
   - Fraktale: Mandelbrot, Julia, Newton, IFS, Fractal Flames; Domain Coloring komplexer Funktionen
 - **Farbe & Material:** Aquarell, Marmorpapier, Domain Warping; Farben mischen wie Malfarbe (Blau + Gelb = Grün) oder gleichmäßig in OKLab
-- **67 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **68 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -274,6 +274,7 @@ Bewährte Verfahren der generativen Kunst als fertige Bausteine. Sie geben Punkt
 | | `Flock(n, w, h)` · `.step()` · `.boids` | Schwärme (Boids) |
 | | `elementary_ca(regel)` · `Life(spalten, zeilen, regel="B3/S23")` | Zellautomaten, Game of Life und Verwandte |
 | | `reaction_diffusion(…, feed, kill)` | Turing-Muster (braucht numpy) |
+| | `Physarum(spalten, zeilen, agents)` · `.food(x, y)` · `.field()` | Schleimpilz: Adernetze aus Duftspuren, Futterstellen (braucht numpy) |
 | **Muster** | `wave_function_collapse(spalten, zeilen, "rohre")` · `tile_paths()` | lückenlose Kachelmuster (Sätze „rohre“, „platine“ oder eigene) |
 | | `truchet()` · `join_paths()` | Truchet-Kacheln, zu langen Linien verbunden |
 | | `delaunay(punkte)` · `delaunay_edges()` | Dreiecksnetze, Low-Poly |
@@ -284,9 +285,9 @@ Bewährte Verfahren der generativen Kunst als fertige Bausteine. Sie geben Punkt
 | | `circle_packing(w, h, min_r, max_r, inside=…)` | dichte Kreispackungen, auch in Formen |
 
 - **Deterministisch:** Alle Funktionen nutzen den Seed der Skizze.
-- **Animierbar:** Die Klassen (`DifferentialGrowth`, `DLA`, `Flock`, `Physics`, `Life` …) rechnen Schritt für Schritt in `draw()`.
+- **Animierbar:** Die Klassen (`DifferentialGrowth`, `DLA`, `Flock`, `Physics`, `Life`, `Physarum` …) rechnen Schritt für Schritt in `draw()`.
 - **Schnell:** numpy beschleunigt einige Verfahren, wenn es installiert ist. Ohne numpy laufen sie in reinem Python.
-- **Beispiele:** Skizzen 36–50.
+- **Beispiele:** Skizzen 36–50 und 64.
 
 ## Mathe-Kunst
 
@@ -543,7 +544,7 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
 | **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
 | **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` |
-| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` |
+| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` |
 | **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
 | **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` |
@@ -617,6 +618,7 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 61 | Live-Coding: Der Zustand bleibt | Teilchenfeld zum Ändern im laufenden Betrieb |
 | 62 | Edition: Fenster ins Raster | `feature()` mit gewichteten Merkmalen, seltener Goldrand |
 | 63 | Großformat: Höhenlinien-Plakat in A2 | in mm, für `--tiles A4` bzw. „Großformat drucken“ |
+| 64 | Simulation: Schleimpilz (Physarum) | Stile Adern, Waben, Fäden; Maus legt Futter aus; Fläche oder Linien (Animation) |
 | 65 | Material: Aquarell | `watercolor()`, Schichten im Multiply-Modus |
 | 66 | Material: Marmorpapier | `Marbling()`: Tropfen, Kamm, Wirbel, als reine Vektoren |
 | 67 | Material: Domain Warping | `domain_warp()`, nahtloser Loop |
