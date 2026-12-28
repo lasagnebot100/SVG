@@ -356,10 +356,43 @@ def _place_text(it, f: float, font: str):
     return [[tuple(c * f for c in mat_apply(m, x, y)) for x, y in p] for p in paths]
 
 
+def _share_pens(d: Drawing, pens) -> None:
+    """Put layers of similar colours together: into a number of pens, or into given colours."""
+    def rgb(c):
+        c = to_color((c,))
+        return c.r, c.g, c.b
+
+    def far(a, b):                               # "redmean", a cheap distance close to what the eye sees
+        r, dr, dg, db = (a[0] + b[0]) / 2, a[0] - b[0], a[1] - b[1], a[2] - b[2]
+        return (2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db
+
+    length = {n: sum(math.dist(a, b) for p in ps for a, b in zip(p, p[1:])) for n, ps in d.layers.items() if ps}
+    if isinstance(pens, int):
+        if pens < 1:
+            raise ValueError("Mindestens ein Stift ist nötig")
+        groups = [[n] for n in length]                               # the longest layer of a group gives its colour
+        while len(groups) > pens:
+            reps = [rgb(d.colors[max(g, key=length.get)]) for g in groups]
+            i, j = min(((i, j) for i in range(len(groups)) for j in range(i + 1, len(groups))),
+                       key=lambda ij: far(reps[ij[0]], reps[ij[1]]))
+            groups[i] += groups.pop(j)
+        groups = [(d.colors[max(g, key=length.get)], g) for g in groups]
+    else:
+        colors = [to_color((c,)).hex for c in pens]
+        if not colors:
+            raise ValueError("Mindestens ein Stift ist nötig")
+        found: dict[str, list[int]] = {c: [] for c in colors}
+        for n in length:
+            found[min(colors, key=lambda c: far(rgb(c), rgb(d.colors[n])))].append(n)
+        groups = [(c, g) for c, g in found.items() if g]
+    d.layers = {i: [p for n in g for p in d.layers[n]] for i, (_c, g) in enumerate(groups, 1)}
+    d.colors = {i: c for i, (c, _g) in enumerate(groups, 1)}
+
+
 def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
                optimize: bool = True, hidden_lines: bool = False, fill: str | None = None,
                fill_spacing: float | None = None, fill_angle: float = 45.0, fills: dict | None = None,
-               text_font: str | None = None) -> Drawing:
+               text_font: str | None = None, pens: int | list | None = None) -> Drawing:
     """Stroke geometry as a plotter Drawing (mm), one layer per colour.
 
     Shapes without outline get their outline drawn (outline_fills). By default a plotter draws everything,
@@ -369,6 +402,7 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
     fill_spacing in mm; None = after the brightness of the colour, white stays empty.
     fills: exceptions per colour, {"#ff0000": "punkte", "#0000ff": {"style": "kreuz", "spacing": 2, "angle": 0},
     "#00ff00": None}. text_font: draw text() in this single-line font (strokefont.py); None = leave text out.
+    pens: at most this many pens (similar colours share one), or the list of colours that are at hand.
     """
     f = 1.0 if sk.unit == "mm" else MM_PER_PX
     d = Drawing(sk.width * f, sk.height * f, margin=0, pen_width=pen_width)
@@ -431,6 +465,8 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
             d.add(line, layer)
     d.colors = {layer: col for col, layer in layers.items()}
     d.clip_to_box()
+    if pens is not None:
+        _share_pens(d, pens)
     if optimize:
         d.optimize(merge_tol=max(0.02, pen_width * 0.1))
     return d

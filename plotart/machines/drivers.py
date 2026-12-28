@@ -177,6 +177,10 @@ class Driver:
         """After a stop: back to the zero point with the tool up. False = the position is unknown."""
         return False
 
+    def settle(self):
+        """Wait until the machine stands still, before the person reaches in to change the pen."""
+        raise NotImplementedError
+
     def finish(self):
         """Wait until everything is done, motors free, beam off."""
         raise NotImplementedError
@@ -288,6 +292,7 @@ class EBBDriver(Driver):
                     self.pause_flag = flag
             if draws:
                 self.pen(False)
+            self.settle()
             self.on_pause()
             if draws and len(rest) > 1:
                 self.pen(True)
@@ -300,6 +305,9 @@ class EBBDriver(Driver):
                 return
             self.sleep(0.02)
         raise MachineError("Die Platine wird nicht fertig")
+
+    def settle(self):
+        self._idle()
 
     def finish(self):
         self._idle()
@@ -462,15 +470,18 @@ class GrblDriver(Driver):
             return
         if draws:
             self.pen(False)                    # follows after the few pieces already sent
-        self.command("G4 P0.01")               # answered when everything before it is done
+        self.settle()
         self.on_pause()
         if draws:
             self.pen(True)
 
+    def settle(self):
+        self.command("G4 P0.01", 120)          # answered when everything before it is done
+
     def finish(self):
         if self.laser:
             self.command("M5")
-        self.command("G4 P0.01", 120)
+        self.settle()
         for line in gcode.footer():
             self.command(line)
 

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plot-Simulation: __TITLE__</title>
+<style>
+  :root { color-scheme: light dark; --bg: #eceae5; --panel: #fbfaf7; --ink: #22211f; --soft: #6c6963; --line: #d5d2ca; --mark: #0b6e5f; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #171716; --panel: #222120; --ink: #eceae5; --soft: #a09c94; --line: #3a3835; --mark: #58c4b1; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 1fr 300px; grid-template-rows: 1fr auto; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  main { position: relative; min-width: 0; min-height: 0; padding: 24px; display: grid; place-items: center; }
+  canvas { position: absolute; background: #fff; box-shadow: 0 1px 10px rgb(0 0 0 / .18); }
+  aside { background: var(--panel); border-left: 1px solid var(--line); padding: 20px; overflow: auto; }
+  h1 { font-size: 18px; margin: 0 0 2px; overflow-wrap: anywhere; }
+  .soft { color: var(--soft); font-size: 13px; }
+  .big { font-size: 30px; font-variant-numeric: tabular-nums; margin: 18px 0 0; }
+  ul { list-style: none; margin: 20px 0; padding: 0; }
+  li { display: grid; grid-template-columns: 16px 1fr auto; gap: 2px 10px; padding: 9px 0; border-top: 1px solid var(--line); align-items: center; }
+  li i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); }
+  li .soft { grid-column: 2 / 4; }
+  li.now b { color: var(--mark); }
+  .warn { border-left: 3px solid #c4761b; padding-left: 10px; font-size: 13px; margin: 0 0 12px; }
+  footer { grid-column: 1 / 3; background: var(--panel); border-top: 1px solid var(--line); padding: 12px 20px; display: flex; gap: 16px; align-items: center; }
+  button, select { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; min-width: 92px; cursor: pointer; }
+  button { background: var(--mark); color: var(--panel); border-color: transparent; }
+  input[type=range] { flex: 1; min-width: 60px; accent-color: var(--mark); }
+  label { white-space: nowrap; }
+  :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh auto auto; height: auto; } aside { border: 0; } footer { grid-column: 1; flex-wrap: wrap; position: sticky; bottom: 0; } }
+</style>
+</head>
+<body>
+<main><canvas id="done"></canvas><canvas id="top" style="background:none;box-shadow:none"></canvas></main>
+<aside>
+  <h1>__TITLE__</h1>
+  <div class="soft" id="machine"></div>
+  <p class="big" id="clock"></p>
+  <div class="soft" id="total"></div>
+  <ul id="layers"></ul>
+  <div id="warnings"></div>
+</aside>
+<footer>
+  <button id="play">Abspielen</button>
+  <input type="range" id="seek" min="0" max="1" step="any" value="0" aria-label="Zeitpunkt">
+  <select id="speed" aria-label="Tempo"></select>
+  <label><input type="checkbox" id="travel" checked> Leerfahrten</label>
+</footer>
+<script>
+const film = __FILM__;
+const $ = (id) => document.getElementById(id);
+const moves = film.moves, end = moves.length ? moves[moves.length - 1].t + moves[moves.length - 1].d : 0;
+const done = $("done"), top_ = $("top"), a = done.getContext("2d"), b = top_.getContext("2d");
+let t = 0, playing = false, drawn = 0, last = 0, scale = 1;
+
+// Der letzte Weg jeder Bewegung ist am Ende langsamer; hier genügt gleichmäßiges Tempo.
+for (const m of moves) {
+  m.len = [0];
+  for (let i = 2; i < m.p.length; i += 2) m.len.push(m.len[i / 2 - 1] + Math.hypot(m.p[i] - m.p[i - 2], m.p[i + 1] - m.p[i - 1]));
+}
+const clock = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+
+function stroke(ctx, m, part) {
+  if (!m.pen && !$("travel").checked) return m.p.slice(0, 2);
+  const goal = m.len[m.len.length - 1] * part;
+  let x = m.p[0], y = m.p[1];
+  ctx.strokeStyle = m.pen ? film.layers[m.layer].color : "rgba(214,90,40,.45)";
+  ctx.lineWidth = m.pen ? Math.max(0.35, 0.8 / scale) : 0.7 / scale;
+  ctx.setLineDash(m.pen ? [] : [4 / scale, 4 / scale]);
+  ctx.beginPath(); ctx.moveTo(x, y);
+  for (let i = 1; i < m.len.length; i++) {
+    const seg = m.len[i] - m.len[i - 1], k = seg ? Math.min(1, (goal - m.len[i - 1]) / seg) : 1;
+    x = m.p[2 * i - 2] + (m.p[2 * i] - m.p[2 * i - 2]) * k; y = m.p[2 * i - 1] + (m.p[2 * i + 1] - m.p[2 * i - 1]) * k;
+    ctx.lineTo(x, y);
+    if (k < 1) break;
+  }
+  ctx.stroke();
+  return [x, y];
+}
+function resize() {
+  const box = done.parentElement.getBoundingClientRect(), r = devicePixelRatio || 1;
+  const s = Math.max(0.1, Math.min((box.width - 48) / film.width, (box.height - 48) / film.height));
+  for (const c of [done, top_]) {
+    c.style.width = film.width * s + "px"; c.style.height = film.height * s + "px";
+    c.width = Math.round(film.width * s * r); c.height = Math.round(film.height * s * r);
+    const g = c.getContext("2d"); g.setTransform(s * r, 0, 0, s * r, 0, 0); g.lineCap = g.lineJoin = "round";
+  }
+  scale = s; drawn = 0; show();
+}
+function clear(g) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); }
+function show() {
+  if (drawn && moves[drawn - 1].t + moves[drawn - 1].d > t) { drawn = 0; }
+  if (!drawn) clear(a);
+  while (drawn < moves.length && moves[drawn].t + moves[drawn].d <= t) stroke(a, moves[drawn++], 1);
+  clear(b);
+  const m = moves[Math.min(drawn, moves.length - 1)];
+  let at = m.p.slice(-2), pen = 0;
+  if (drawn < moves.length) {
+    const part = m.d ? Math.max(0, Math.min(1, (t - m.t) / m.d)) : 1;
+    at = part > 0 ? stroke(b, m, part) : m.p.slice(0, 2); pen = m.pen;
+  }
+  b.setLineDash([]); b.beginPath(); b.arc(at[0], at[1], 5 / scale, 0, 7);
+  b.fillStyle = pen ? film.layers[m.layer].color : "transparent"; b.fill();
+  b.strokeStyle = "#d65a28"; b.lineWidth = 1.6 / scale; b.stroke();
+  $("clock").textContent = clock(t);
+  $("seek").value = t;
+  [...$("layers").children].forEach((li, i) => li.classList.toggle("now", i === m.layer));
+}
+function tick(now) {
+  if (!playing) return;
+  t = Math.min(end, t + (now - last) / 1000 * Number($("speed").value)); last = now;
+  show();
+  if (t >= end) return setPlaying(false);
+  requestAnimationFrame(tick);
+}
+function setPlaying(on) {
+  playing = on; $("play").textContent = on ? "Anhalten" : "Abspielen";
+  if (on) { if (t >= end) { t = 0; drawn = 0; } last = performance.now(); requestAnimationFrame(tick); }
+}
+for (const v of [1, 5, 20, 100, 500]) $("speed").add(new Option(v + "-fach", v));
+$("speed").value = [5, 20, 100, 500].find((v) => end / v < 40) || 500;
+$("machine").textContent = `${film.machine_title}, ${film.width.toLocaleString("de-AT")} × ${film.height.toLocaleString("de-AT")} mm${film.rotated ? ", um 90° gedreht" : ""}`;
+$("total").textContent = `von geschätzt ${film.time}${film.layers.length > 1 && film.tool === "stift" ? ", ohne Stiftwechsel" : ""}`;
+film.layers.forEach((l) => {
+  const li = document.createElement("li"), dot = document.createElement("i"), name = document.createElement("b"), time = document.createElement("span"), more = document.createElement("span");
+  dot.style.background = l.color; name.textContent = l.name; time.textContent = l.time; more.className = "soft";
+  const metre = (v) => (v / 1000).toLocaleString("de-AT", { maximumFractionDigits: 1 }) + " m";
+  more.textContent = `${l.paths} Linien, ${metre(l.draw_mm)} gezeichnet, ${metre(l.travel_mm)} Leerfahrt` + (l.power ? `, ${l.power} %, ${l.speed} mm/s, ${l.passes}×` : "");
+  li.append(dot, name, time, more); $("layers").append(li);
+});
+film.warnings.forEach((w) => { const p = document.createElement("p"); p.className = "warn"; p.textContent = w; $("warnings").append(p); });
+$("seek").max = end;
+$("seek").oninput = (e) => { t = Number(e.target.value); if (moves[drawn - 1] && moves[drawn - 1].t + moves[drawn - 1].d > t) drawn = 0; show(); };
+$("play").onclick = () => setPlaying(!playing);
+$("travel").onchange = () => { drawn = 0; show(); };
+addEventListener("resize", resize);
+resize();
+</script>
+</body>
+</html>

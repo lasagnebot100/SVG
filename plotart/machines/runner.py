@@ -3,7 +3,7 @@
 States: bereit → verbinden → läuft ⇄ pausiert / stiftwechsel → fertig | gestoppt | fehler
 
 Two rules: nothing moves before start() was called with the confirmation word of the job, and
-stop() works in every state, from any thread.
+stop() works in every state, from any thread. After a stop, go_home() (state heimfahrt) is a new request.
 """
 from __future__ import annotations
 
@@ -171,6 +171,7 @@ class PlotRunner:
         for i, la in enumerate(job.layers):
             self.layer = i
             if i and m.tool == "stift":
+                d.settle()
                 self._hold("stiftwechsel", f"Bitte {la.name} ({la.color}) einsetzen")
             d.begin_layer(la)
             pos = job.zero
@@ -202,12 +203,20 @@ class PlotRunner:
         d.stop_flag.clear()
         d.pause_flag.clear()
         self.stop_flag.clear()
+        self._set("heimfahrt", "Fährt zum Nullpunkt zurück")       # not an end state: stop() works here, too
+        message = ""
         try:
-            return d.go_home(self.job.layers[self.layer])
+            home = d.go_home(self.job.layers[self.layer])
+            message = "Der Kopf steht wieder am Nullpunkt." if home else ""
+            return home
         except Stopped:
-            d.after_halt()
+            message = d.after_halt()
+            return False
+        except MachineError as exc:
+            message = str(exc)
             return False
         finally:
+            self._set("gestoppt", message)
             self.close()
 
     def close(self):

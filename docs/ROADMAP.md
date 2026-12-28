@@ -219,15 +219,15 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
   - WordPress: über die REST-API
   - sonst: ZIP zum Hochladen
 
-## ⬜ A – Plotter zu Ende denken
+## 🔄 A – Plotter zu Ende denken (Version 1.28.0, Paket `plotart/machines`, Beispiele 180–182)
 
-- ⬜ Direkt plotten aus dem Studio (AxiDraw, iDraw, GRBL):
-  - Start, Pause, Fortsetzen
-  - Stiftwechsel pro Farbe
-  - Zeitschätzung pro Ebene
-- ⬜ Plot-Simulation: Vorschau Strich für Strich, inklusive Leerfahrten
-- ⬜ Flächen automatisch füllen: Schraffur, Kreuzschraffur, Spirale, Stippling (pro Farbe einstellbar)
-- ⬜ Einstrich-Schriften (Hershey) für Text
+- ✅ Direkt plotten (AxiDraw, iDraw, GRBL) per Kommandozeile und Server-Befehl: Start mit Bestätigung, Pause, Fortsetzen, Sofortstopp, Stiftwechsel pro Farbe, Zeitschätzung pro Ebene
+- ⬜ Bedienung im Studio (Befehle `plot_prepare`, `plot_start`, `plot_pause`, `plot_resume`, `plot_stop`, `plot_home`, `plot_status`, `plot_ports`, `plot_options` sind fertig)
+- ⬜ Test an echten Geräten (bisher nur simuliert)
+- ✅ Plot-Simulation: Vorschau Strich für Strich, inklusive Leerfahrten (`--vorschau`)
+- ✅ Flächen automatisch füllen: Schraffur, Kreuzschraffur, Spirale, Konturen, Punkte (pro Farbe einstellbar), `fill_lines()`
+- ✅ Einstrich-Schriften (Hershey) für Text: `stroke_text()`
+- ✅ Ähnliche Farben auf wenige Stifte zusammenlegen
 
 ## ⬜ C – KI-Assistent im Studio (Claude)
 
@@ -257,12 +257,12 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Sensoren über Arduino (seriell)
 - ⬜ Live-Daten: Wetter, Uhrzeit, APIs
 
-## ⬜ G – Weitere Ausgabemaschinen
+## 🔄 G – Weitere Ausgabemaschinen (Version 1.28.0, Beispiele 183–185)
 
-- ⬜ Laser-Cutter und Schneideplotter (SVG mit Schneid- und Gravurfarben)
+- ✅ Laser-Cutter und Schneideplotter (SVG mit Schneid- und Gravurfarben, Schnittfugen-Ausgleich), Laser mit GRBL direkt
 - ⬜ Stickmaschine (DST/PES)
 - ⬜ CNC (G-Code)
-- ⬜ 3D-Druck (STL aus 3D-Formen und Reliefs)
+- ✅ 3D-Druck (STL aus 3D-Formen, Reliefs und Lithophanien)
 
 ## ⬜ H – Lernen im Studio
 

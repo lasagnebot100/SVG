@@ -52,6 +52,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **138 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
+- **Plotter, Laser und 3D-Druck:** AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
 ## Schnellstart
@@ -683,6 +684,52 @@ def draw():
 - **Gleicher Seed, gleiches Bild:** gilt auf demselben Gerät. Zwischen verschiedenen Grafikkarten können sich nach vielen Schritten kleine Unterschiede aufbauen.
 - **Ergebnis:** ein Bild (PNG, SVG mit eingebettetem Bild, Video). Der Plotter überspringt es. Riesige Exporte rechnen mit höchstens 8 Millionen Bildpunkten und werden dann vergrößert.
 
+## Plotten, Laser & 3D-Druck
+
+> Die Geräte-Ansteuerung ist bisher **nur an simulierten Steuerungen getestet**, noch nicht an echten Geräten. Knöpfe im Studio folgen, derzeit läuft alles über die Kommandozeile.
+
+**Direkt plotten** (AxiDraw, iDraw, Geräte mit GRBL 1.1):
+
+```bash
+python3 -m plotart plot --geraete                                # alle Geräte anzeigen
+python3 -m plotart plot 181 --vorschau plot.html                 # Simulation Strich für Strich, mit Zeiten
+python3 -m plotart plot 181 --anschluss simulation               # Probelauf ohne Gerät
+python3 -m plotart plot 181 --geraet axidraw-a4 --anschluss COM3 # wirklich zeichnen
+python3 -m plotart plot 06 --geraet axidraw-a3 --fuellung schraffur --stiftfarben 4
+python3 -m plotart plot 183 --geraet grbl-laser --schneiden 80 5 2 --ritzen 15 40 --gravieren 25 60
+```
+
+- **Start nur durch dich:** Du bestätigst jeden Lauf im Terminal mit „start“, beim Laser mit „laser“.
+- **Während der Arbeit:** `p` = Pause, `w` = weiter, `s` oder Strg+C = sofort stoppen, jeweils mit Enter. Bei mehreren Farben wartet das Gerät auf den Stiftwechsel.
+- **Prüfung vorab:** Was nicht auf die Arbeitsfläche passt, wird abgelehnt. `--rahmen` fährt nur den Umriss ab, Stift oben bzw. Laser aus.
+- **Einstellungen:** Arbeitsfläche, Tempo, Stifthöhe, Lage, G-Code-Datei: `python3 -m plotart plot --help`. Direkt plotten braucht `pip install pyserial`.
+- **Selbst gebauter Plotter:** [docs/plotter-selbstbau.md](docs/plotter-selbstbau.md)
+
+**Für den Stift:**
+
+```python
+stroke_text("Grüße aus Wien", 20, 40, 10, "schreibschrift")        # Einstrich-Schrift, eine Linie je Strich
+fill_lines(circle_shape(100, 100, 60), "spirale", 1.5)             # schraffur, kreuz, spirale, konturen, punkte
+```
+
+| Funktion | Was |
+|---|---|
+| `stroke_text(s, x, y, size, font, align)` | Text in einer Einstrich-Schrift, mit Umlauten, ß, € und griechischen Buchstaben |
+| `stroke_text_paths(…)` · `stroke_fonts()` | nur die Linien · Namen der zehn Schriften |
+| `fill_lines(form, style, spacing, angle, inset)` | Form mit Strichen füllen, Löcher bleiben frei; „konturen“ braucht shapely |
+
+Die Schriften beruhen auf den **Hershey Fonts** (A. V. Hershey, U.S. National Bureau of Standards; Format von James Hurt, Cognition, Inc.).
+
+**Dateien für andere Maschinen:**
+
+| Befehl | Ergebnis |
+|---|---|
+| `sketch 183 --laser` | SVG in mm: gefüllte Flächen gravieren (schwarz), blaue Linien ritzen, rote schneiden; innen vor außen, doppelte Kanten nur einmal. Andere Linienfarben werden geritzt, `--alles-schneiden` schneidet sie. |
+| `… --schnittbreite 0.15` | gleicht die Breite des Strahls aus (braucht shapely) |
+| `sketch 06 --schneiden` | SVG für Schneideplotter: Konturen, eine Ebene je Folienfarbe, überlappende Formen verschmolzen (braucht shapely); `--spiegeln` für Bügelfolie |
+| `sketch 184 --stl 120` | 3D-Formen als STL, längste Seite 120 mm. Zum Neigen der Ansicht `camera()` nehmen, `rotate_x()` kippt auch den Druck. |
+| `sketch 185 --relief-stl 100` | Bild als Relief, hell = hoch; `--lithophanie` macht Dunkles dick |
+
 ## TouchDesigner & OSC
 
 ```bash
@@ -1022,6 +1069,12 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 143 | Plakat: Industrie-Etikett | `rect_tiling()`: Warnband, Codes, Zielscheiben, Nummern |
 | 144 | Plakat: Eine Form, ein Wort | Möbiusband, Rosette, Ringe, Fächer, Knoten (Animation) |
 | 145 | Plakat: Messgeräte | neun Instrumente mit Werten aus der Zeichnung (Animation) |
+| 180 | Plotter: Testblatt | Maße, Schraffur-Abstände, Stifthub und Ecken prüfen |
+| 181 | Stift: Flächen füllen | `fill_lines()` mit zwei Stiften |
+| 182 | Stift: Text in der Spirale | `stroke_text_paths()`, zehn Einstrich-Schriften |
+| 183 | Laser: Untersetzer | rot schneiden, blau ritzen, schwarz gravieren |
+| 184 | 3D-Druck: Gedrehte Vase | geschlossenes `mesh()` für `--stl` |
+| 185 | 3D-Druck: Mondrelief | Graustufen als Höhe für `--relief-stl` |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -1031,7 +1084,8 @@ Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, od
 |---|---|---|
 | **SVG** | Vektorgrafik mit Farben, Verläufen, Transparenz | Für Illustrator, Inkscape, Web |
 | **PNG** | Rasterbild in wählbarer Auflösung | Bei `size("A3")` z. B. 300 dpi für den Druck |
-| **Plotter** | Nur Linien in mm, optimiert, eine Ebene pro Farbe | Für AxiDraw, iDraw, vpype; Flächen werden als Umriss gezeichnet |
+| **Plotter** | Nur Linien in mm, optimiert, eine Ebene pro Farbe | Für AxiDraw, iDraw, vpype; Flächen als Umriss oder gefüllt, siehe [Plotten](#plotten-laser--3d-druck) |
+| **Laser / Schneideplotter / STL** | Dateien für andere Maschinen | per Kommandozeile, siehe [Plotten, Laser & 3D-Druck](#plotten-laser--3d-druck) |
 | **MP4 / WebM** | Video der Animation | braucht ffmpeg |
 | **GIF** | Animation als GIF (Endlosschleife) | mit ffmpeg optimierte Farbpalette, sonst Pillow |
 | **PNG-Sequenz** | Jedes Bild als PNG mit Transparenz, als ZIP | Zum Weiterbearbeiten in After Effects, Blender & Co. |
@@ -1142,6 +1196,8 @@ plotart/
 │   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, patterns, ornament, mathart, material, glitch
 │   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
+│   ├── fills.py       Flächen füllen · strokefont.py + hershey.json: Einstrich-Schriften · laser.py, stl.py: Dateien für Maschinen
+├── machines/          Plotter und Laser ansteuern: Geräte, Planung, Protokolle, simulierte Platinen, Simulation
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
 ├── osc.py             OSC über UDP (reines Python)
 ├── languages/         Processing (processing.py, pde_convert.py), R (r.py), Kotlin (kotlin.py, kotlin_src/); Beispiele (.pde, .js, .R, .kt)
@@ -1170,7 +1226,7 @@ docs/                  To-do-Liste (ROADMAP.md), TouchDesigner, Bibliotheken, Al
 - ~~Stufe 10 – GPU-Shader~~ ✓ · ~~Algorithmen-Baukasten~~ ✓ · ~~Mathe-Kunst~~ ✓ · ~~Live & VJ~~ ✓ · ~~Editionen & Großformat~~ ✓
 - Alles Weitere steht in der **[To-do-Liste](docs/ROADMAP.md)**:
   - Website-Anbindung
-  - Plotter direkt ansteuern
+  - Plotter und Laser im Studio bedienen (Kommandozeile ✓)
   - KI-Assistent
   - neue Eingaben und Ausgabemaschinen
   - Kurs

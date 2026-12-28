@@ -15,7 +15,7 @@ UNIT = 0.72 / CAP        # so that size means the same as in text_size(): capita
 
 # marks, centred on x = 0; y = 0 is their lower edge, negative is up
 MARKS = {
-    "\u0308": ([[(-3.5, -1), (-3.5, -2)], [(3.5, -1), (3.5, -2)]]),                                  # ä
+    "\u0308": ([[(x, 0), (x + 1, -1), (x, -2), (x - 1, -1), (x, 0)] for x in (-3.5, 3.5)]),           # ä
     "\u0301": ([[(-1.5, 0), (2, -4)]]), "\u0300": ([[(1.5, 0), (-2, -4)]]),                          # á à
     "\u0302": ([[(-3, 0), (0, -4), (3, 0)]]), "\u030c": ([[(-3, -4), (0, 0), (3, -4)]]),             # â č
     "\u0303": ([[(-4, -1), (-2, -3), (0, -2.4), (2, -1), (4, -3)]]),                                  # ñ
@@ -37,6 +37,9 @@ MORE = {"„": (-5, 5, [[(-2, -1), (-3, 3)], [(2, -1), (1, 3)]]), "·": (-5, 5, 
         "€": (-11, 10, [[(8, -18), (5, -20.5), (1, -21), (-3, -19), (-5.5, -15), (-6, -10), (-5, -5), (-2, -1),
                          (2, 0), (5, -0.5), (8, -3)], [(-9, -12.5), (4, -12.5)], [(-9, -8.5), (3, -8.5)]])}
 
+# the Greek font has its letters in alphabetical order at A … X and a … x
+GREEK = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ" + "αβγδεζηθικλμνξοπρστυφχψω"
+
 
 @lru_cache(maxsize=1)
 def _data() -> dict:
@@ -53,6 +56,8 @@ def glyph(font: str, ch: str):
     if font not in _data():
         raise ValueError(f"Unbekannte Einstrich-Schrift {font!r}. Möglich: {', '.join(fonts())}")
     ch = SAME.get(ch, ch)
+    if ch in GREEK:                                  # Greek letters work in every font
+        font, ch = "griechisch", chr((65 if ch in GREEK[:24] else 97) + GREEK.index(ch) % 24)
     if 32 <= ord(ch) < 127:
         raw = _data()[font][ord(ch) - 32]
         strokes, cur = [], []

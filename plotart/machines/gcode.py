@@ -56,7 +56,7 @@ def draw(job: Job, layer: Layer, p) -> str:
 def to_gcode(job: Job, s_max: float = 1000.0) -> str:
     """The whole job as a file. Pen changes are M0 (program pause); s_max is GRBL's setting $30."""
     laser = job.machine.tool == "laser"
-    out = [f"; plotart – {_comment(job.title)}", f"; {_comment(job.machine.title)}",
+    out = [f"; plotart - {_comment(job.title)}", f"; {_comment(job.machine.title)}",
            f"; {job.width:g} x {job.height:g} mm, ca. {_comment(str(job.summary()['time']))}",
            "; Nullpunkt = Position des Kopfs beim Start"]
     if laser:
