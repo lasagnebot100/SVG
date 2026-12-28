@@ -20,7 +20,7 @@ Vorher: 118 Tests unter Windows 11 und Python 3.14, davon 3 Fehlschläge und 1 F
 - ✅ **Umgeleitete Ausgabe unter Windows:** `plotart` und `tools/build_web.py` stürzten bei Ausgabe in Datei, Pipe oder CI-Log an „✓“ und „→“ ab (cp1252). Behoben in 1.11.0, mit Test.
 - ✅ **Studio über „localhost“ unter Windows (gefunden bei Block E):** jede Anfrage dauerte ~300 ms, weil der Browser zuerst IPv6 (`::1`) versucht; der Live-Modus lief mit 3 Bildern/s. Der Server antwortet jetzt auch auf `::1` – 2 ms pro Anfrage. Behoben in 1.12.0, mit Test.
 - ✅ **PNG-Export ohne Pillow:** freundliche Meldung „PNG-Export braucht Pillow: pip install Pillow“ statt Traceback; das SVG wird trotzdem geschrieben.
-- ⬜ **Offen:** `text_paths()` in der Browser-Version (Pyodide) hat keine Systemschriften. Eine freie Schrift (z. B. DejaVu Sans) mitliefern.
+- ⬜ **Offen:** `text_paths()` in der Browser-Version (Pyodide) hat keine Systemschriften. Eine freie Schrift (z. B. DejaVu Sans) mitliefern. Teilweise gelöst (1.28.0): `text_points()` und `line_text()` nutzen dort die eingebaute Linienschrift.
 
 ## ⬜ Neue Wünsche (Oktober 2026) – noch nicht begonnen, Reihenfolge wird abgestimmt
 
@@ -120,17 +120,33 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ Bausteine für Bilder, Ton, 3D, Simulationen und Shader (107 insgesamt)
 - ⬜ Eigene Bausteine aus einer Gruppe machen; Vorschau direkt im Baustein
 
-### III – Weitere Algorithmen (Ergänzung zu B)
+### ✅ XIX – Polyeder, Kuppeln & Gitter (Version 1.28.0, Modul `algorithms/meshes.py`, Beispiele 146–149)
+
+- ✅ `polyhedron()`, `conway()`, `geodesic()`, `minimal_surface()`, `subdivide_mesh()`, `smooth_mesh()`, `extrude_faces()`, `lattice()`, `mesh_edges()`
+
+### ✅ XX – Kolonien, Inseln & kaputte Daten (Version 1.28.0, Module `algorithms/emergence.py` und `databend.py`, Beispiele 150–156)
+
+- ✅ `SmoothLife()`, `EdenGrowth()`, `percolation()`, `skeleton()`
+- ✅ `jpeg_glitch()`, `data_glitch()`, `Datamosh()`, `noise_smear()`
+
+### ✅ XXI – Körper, Schrift & Farbharmonien (Version 1.28.0, Module `algorithms/rigid.py`, `lettering.py`, `compose.py`, Beispiele 157–162)
+
+- ✅ `RigidWorld()`, `Physics3D()`, `convex_hull()`
+- ✅ `line_text()`, `text_points()`, `tendrils()`, `path_at()`, `path_part()`, `path_points()`, `path_length()`
+- ✅ `harmony()`, `vary_color()`, `sort_colors()`, `arrange()`, `keyframes()`, `stagger()`, `oscillate()`
+
+### ✅ III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
 - ✅ Langtons Ameise und Turmiten (1.22.0)
 - ✅ Aquarell-Simulation (geschichtete, verformte Polygone) – siehe Block VII
-- ⬜ Glitch-Baukasten:
+- ✅ Glitch-Baukasten:
   - ✅ Pixel-Sortierung als Funktion (Block X)
   - ✅ Kanalverschiebung, Slit-Scan (Block X)
-  - JPEG- und Daten-Glitch, Datamosh
-- ⬜ „Pixel-Noise-Malerei“
-- ⬜ Kleinformat-Plots: Postkarte, A6, Visitenkarte; Presets für feine Stifte
+  - ✅ JPEG- und Daten-Glitch, Datamosh (Block XX)
+- ✅ „Pixel-Noise-Malerei“: `noise_smear()` (Block XX)
+- ✅ Kleinformat-Plots: Postkarte, A6, Visitenkarte, Quadrat 15 (Block XX)
+- ⬜ Presets für feine Stifte
 
 ### IV – Wissen & Ressourcen (r/generative-Wiki)
 
@@ -140,69 +156,55 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
   - Houdini
   - SuperCollider, TidalCycles, VCV Rack
 
-### V – Morphogenese (nach jasonwebb/morphogenesis-resources)
+### ✅ V – Morphogenese (nach jasonwebb/morphogenesis-resources)
 
 Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space Colonization, Zellautomaten, Boids, Verlet/Stoff, Delaunay/Voronoi, Lloyd, Marching Squares, WFC, Flow Fields.
 
-- ⬜ **Wachstum:**
+- ✅ **Wachstum:**
   - ✅ Dielectric Breakdown (Lichtenberg-Figuren, 1.20.0)
-  - Eden-Wachstum
+  - ✅ Eden-Wachstum (Block XX)
   - ✅ Particle Life (1.19.0)
   - ✅ Primordial Particle System (1.19.0)
   - ✅ Physarum (1.17.0)
   - ✅ Spinodale Entmischung (Cahn-Hilliard, 1.22.0)
-- ⬜ **Kontinuierliche Automaten:** ✅ Lenia (1.19.0), SmoothLife
-- ⬜ **Mathe & Physik:**
+- ✅ **Kontinuierliche Automaten:** Lenia (1.19.0), SmoothLife (Block XX)
+- ✅ **Mathe & Physik:**
   - ✅ Phyllotaxis (goldener Winkel, 1.21.0)
-  - Fourier-Reihen
+  - ✅ Fourier-Reihen (`Epicycles`, `fourier_approx()`, 1.11.0)
   - ✅ Chladni-Figuren (1.19.0)
   - ✅ Metaballs (1.21.0); Signed Distance Fields über `isosurface()`
-  - Perkolation
+  - ✅ Perkolation (Block XX)
   - ✅ Kinematik (Arme, Ketten, Tentakel, 1.22.0)
-  - Medial-Achse (Skelett einer Form)
-- ⬜ **Code-Muster:**
+  - ✅ Medial-Achse: `skeleton()` (Block XX)
+- ✅ **Code-Muster:**
   - ✅ gewichtetes Voronoi-Stippling (1.19.0)
   - ✅ Fluid-Simulation (1.20.0)
   - ✅ Soft-Body-Physik (1.20.0)
-  - Polygon-Clipping und CSG
-  - Kollisionen, ✅ Metaballs (1.21.0)
-- ⬜ **3D-Morphogenese:**
+  - ✅ Polygon-Clipping über `shape_difference()` & Co. (shapely)
+  - ✅ Kollisionen (Block XXI), Metaballs (1.21.0)
+  - ⬜ CSG in 3D (Körper voneinander abziehen)
+- ✅ **3D-Morphogenese:**
   - ✅ Isoflächen (1.21.0, Surface Nets statt Marching Cubes)
-  - Laplace-Glättung von Meshes
-  - Polyeder und Conway-Operatoren
-  - Geodätische Kuppeln
-  - Minimalflächen
+  - ✅ Laplace-Glättung, Polyeder und Conway-Operatoren, geodätische Kuppeln, Minimalflächen (Block XIX)
 - ⬜ Lern-Abschnitt in `docs/ressourcen.md` mit den Original-Papers und Links
 
-### VI – Processing-Bibliotheken als plotart-Gegenstücke
+### ✅ VI – Processing-Bibliotheken als plotart-Gegenstücke
 
 Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch geben, mit ähnlicher Bedienung.
 
-- ⬜ **Geomerative** (Schrift und Vektorformen):
-  - Schrift-Konturen in Punkte und Segmente zerlegen, gleichmäßig neu abtasten
-  - Punkte auf Pfaden, Pfade teilen
-  - Formen aus SVG verändern
-  - „Caligraft“-artige wachsende Schrift
-- ⬜ **toxiclibs:**
-  - *verletphysics:* 3D-Physik, Verhalten (Anziehung, Schwerkraft-Zonen), Federnetze
-  - *geom:* Meshes, Unterteilung, Splines, Wellen-Generatoren
-  - *volumeutils:* Voxel, Isoflächen
-  - *colorutils:* Farbharmonien, Farbtheorie, Sortieren, Farblisten-Strategien
-- ⬜ **HE_Mesh:** Mesh-Modellierung mit Unterteilen, Extrudieren, Gittern und Conway-Operatoren; Export als GLB/OBJ
-- ⬜ **HYPE:**
-  - Layouts: Raster, Kreis, Schwarm, Form
-  - Oszillatoren, Farb-Pools
-  - Tweens und Proxy-Objekte
-- ⬜ **Weitere:**
-  - Box2D (Starrkörper-Physik)
-  - Mesh (Lee Byron: Voronoi, Delaunay, Hülle)
-  - Ani (Tweening)
-  - PostFX (Nachbearbeitung, gibt es schon über Shader)
+- ✅ **Geomerative:** Schrift und Pfade zerlegen, abtasten, teilen; wachsende Schrift (Block XXI)
+- ✅ **toxiclibs:** 3D-Physik mit Tüchern, Farbharmonien und Sortierung (Block XXI); Meshes (Block XIX), Isoflächen (1.21.0)
+  - ⬜ NURBS-Flächen
+- ✅ **HE_Mesh:** Unterteilen, Extrudieren, Gitter, Conway-Operatoren (Block XIX)
+  - ⬜ Körper schneiden, biegen, verdrehen
+- ✅ **HYPE** und **Ani:** Anordnungen, Oszillatoren, Übergänge (Block XXI)
+- ✅ **Box2D:** starre Körper mit Kollisionen und Gelenken (Block XXI)
+- ✅ **Mesh** (Lee Byron): Voronoi, Delaunay, Hülle
 - ✅ Schon abgedeckt:
   - PeasyCam → `orbit_control()`
   - ControlP5 → `param()`-Regler
   - Minim/Sound → `load_audio()`
-- ⬜ Spickzettel „Von Processing zu plotart“: welche Bibliotheksfunktion welcher plotart-Funktion entspricht
+- ✅ Spickzettel [Von Processing zu plotart](von-processing.md)
 
 ### Offene Fragen
 

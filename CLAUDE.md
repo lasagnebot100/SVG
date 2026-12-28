@@ -29,7 +29,7 @@ Version 1.29.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsüb
 ## Git
 
 - Basis für Pull Requests: `main` (angelegt am 28. Dezember 2026 vom Stand 1.16.0). Neue Arbeit kommt auf einen eigenen Branch und per PR nach `main`.
-- Standard-Branch auf GitHub ist noch `claude/svg-plotter-art-generator-4fkngt`; nur von dort wird die Web-App veröffentlicht.
+- Standard-Branch auf GitHub ist `main` (seit 28. Dezember 2026); jeder Push dorthin veröffentlicht die Web-App.
 - Commit-Nachrichten auf Deutsch, kurz und mit Aufzählung der Änderungen.
 - Nach dem Push den GitHub-Actions-Lauf prüfen (`.github/workflows/pages.yml`):
   - Jobs: build, compat 3.11/3.13 (mit Mesa-OpenGL für Shader-Tests), blender, deploy.
@@ -52,9 +52,9 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `animation.py`: `setup()`/`draw()`, Live-Eingaben, Aufnahme
   - `render_svg.py`, `export.py`: Renderer und Exporte, PNG über Pillow
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
-  - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py
+  - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, emergence.py, databend.py, rigid.py, lettering.py, compose.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–145` (frei: 118, 119, 125–129): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–162` (frei: 118, 119, 125–129): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/`** – das Studio:
@@ -89,7 +89,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **Zufall immer über `sk.rng`** bzw. `needs_rng=True`, damit derselbe Seed dasselbe Bild ergibt.
 - **Namen und Texte:** Texte für Nutzer und Funktionsbeschreibungen auf Deutsch; die API-Namen auf Englisch (snake_case).
 - **Neue Funktionen bekommen immer:**
-  - eine Beispiel-Skizze (fortlaufende Nummer, also als Nächstes 146) samt Vorschaubild (`python tools/build_thumbs.py`),
+  - eine Beispiel-Skizze (fortlaufende Nummer, also als Nächstes 163) samt Vorschaubild (`python tools/build_thumbs.py`),
   - Tests in `tests/`,
   - einen Eintrag im README.
 - **Browser-Version:** Braucht eine neue Funktion ein Pyodide-Paket (numpy, shapely, Pillow), die Erkennung in `tools/build_web.py` und `plotart/viewer.py` ergänzen.
@@ -118,7 +118,10 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **XVIII Baustein-Editor** (28. Dezember 2026, 1.26.0): Paket `plotart/nodes`, Beispiele 130–139.
 - **1.26.0** führt außerdem Kotlin (Block I) mit allen anderen Teilen zusammen.
 - **XIX Neue Studio-Oberfläche** (28. Dezember 2026, 1.29.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.27.0 (Einbettung) und 1.28.0 (Algorithmen, Plotten) sind für andere Pakete vergeben.
-- **III, V, VI** (weitere Algorithmen, Morphogenese, Processing-Bibliotheken) sind noch nicht eingeplant.
+- **III, V, VI** (28. Dezember 2026, 1.28.0) sind gebaut:
+  - **XIX Polyeder, Kuppeln & Gitter:** Modul `meshes.py`, Beispiele 146–149
+  - **XX Kolonien, Inseln & kaputte Daten:** Module `emergence.py`, `databend.py`, Beispiele 150–156
+  - **XXI Körper, Schrift & Farbharmonien:** Module `rigid.py`, `lettering.py`, `compose.py`, Beispiele 157–162, Spickzettel `docs/von-processing.md`
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
 - **Stufe 9 (Desktop-App mit Installer)** kommt bewusst später.
