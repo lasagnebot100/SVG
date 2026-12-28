@@ -81,6 +81,11 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 
 - ✅ `Lightning()`, `Fluid()`, `SoftBodies()`
 
+### ✅ XII – 3D & organische Formen (Version 1.21.0, Modul `algorithms/organic.py`, Beispiele 82–85)
+
+- ✅ `metaballs()`, `isosurface()`, `SurfaceGrowth()`, `lathe()`, `phyllotaxis()`, `phyllotaxis3d()`
+- ✅ `mesh()` mit einer Farbe je Fläche
+
 ### III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
@@ -114,10 +119,10 @@ Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space 
   - Spinodale Entmischung (Cahn-Hilliard)
 - ⬜ **Kontinuierliche Automaten:** ✅ Lenia (1.19.0), SmoothLife
 - ⬜ **Mathe & Physik:**
-  - Phyllotaxis (goldener Winkel)
+  - ✅ Phyllotaxis (goldener Winkel, 1.21.0)
   - Fourier-Reihen
   - ✅ Chladni-Figuren (1.19.0)
-  - Metaballs und Signed Distance Fields
+  - ✅ Metaballs (1.21.0); Signed Distance Fields über `isosurface()`
   - Perkolation
   - Kinematik (Arme, Ketten, Tentakel)
   - Medial-Achse (Skelett einer Form)
@@ -126,9 +131,9 @@ Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space 
   - ✅ Fluid-Simulation (1.20.0)
   - ✅ Soft-Body-Physik (1.20.0)
   - Polygon-Clipping und CSG
-  - Kollisionen, Metaballs
+  - Kollisionen, ✅ Metaballs (1.21.0)
 - ⬜ **3D-Morphogenese:**
-  - Marching Cubes (Isoflächen)
+  - ✅ Isoflächen (1.21.0, Surface Nets statt Marching Cubes)
   - Laplace-Glättung von Meshes
   - Polyeder und Conway-Operatoren
   - Geodätische Kuppeln

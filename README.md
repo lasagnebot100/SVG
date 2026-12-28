@@ -42,8 +42,9 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Lebende Systeme:** Particle Life, Urzellen (Primordial Particles) und Lenia, das stufenlose Game of Life
 - **Ornament & Muster:** Spectre-Kachel, Penrose und Quasikristalle, islamische Sternmuster, alle 17 Wandmuster-Gruppen, Chladnische Klangfiguren
 - **Wachstum & Physik:** Blitze und Lichtenberg-Figuren, Tinte in Wasser, weiche Körper aus Gelee
+- **3D & organische Formen:** verschmelzende Kugeln (Metaballs), Flächen aus Formeln, wachsende gefaltete Körper, Blattspiralen im goldenen Winkel
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **81 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **85 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
@@ -418,6 +419,33 @@ def draw():
 - **Quellen:** [Laplacian Growth, Kim u. a. 2007](https://gamma.cs.unc.edu/FRAC/laplacian_large.pdf) · [Stable Fluids, Jos Stam](https://pages.cs.wisc.edu/~chaol/data/cs777/stam-stable_fluids.pdf) · [Soft Body mit Druckmodell, Maciej Matyka](https://arxiv.org/abs/physics/0407003)
 - **Beispiele:** Skizzen 79–81.
 
+## 3D & organische Formen
+
+| Funktion | Was entsteht |
+|---|---|
+| `metaballs([(x, y, z, r), …], cell, blend)` | Kugeln, die bei Berührung verschmelzen; Ergebnis für `mesh()` (braucht numpy) |
+| `isosurface(f, size, detail, level)` | Fläche aus einer Formel, z. B. Gyroid oder verformte Kugel (braucht numpy) |
+| `SurfaceGrowth(radius, spacing, style)` · `.grow(n)` · `.step()` | Haut, die wächst und sich faltet (`"falten"`) oder Knospen treibt (`"knospen"`); `.mesh`, `.height` (braucht numpy) |
+| `lathe(profil, size)` | Drehkörper wie von der Töpferscheibe, z. B. Vase oder Zapfen |
+| `phyllotaxis(n, abstand)` | Blattspirale der Sonnenblume, Liste von (x, y) |
+| `phyllotaxis3d(n, size, profil)` | dieselbe Regel auf Kugel, Kegel, Säule, Zapfen, samt Ausrichtung der Stacheln |
+| `mesh(punkte, flächen, True, farben)` | neu: eine Farbe je Fläche |
+
+```python
+size(800, 800)
+no_stroke()
+lights()
+translate(400, 400)
+punkte, flaechen = metaballs([(-60, 0, 0, 90), (70, 30, 0, 70), (20, -90, 40, 60)], cell=10)
+fill("#e4572e")
+mesh(punkte, flaechen, True)
+```
+
+- **Feinheit:** `cell` (Metaballs) und `spacing` (Wachstum) bestimmen, wie fein und wie langsam gerechnet wird.
+- **3D-Export:** Alle Körper sind normale Meshes und gehen auch als glTF, OBJ oder nach Blender.
+- **Quellen:** [Surface Nets, Mikola Lysenko](https://0fps.net/2012/07/12/smooth-voxel-terrain-part-2/) · [Cellular Forms, Andy Lomas](https://research.gold.ac.uk/id/eprint/24732) (Vorbild, nicht nachgebaut) · [Phyllotaxis, The Algorithmic Beauty of Plants](https://www.algorithmicbotany.org/papers/abop/abop-ch4.pdf)
+- **Beispiele:** Skizzen 82–85.
+
 ## Glitch & Bild
 
 Bilder absichtlich stören oder in Punkte verwandeln. Eingabe ist ein Bild aus `load_image()`, `snapshot()` oder `colorize()`, Ergebnis ein neues Bild. Braucht numpy und Pillow.
@@ -640,8 +668,8 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` |
 | **Parameter** | `param(name, standard, min, max, step)` · `param(name, "a", options=[…])` · `param(name, True)` · `param(name, "#1f5fbf")` |
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
-| **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
-| **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` |
+| **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
+| **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` |
 | **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` |
 | **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` |
 | **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` |
@@ -735,6 +763,10 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 79 | Wachstum: Blitz und Lichtenberg-Figur | `Lightning()`: Scheibe, Blitz von oben oder vom Rand nach innen, reine Linien |
 | 80 | Simulation: Tinte im Wasser | `Fluid()`: farbige Strahlen, Maus rührt um (Animation) |
 | 81 | Simulation: Weiche Körper | `SoftBodies()`: Geleetropfen fallen und stapeln sich, Maus zieht (Animation) |
+| 82 | 3D: Verschmelzende Kugeln (Metaballs) | `metaballs()`, `isosurface()` als Gyroid, eine Farbe je Fläche (Animation) |
+| 83 | 3D: Gewachsener Körper | `SurfaceGrowth()`: Falten oder Knospen (Animation) |
+| 84 | Mathe: Blattspirale im goldenen Winkel | `phyllotaxis()`: Blätter, Kerne, Fibonacci-Spiralen |
+| 85 | 3D: Kaktus und Zapfen im goldenen Winkel | `phyllotaxis3d()` + `lathe()` (Animation) |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -852,7 +884,7 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, physics, patterns, ornament, mathart, material, glitch
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, patterns, ornament, mathart, material, glitch
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 ├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
 ├── osc.py             OSC über UDP (reines Python)

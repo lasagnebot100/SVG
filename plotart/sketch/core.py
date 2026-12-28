@@ -367,7 +367,7 @@ class Sketch:
             self._s3d = Scene3D(self.width, self.height)
         return self._s3d
 
-    def _mesh(self, name, geo):
+    def _mesh(self, name, geo, colors=None):
         verts, faces, closed = geo
         world = [m4_apply(self._m4, v) for v in verts]
         st = self._style
@@ -382,8 +382,8 @@ class Sketch:
             faces = [list(reversed(f)) for f in faces]
         sc = self._scene()
         mid = len(self.meshes3d)
-        for f in faces:
-            sc.faces.append(([world[i] for i in f], fill, stroke if st.weight > 0 else None, st.weight,
+        for k, f in enumerate(faces):
+            sc.faces.append(([world[i] for i in f], colors[k] if colors else fill, stroke if st.weight > 0 else None, st.weight,
                              closed and fill is not None, mid))
         self.meshes3d.append({"name": name, "verts": world, "faces": [list(f) for f in faces], "closed": closed,
                               "color": (fill or stroke).rgba if (fill or stroke) else (255, 255, 255, 255)})
@@ -445,9 +445,14 @@ class Sketch:
         self._mesh("Ebene", geo_plane(w, w if h is None else h, max(1, int(detail_x)), max(1, int(detail_y))))
 
     @api("3D")
-    def mesh(self, vertices, faces, closed=False):
-        """Eigenes Mesh: vertices = [(x, y, z), …], faces = [(i, j, k, …), …]."""
-        self._mesh("Mesh", ([tuple(map(float, v)) for v in vertices], [list(f) for f in faces], bool(closed)))
+    def mesh(self, vertices, faces, closed=False, colors=None):
+        """Eigenes Mesh: vertices = [(x, y, z), …], faces = [(i, j, k, …), …]; colors: eine Farbe je Fläche."""
+        faces = [list(f) for f in faces]
+        if colors is not None:
+            colors = [c if isinstance(c, Color) else to_color((c,), self._color_mode) for c in colors]
+            if len(colors) != len(faces):
+                raise SketchError(f"mesh(): {len(faces)} Flächen, aber {len(colors)} Farben")
+        self._mesh("Mesh", ([tuple(map(float, v)) for v in vertices], faces, bool(closed)), colors)
 
     @api("3D")
     def line3d(self, x1, y1, z1, x2, y2, z2):
