@@ -5,8 +5,9 @@ import io
 import math
 
 from ..core import Drawing
-from .color import Color, Gradient
+from .color import Color, Gradient, to_color
 from .core import IDENTITY, Sketch, mat_apply
+from .fills import STYLES, fill_paths, spacing_for
 from .flatten import _scale_of, flatten
 from .render_svg import render_svg
 
@@ -343,31 +344,78 @@ def _opaque(paint) -> bool:
     return isinstance(paint, Color) and paint.a >= 0.999
 
 
+def _place_text(it, f: float, font: str):
+    """A text item in a single-line font, in mm."""
+    from .strokefont import CAP, UNIT, stroke_paths
+    d, st, m = it.data, it.style, it.matrix or IDENTITY
+    lines = str(d["s"]).count("\n")
+    cap = st.text_size * UNIT * CAP
+    dy = {"top": cap, "center": (cap - lines * st.text_size * 1.35) / 2,
+          "bottom": -lines * st.text_size * 1.35}.get(st.text_valign, 0.0)
+    paths = stroke_paths(d["s"], d["x"], d["y"] + dy, st.text_size, font, st.text_align)
+    return [[tuple(c * f for c in mat_apply(m, x, y)) for x, y in p] for p in paths]
+
+
 def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
-               optimize: bool = True, hidden_lines: bool = False) -> Drawing:
+               optimize: bool = True, hidden_lines: bool = False, fill: str | None = None,
+               fill_spacing: float | None = None, fill_angle: float = 45.0, fills: dict | None = None,
+               text_font: str | None = None) -> Drawing:
     """Stroke geometry as a plotter Drawing (mm), one layer per colour.
 
-    Fills are not hatched – shapes without outline get their outline drawn
-    (outline_fills). By default a plotter draws everything, overlaps included;
-    hidden_lines=True removes lines covered by later opaque fills (3D, overlapping shapes).
+    Shapes without outline get their outline drawn (outline_fills). By default a plotter draws everything,
+    overlaps included; hidden_lines=True removes lines covered by later opaque fills (3D, overlapping shapes).
+
+    fill: fill areas with strokes ("schraffur", "kreuz", "spirale", "konturen", "punkte", see fills.py).
+    fill_spacing in mm; None = after the brightness of the colour, white stays empty.
+    fills: exceptions per colour, {"#ff0000": "punkte", "#0000ff": {"style": "kreuz", "spacing": 2, "angle": 0},
+    "#00ff00": None}. text_font: draw text() in this single-line font (strokefont.py); None = leave text out.
     """
     f = 1.0 if sk.unit == "mm" else MM_PER_PX
     d = Drawing(sk.width * f, sk.height * f, margin=0, pen_width=pen_width)
     layers: dict[str, int] = {}
+    special = {to_color((k,)).hex: v for k, v in (fills or {}).items()}
+    if (fill or special) and any(isinstance(v, str) for v in (fill, *special.values())):
+        for v in (fill, *special.values()):
+            if isinstance(v, str) and v not in STYLES:
+                raise ValueError(f"Unbekannte Füllung {v!r}. Möglich: {', '.join(STYLES)}")
     occ = None
     if hidden_lines:
         from .occlusion import Occluder
         occ = Occluder(sk.width * f, sk.height * f)
+
+    def put(line, layer):
+        if occ is not None:
+            occ.add_line(line, layer)
+        else:
+            d.add(line, layer)
+
     for it in sk.items:
         if it.kind == "background" and occ is not None and _opaque(it.style.fill) and it.style.blend in ("normal", "blend"):
             occ.clear()
-        if it.kind in ("background", "image", "text"):
+        if it.kind in ("background", "image"):
             continue
         st = it.style
+        if it.kind == "text":
+            paint = st.fill.average() if isinstance(st.fill, Gradient) else st.fill
+            if text_font and paint is not None and paint.a > 0:
+                for line in _place_text(it, f, text_font):
+                    put(line, layers.setdefault(paint.hex, len(layers) + 1))
+            continue
         subs = None
         if occ is not None and _opaque(st.fill) and st.blend in ("normal", "blend"):
             subs = flatten(it, sk.width, sk.height, tol=0.05 / f, scale=f)
             occ.occlude([pts for pts, _ in subs], evenodd=bool(it.data.get("evenodd")))
+        if (fill or special) and st.fill is not None:
+            inner = st.fill.average() if isinstance(st.fill, Gradient) else st.fill
+            how = special.get(inner.hex, fill)
+            how = {"style": how} if isinstance(how, str) else dict(how or {})
+            space = (how.get("spacing") or fill_spacing or spacing_for(inner, pen_width)) if how else None
+            if space and inner.a > 0:
+                subs = subs if subs is not None else flatten(it, sk.width, sk.height, tol=0.05 / f, scale=f)
+                layer = layers.setdefault(inner.hex, len(layers) + 1)
+                for line in fill_paths([pts for pts, _ in subs], how.get("style") or fill or "schraffur", space,
+                                       how.get("angle", fill_angle), pen_width / 2, sk.seed + len(layers)):
+                    put(line, layer)
         paint = st.stroke if st.stroke is not None and st.weight > 0 else (st.fill if outline_fills else None)
         if paint is None:
             continue
@@ -377,11 +425,7 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
             continue
         layer = layers.setdefault(paint.hex, len(layers) + 1)
         for pts, closed in subs if subs is not None else flatten(it, sk.width, sk.height, tol=0.05 / f, scale=f):
-            line = pts + [pts[0]] if closed else pts
-            if occ is not None:
-                occ.add_line(line, layer)
-            else:
-                d.add(line, layer)
+            put(pts + [pts[0]] if closed else pts, layer)
     if occ is not None:
         for line, layer in occ.polylines():
             d.add(line, layer)
