@@ -524,8 +524,8 @@ class Physarum:
     def _sense(self, offset):
         np = self._np
         a = self.angle + offset
-        ix = np.floor(self.x + np.cos(a) * self.sensor_distance).astype(np.int64)
-        iy = np.floor(self.y + np.sin(a) * self.sensor_distance).astype(np.int64)
+        ix = np.floor(self.x + np.cos(a) * self.sensor_distance).astype(np.intp)
+        iy = np.floor(self.y + np.sin(a) * self.sensor_distance).astype(np.intp)
         if self.wrap:
             ix, iy = ix % self.cols, iy % self.rows
         else:
@@ -548,7 +548,8 @@ class Physarum:
         self.x = self.x + np.cos(self.angle) * self.speed
         self.y = self.y + np.sin(self.angle) * self.speed
         self._bound()
-        cell = self.y.astype(np.int64) * self.cols + self.x.astype(np.int64)
+        # (np.intp instead of int64: bincount refuses int64 on 32-bit systems such as Pyodide in the browser)
+        cell = self.y.astype(np.intp) * self.cols + self.x.astype(np.intp)
         t = self.trail + self.deposit * np.bincount(cell, minlength=self.rows * self.cols).reshape(self.trail.shape)
         for f in self._food:
             t += f[0]

@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "plotart"
 STATIC = PKG / "static"
-DEFAULT_PYODIDE = "https://cdn.jsdelivr.net/npm/pyodide@0.26.4/"
+DEFAULT_PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
 PAGES = {"studio.html": "index.html", "generators.html": "generatoren.html"}
 
 WORKER_JS = r"""
