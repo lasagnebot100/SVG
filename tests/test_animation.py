@@ -146,7 +146,7 @@ class SketchFolderTests(unittest.TestCase):
             folder.save("meine skizze", "circle(1, 1, 1)")
             self.assertEqual([f["name"] for f in folder.list()], ["meine skizze.py"])
             self.assertEqual(folder.load("meine skizze.py")["source"], "circle(1, 1, 1)")
-            for bad in ("../x.py", "/etc/passwd", "a/b.py", ".versteckt.py", "x" * 100):
+            for bad in ("../x.py", "/etc/passwd", "a/../b.py", "daten/b.py", "a/.b/c.py", ".versteckt.py", "x" * 100):
                 with self.assertRaises(SketchFileError):
                     folder.save(bad, "")
             with self.assertRaises(SketchFileError):

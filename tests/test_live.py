@@ -67,7 +67,7 @@ class HotSwapTests(unittest.TestCase):
         res = a.hot_swap(BASE.replace("def draw():", "def draw(:"))
         self.assertIn("Syntaxfehler", res["error"]["message"])
         res = a.hot_swap(BASE + "\nkaputt = 1 / 0\n")
-        self.assertIn("ZeroDivisionError", res["error"]["message"])
+        self.assertIn("Division durch 0", res["error"]["message"])
         frames(a, 1)
         self.assertEqual(a.ns["zaehler"], 3)
         self.assertEqual(a.hot_swap(BASE.replace("size(100, 100)", "size(200, 100)")), {"restart": True})

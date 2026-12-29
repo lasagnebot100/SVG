@@ -313,6 +313,16 @@ class WithToken(Served):
         self.client(name="b", token="geheim").next("sketch")
 
 
+class Context(unittest.TestCase):
+    def test_background_player_knows_palettes_camera_and_sensors(self):
+        from plotart.live.hub import Hub
+        hub = Hub()
+        hub.remember({"palettes": {"Meer": ["#001122"]}, "sensors": {"a": 0.5}, "source": "x"})
+        self.assertEqual(hub.inputs({"source": "x"}),
+                         {"source": "x", "palettes": {"Meer": ["#001122"]}, "sensors": {"a": 0.5}})
+        self.assertEqual(hub.inputs({"sensors": {"a": 1}})["sensors"], {"a": 1})      # newer values win
+
+
 class Kit(unittest.TestCase):
     def test_cables_patches(self):
         ops = {p.name: json.loads((p / f"{p.name}.json").read_text(encoding="utf-8")) for p in kit.CABLES_OPS.iterdir()}

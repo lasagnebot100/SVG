@@ -54,7 +54,13 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Kolonien, Inseln & kaputte Daten:** SmoothLife, Flechten, Perkolation, Skelette, JPEG-Glitch, Datamosh, Malerei aus Pixeln
 - **Körper, Schrift & Farbharmonien:** Starrkörper mit Kollisionen, 3D-Tücher, wachsende Schrift, eingebaute Linienschrift, Farbharmonien, Anordnungen und weiche Übergänge
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **161 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **Alltag im Studio:** Rückgängig für Regler und Seed, Verlauf der letzten Bilder, Skizzen-Übersicht mit Ordnern und Papierkorb, Regler-Vergleich als Raster, Fehlermeldungen auf Deutsch mit „Meinst du …?“
+- **Bild wieder öffnen:** PNG und SVG enthalten Code, Seed und Regler; ins Studio ziehen genügt (abschaltbar)
+- **Eigene Farbpaletten:** selbst zusammenstellen oder aus einem Foto holen
+- **Webcam & Sensoren:** Kamerabild, Bewegung und Messwerte eines Arduino live in der Skizze
+- **Druck-PDF:** mit Beschnitt und Schnittmarken für die Druckerei
+- **Eingebauter Kurs:** 15 Lektionen mit Aufgaben, die das Studio selbst überprüft
+- **168 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Plotter, Laser und 3D-Druck:** AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker
@@ -303,6 +309,24 @@ def draw():
 - **Aufnahme** (roter Punkt): Nimmt die Eingaben Bild für Bild auf. Vorschau und Video-Export spielen sie exakt ab.
 - **MIDI-Learn** (Klavier-Symbol über den Reglern): Regler anklicken, am Controller drehen (Chrome, Edge, Firefox). Mit `midi(cc)` liest die Skizze Controller direkt.
 - **Live-Regler:** Im Interaktiv-Modus wirken Regler sofort, wenn `param()` in `draw()` steht.
+
+## Webcam & Sensoren
+
+Im Studio rechts **„Eingänge“** öffnen, Kamera oder Board einschalten, dann unter dem Bild **„Interaktiv“** (Taste I).
+
+```python
+def draw():
+    image(webcam(), 0, 0, width, height)          # ohne Kamera: ein Beispielbild
+    x, y, menge = webcam_motion()                 # Ort und Stärke der Bewegung (menge 0–1)
+    circle(x, y, 20 + 200 * menge)
+    helligkeit = sensor("licht", default=0.5, low=0, high=1023)   # auf 0–1 umgerechnet
+```
+
+- **Kamera:** Das Bild bleibt auf deinem Gerät. `webcam_on()` sagt, ob gerade ein Bild ankommt.
+- **Board:** Jedes Board, das Zeilen wie `licht:512, drehung:0.4` sendet (Arduino, ESP32, Raspberry Pi Pico). Verbinden geht in Chrome und Edge. Ohne Board gibt es dort Testwerte.
+- **Aufnehmen:** „Leinwand aufnehmen“ speichert als Video, was gerade zu sehen ist.
+- **Grenzen:** Exporte und die Kommandozeile kennen keine laufende Kamera; dort gelten Beispielbild und Ersatzwerte (`default`).
+- **Anleitung mit Schaltung und Programm:** [docs/sensoren.md](docs/sensoren.md) · **Beispiele:** 163–166
 
 ## 3D
 
@@ -979,6 +1003,15 @@ Weitere Python-Bibliotheken und wie sie mit plotart zusammenspielen (py5, vsketc
 - **Version:** Rechts unten steht die Version, ein Klick zeigt „Was ist neu“. Dieselbe Liste: **[plotart/CHANGELOG.md](plotart/CHANGELOG.md)**.
 - **Aussehen:** hell, dunkel oder wie das System (Symbol neben „Hilfe“). Das Studio merkt sich Aussehen und Aufteilung.
 
+### Alltag im Studio
+
+- **Rückgängig:** Strg/⌘ + Z nimmt Regler, Seed und Würfeln zurück (im Code-Editor weiterhin den Text). Der **Verlauf** im Bereich „Favoriten“ zeigt die letzten Bilder; ein Klick stellt eines wieder her.
+- **Skizzen-Übersicht** (Taste M): Vorschaubilder, Ordner, Umbenennen, Duplizieren. Gelöschtes liegt im Papierkorb und lässt sich zurückholen.
+- **Bild wieder öffnen:** Ein exportiertes PNG oder SVG ins Studio ziehen, schon sind Code, Seed und Regler wieder da. Wer den Code nicht mitgeben will, schaltet im Bereich „Export“ „Code, Seed und Regler ins Bild“ aus. Viele Plattformen entfernen die Daten beim Hochladen.
+- **Farben:** Eigene Paletten anlegen, aus einem Foto holen und mit `palette("Name")` oder im Regler „Palette“ verwenden. Sie liegen im Skizzen-Ordner unter `.plotart/`.
+- **Regler vergleichen** (Taste R): zwei Regler gegeneinander als Raster; ein Klick übernimmt die Werte.
+- **Kurs:** 15 Lektionen vom ersten Kreis bis zur Animation. Das Studio überprüft die Aufgaben beim Schreiben und merkt sich deinen Stand.
+
 ## Am Computer arbeiten
 
 - **Skizzen-Ordner:** Ein Klick auf den Dateinamen oben links öffnet das **Datei-Menü** mit deinen Dateien aus `./skizzen/` (anderer Ordner: `python3 -m plotart --ordner pfad`). Dort gibt es auch „Neue Skizze“, „Neue Animation“, „Speichern unter“ und die früheren Fassungen.
@@ -1000,6 +1033,8 @@ Weitere Python-Bibliotheken und wie sie mit plotart zusammenspielen (py5, vsketc
 | Strg + Leertaste | Autovervollständigung |
 | Leertaste · ← → · Pos1 | Animation: Play/Pause · Bild zurück/vor · zum Anfang |
 | V · F | Varianten-Raster · als Favorit merken |
+| Strg/⌘ + Z · + Umschalt | Regler und Seed: rückgängig · wiederholen (außerhalb des Editors) |
+| M · R | Skizzen-Übersicht · Regler vergleichen |
 | Alt + ← / → | vorheriger / nächster Seed |
 | I | Interaktiv-Modus (Maus, Tastatur, MIDI) |
 | F1 | Hilfe |
@@ -1230,6 +1265,13 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 160 | Typografie: Plakat in Linienschrift | `line_text()`, plottertauglich |
 | 161 | Farbe: Harmonien aus einem Ton | `harmony()`, `vary_color()`, `sort_colors()` |
 | 162 | Bewegung: Anordnungen im Wechsel | `arrange()`, `stagger()`, `oscillate()` (Animation) |
+| 163 | Webcam: Punktspiegel | `webcam()` als Punktraster (Animation) |
+| 164 | Webcam: Farbstaub aus Bewegung | `webcam_motion()` (Animation) |
+| 165 | Sensor: Blüte am Drehregler | `sensor()` mit geglätteten Werten (Animation) |
+| 166 | Sensor: Messschreiber | bis zu vier Messwerte als Kurven (Animation) |
+| 167 | Farbe: Streifen aus der eigenen Palette | eigene Paletten, gewichtete Farben |
+| 168 | Vergleich: Verflochtene Kreise | zum Ausprobieren von „Regler vergleichen“ |
+| 169 | Druck: Ausstellungsplakat mit Beschnitt | Druck-PDF in A3 |
 | 170 | Live: Fernsteuerung | alle Regler von cables oder TouchDesigner aus (Animation) |
 | 171 | Live: Linien im Raum | Linien als 3D-Geometrie im anderen Programm (Animation) |
 | 172 | Live: Körper | `box()`, `sphere()` und Farben als Geometrie (Animation) |
@@ -1251,6 +1293,7 @@ Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele“, oder p
 |---|---|---|
 | **SVG** | Vektorgrafik mit Farben, Verläufen, Transparenz | Für Illustrator, Inkscape, Web |
 | **PNG** | Rasterbild in wählbarer Auflösung | Bei `size("A3")` z. B. 300 dpi für den Druck |
+| **Druck-PDF** | Eine Seite in Druckgröße mit Beschnitt und Schnittmarken | Das Bild ist eingerechnet (300 dpi, RGB); Beispiel 169 |
 | **Plotter** | Nur Linien in mm, optimiert, eine Ebene pro Farbe | Für AxiDraw, iDraw, vpype; Flächen als Umriss oder gefüllt, siehe [Plotten](#plotten-laser--3d-druck) |
 | **Laser / Schneideplotter / STL** | Dateien für andere Maschinen | per Kommandozeile, siehe [Plotten, Laser & 3D-Druck](#plotten-laser--3d-druck) |
 | **MP4 / WebM** | Video der Animation | braucht ffmpeg |
@@ -1326,6 +1369,8 @@ python3 -m plotart sketch meine_skizze.py --png      # Skizze → output/meine_s
 python3 -m plotart sketch 03 -s 42 -n 5 --png        # Beispiel 03, Seeds 42–46
 python3 -m plotart sketch 06 -p "Zellgröße=30" --plotter --pen 0.3
 python3 -m plotart sketch 05 -o druck.png --scale 23.6   # 600 dpi (Pixel pro mm)
+python3 -m plotart sketch 169 --pdf --beschnitt 3        # Druck-PDF mit Beschnitt und Schnittmarken
+python3 -m plotart sketch bild.png --png --scale 4       # Bild mit eingebettetem Code neu und größer rechnen
 python3 -m plotart sketch 14 --mp4 --gif             # Animation → output/14_partikel_spuren_1.mp4 + .gif
 python3 -m plotart sketch anim.py --mp4 --frames 600 --fps 60 --scale 2   # 10 s, 60 fps, doppelte Auflösung
 python3 -m plotart sketch anim.py --png-seq          # alle Bilder als PNG (ZIP)
@@ -1426,6 +1471,9 @@ plotart/
 │   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 │   ├── fills.py       Flächen füllen · strokefont.py + hershey.json: Einstrich-Schriften · laser.py, stl.py: Dateien für Maschinen
+│   ├── recipe.py      Code, Seed und Regler in PNG/SVG · palettes.py: eigene Paletten · errors.py: verständliche Fehler
+│   ├── live_inputs.py Webcam und Sensoren · printpdf.py: Druck-PDF mit Beschnitt
+├── course.py          eingebauter Kurs: Lektionen und Prüfung der Aufgaben
 ├── machines/          Plotter und Laser ansteuern: Geräte, Planung, Protokolle, simulierte Platinen, Simulation
 ├── live/              Live-Verbindung: WebSocket, Vermittlung, Bild/Linien/Körper, Ordner für die Programme
 ├── cables/            die Bausteine (Ops) für cables
@@ -1440,7 +1488,7 @@ plotart/
 ├── embed/             Einbetten: component/ (React-Komponente, Kopierseite), react/ (Startprojekt mit React Three Fiber)
 ├── blender/           Blender-Anbindung: Szene, Geometrie, Aufbau (bpy), Add-on, Paket
 ├── generators/        fertige Plotter-Generatoren
-├── static/            Studio (studio.html, studio.css, ui.js), Ausgabefenster, Generator-Seite, Code-Editor (CodeMirror 5, MIT),
+├── static/            Studio (studio.html, studio.css, ui.js, extras.js, inputs.js, course.js), Ausgabefenster, Generator-Seite, Code-Editor (CodeMirror 5, MIT),
 │                      Symbole (icons.svg), Schriften (fonts/), Vorschaubilder der Beispiele (thumbs/), LIZENZEN.txt
 ├── bridge.py          gemeinsame Schnittstelle für Server, Worker-Prozess und Browser
 ├── web.py             lokaler Server (Skizzen in eigenem Prozess mit Zeitlimit, Export-Jobs)
@@ -1449,7 +1497,7 @@ plotart/
 tools/build_web.py     baut die Browser-Version (Pyodide)
 tools/release.py       legt eine neue Version an (Text aus docs/neu/, Ergebnis in plotart/CHANGELOG.md)
 tools/build_thumbs.py  rechnet fehlende Vorschaubilder für neue Beispiele
-docs/                  To-do-Liste (ROADMAP.md), cables, TouchDesigner, Live-Verbindung, Bibliotheken, Spickzettel von-processing.md, Algorithmic-Art-Musterwerk
+docs/                  To-do-Liste (ROADMAP.md), cables, TouchDesigner, Live-Verbindung, Bibliotheken, Sensoren (Arduino), Spickzettel von-processing.md, Algorithmic-Art-Musterwerk
 ```
 
 ## Ausblick
@@ -1462,8 +1510,7 @@ docs/                  To-do-Liste (ROADMAP.md), cables, TouchDesigner, Live-Ver
 - Alles Weitere steht in der **[To-do-Liste](docs/ROADMAP.md)**:
   - Website-Anbindung
   - KI-Assistent
-  - neue Eingaben und Ausgabemaschinen
-  - Kurs
+  - weitere Eingaben (Körper-Tracking, Live-Daten) und Ausgabemaschinen
   - Desktop-App
 
 ## Tests

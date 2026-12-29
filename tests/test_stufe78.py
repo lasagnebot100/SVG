@@ -319,7 +319,7 @@ class SkillAndLibraryTests(unittest.TestCase):
         page = build_viewer(src, 5, {"Raster": 9, "__keys__": {}})
         self.assertIn("<title>Geordnete Unruhe</title>", page)
         self.assertIn('{"Raster": 9}', page)                 # internal keys are dropped
-        self.assertNotIn("%%", page)
+        self.assertNotRegex(page, r"%%[A-Z_]+%%")              # every placeholder is filled
         self.assertNotIn("</script>\n<script>", page.split("const SOURCE")[1].split("const FILES")[0])
         files = package_files()
         self.assertIn("plotart/bridge.py", files)

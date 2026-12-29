@@ -670,7 +670,7 @@ window.NodeEditor = (() => {
     } catch (e) { show(false); toast("Baustein-Ansicht: " + e.message, 5000); }
   }
   function codeLoaded(src) {                                         // setCode() im Studio: anderes Beispiel, andere Datei …
-    if (applying) return;
+    if (applying) return true;                                       // true = nur ein Baustein geändert, dieselbe Skizze
     req++; clearTimeout(timer);
     if (state.lang === "python" && src.includes("\n" + MARK)) openCode(src, false);
     else if (active) show(false);

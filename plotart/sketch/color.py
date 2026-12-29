@@ -41,6 +41,9 @@ PALETTES: dict[str, list[str]] = {
     "mono": ["#f5f5f2", "#1a1a1a", "#555555", "#999999", "#d0d0d0"],
 }
 
+# the user's own palettes (filled per run, see palettes.py)
+USER_PALETTES: dict[str, list[str]] = {}
+
 
 @dataclass(frozen=True)
 class Color:

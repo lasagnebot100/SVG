@@ -366,7 +366,7 @@ class TestFile(NodeCase):
         for name in ("nodes.js", "nodes.css"):
             self.assertIn(f'"{name}"', page)
             self.assertTrue((STATIC / FILES["/" + name][0]).is_file())
-            self.assertIn(name, (ROOT / "tools" / "build_web.py").read_text(encoding="utf-8"))
+            # the copy for the browser version: tests/test_studio_ui.py, WebBuild
 
 
 class TestNewKinds(NodeCase):
