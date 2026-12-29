@@ -88,6 +88,21 @@ def prepare_sketch(source: str, folder: str | Path) -> int:
     return offset
 
 
+def copy_data(source: str, sketch: Path, assets=None, example=None):
+    """Fill the sketch's data folder: files of `assets` named in the code, everything a library example brings."""
+    if example:
+        example = Path(example)
+        if (example / "data").is_dir():
+            shutil.copytree(example / "data", sketch / "data", dirs_exist_ok=True)
+        for java in example.glob("*.java"):
+            shutil.copy2(java, sketch / java.name)
+    if assets and Path(assets).is_dir():
+        for path in Path(assets).iterdir():
+            if path.is_file() and not path.name.startswith(".") and path.name in source:
+                (sketch / "data").mkdir(exist_ok=True)
+                shutil.copy2(path, sketch / "data" / path.name)
+
+
 def has_draw(source: str) -> bool:
     return re.search(r"\bvoid\s+draw\s*\(", source) is not None
 
@@ -103,8 +118,12 @@ _COMPILE_ERR = re.compile(rf"{SKETCH_NAME}\.pde:(\d+):\d+:\d+:\d+:\s*(.*)")
 
 
 def run_pde(source: str, frames: int | None = None, seed: int = 1, timeout: float = 120.0,
-            workdir: str | Path | None = None) -> dict:
-    """Run a .pde sketch → {"frames": [png bytes …], "width", "height", "log", "error": {message, line} or None}."""
+            workdir: str | Path | None = None, assets: str | Path | None = None,
+            example: str | Path | None = None) -> dict:
+    """Run a .pde sketch → {"frames": [png bytes …], "width", "height", "log", "error": {message, line} or None}.
+
+    assets: folder whose files the sketch may load by name; example: sketch folder of a library example,
+    its data files come along."""
     found = find_processing()
     if found is None:
         raise ProcessingError("Processing wurde nicht gefunden. Installieren von https://processing.org/download "
@@ -117,6 +136,7 @@ def run_pde(source: str, frames: int | None = None, seed: int = 1, timeout: floa
         sketch, build, out = root / SKETCH_NAME, root / "build", root / "bilder"
         out.mkdir()
         offset = prepare_sketch(source, sketch)
+        copy_data(source, sketch, assets, example)
         env = {**os.environ, "PLOTART_OUT": str(out), "PLOTART_FRAMES": str(frames), "PLOTART_SEED": str(int(seed))}
         t0 = time.perf_counter()
         log, timed_out = _watch(_command(exe, kind, sketch, build), env, timeout)
