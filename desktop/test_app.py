@@ -179,7 +179,7 @@ def main():
         assert "PAKET 256" in str(r.get("log")), r
 
         step("Update per Klick")
-        page.evaluate("() => { setCode(\"size(70, 70)\\nbackground('orchid')  # noch nicht gespeichert\"); persist(); }")
+        page.evaluate("() => { setCode(\"size(70, 70)\\nbackground('#da70d6')  # noch nicht gespeichert\"); persist(); }")
         marker = APP / "python/Lib/this.py"                                        # der Installer muss die Datei wiederherstellen
         marker.unlink()
         page.wait_for_selector("#appUpdate", timeout=20000)

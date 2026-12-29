@@ -901,6 +901,7 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
         print("\nBeendet.")
     finally:
         if ipv6 is not None:
+            ipv6.shutdown()                          # erst anhalten, sonst meldet Windows beim Schließen einen Fehler
             ipv6.server_close()
         if Handler.plot is not None:                 # never leave a machine running without its controls
             Handler.plot.stop()
