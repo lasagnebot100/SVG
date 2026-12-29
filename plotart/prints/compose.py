@@ -163,6 +163,8 @@ class Sheet:
             st = it.style
             if it.kind != "background" and st.blend not in ("normal", "blend", "", None):
                 return "Mischmodus"
+            if it.layer is not None and not it.layer.plain:
+                return "Ebenen, die sich mischen"
             paints = [it.data.get("paint", st.fill)] if it.kind == "background" else \
                 [] if it.kind == "image" else [st.fill, st.stroke if st.weight > 0 else None]
             if isinstance(st.stroke, Gradient) and st.weight > 0 and it.kind not in ("background", "image"):

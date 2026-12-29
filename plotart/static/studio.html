@@ -17,6 +17,7 @@
 </script>
 <link rel="stylesheet" href="nodes.css">
 <link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="werkbank.css">
 <link rel="stylesheet" href="druck.css">
 </head>
 <body data-lang="python">
@@ -29,9 +30,9 @@
   <button class="btn" id="palBtn" title="Befehle, Beispiele und Skizzen suchen"><svg class="ic"><use href="icons.svg#search"/></svg>Suchen … <kbd>Strg K</kbd></button>
   <span class="grow"></span>
   <button class="btn ghost" id="help" title="Alle Funktionen und Tastenkürzel (F1)"><svg class="ic"><use href="icons.svg#circle-help"/></svg><span class="lbl">Hilfe</span></button>
-  <button class="btn ghost icon" id="themeBtn" title="Aussehen: hell, dunkel oder wie das System" aria-haspopup="menu"><svg class="ic"><use href="icons.svg#contrast"/></svg></button>
+  <button class="btn ghost icon" id="themeBtn" title="Aussehen, Arbeitsbereiche und Tastenkürzel" aria-haspopup="menu"><svg class="ic"><use href="icons.svg#contrast"/></svg></button>
   <button class="btn strong" id="goExport" title="Bild, Video, Plotter, 3D und mehr"><svg class="ic"><use href="icons.svg#download"/></svg><span class="lbl">Exportieren</span></button>
-  <input type="file" id="fileIn" accept=".py,.pde,.js,.R,.r,.kt,.png,.svg,text/x-python,text/javascript,text/plain" hidden>
+  <input type="file" id="fileIn" accept=".plotart,.py,.pde,.js,.R,.r,.kt,.png,.svg,text/x-python,text/javascript,text/plain" hidden>
 </header>
 <main>
   <section class="col editor-col" aria-label="Editor">
@@ -41,6 +42,7 @@
         <option value="python">Python</option><option value="processing">Processing (Java)</option>
         <option value="p5">p5.js (JavaScript)</option><option value="r">R</option><option value="kotlin">Kotlin (gȧrt)</option></select>
       <button class="btn pde-only" id="convertPde" title="Den Processing-Sketch nach plotart-Python übertragen"><svg class="ic"><use href="icons.svg#arrow-left-right"/></svg>Nach plotart</button>
+      <button class="btn ghost icon py-only" id="snipBtn" title="Codebausteine einfügen (Strg/⌘ + J)"><svg class="ic"><use href="icons.svg#braces"/></svg></button>
       <span class="grow"></span>
       <input type="number" id="pdeFrames" class="frames-only" min="1" max="600" value="120" title="Anzahl der Bilder bei Animationen" aria-label="Anzahl der Bilder">
       <button class="switch py-only" id="live" role="switch" title="Bei jeder Änderung automatisch ausführen">Auto</button>
@@ -57,8 +59,12 @@
     <div class="stage" id="stage"><canvas class="ruler" id="rulerX" aria-hidden="true"></canvas><canvas class="ruler" id="rulerY" aria-hidden="true"></canvas>
       <div class="busy" id="busy" role="status"><div><span id="busyMsg">rechnet …</span><button class="btn small" id="cancel" hidden><svg class="ic"><use href="icons.svg#x"/></svg>Abbrechen</button></div></div>
       <button id="stageErr" title="Zur Zeile im Code springen" hidden><svg class="ic"><use href="icons.svg#triangle-alert"/></svg><span></span></button>
-      <div class="sheet" id="sheet"><div id="svgView"></div><canvas id="animView" hidden></canvas><iframe id="p5View" sandbox="allow-scripts" aria-label="Bild der Skizze" hidden></iframe></div>
-      <div class="stagetools"><button class="btn icon" id="editorBtn" title="Editor aus- und einblenden (Strg/⌘ + B)"><svg class="ic"><use href="icons.svg#panel-left"/></svg></button></div>
+      <div class="sheet" id="sheet"><div id="svgView"></div><canvas id="animView" hidden></canvas><iframe id="p5View" sandbox="allow-scripts" aria-label="Bild der Skizze" hidden></iframe>
+        <div id="abLayer" hidden><img id="abPic" alt="Bild A"><div id="abLine" role="slider" tabindex="0" aria-label="Trennlinie zwischen A und B" aria-valuemin="0" aria-valuemax="100"></div></div>
+        <div id="editLayer" hidden></div></div>
+      <div class="stagebar" id="editBar" role="toolbar" aria-label="Im Bild arbeiten" hidden></div>
+      <div class="stagebar" id="abBar" role="toolbar" aria-label="Zwei Bilder vergleichen" hidden></div>
+      <div class="stagetools"><button class="btn icon" id="editorBtn" title="Editor aus- und einblenden (Strg/⌘ + B)"><svg class="ic"><use href="icons.svg#panel-left"/></svg></button><button class="btn icon" id="abBtn" title="Dieses Bild festhalten und mit dem nächsten vergleichen (A)"><svg class="ic"><use href="icons.svg#columns-2"/></svg></button></div>
       <div class="zoom"><button class="btn icon" id="zoomOut" title="Verkleinern (−)"><svg class="ic"><use href="icons.svg#zoom-out"/></svg></button><button class="btn" id="zoomVal" title="Originalgröße (1 px = 1 px)">100 %</button><button class="btn icon" id="zoomIn" title="Vergrößern (+)"><svg class="ic"><use href="icons.svg#zoom-in"/></svg></button><button class="btn icon" id="zoomFit" title="Ganzes Bild zeigen (0)"><svg class="ic"><use href="icons.svg#maximize"/></svg></button></div></div>
     <div class="timeline" id="timeline">
       <div class="group">
@@ -102,6 +108,7 @@
       <button class="btn" id="dice" title="Zufälliger neuer Seed (Strg/⌘ + Umschalt + Enter)"><svg class="ic"><use href="icons.svg#dices"/></svg><span class="lbl">Würfeln</span></button>
       <button class="btn py-only" id="variants" title="Viele Seeds auf einen Blick (V)"><svg class="ic"><use href="icons.svg#layout-grid"/></svg><span class="lbl">Varianten</span></button>
       <button class="btn py-only" id="favBtn" title="Seed und Regler als Favorit merken (F)"><svg class="ic"><use href="icons.svg#star"/></svg><span class="lbl">Merken</span></button>
+      <button class="btn py-only" id="editBtn" aria-pressed="false" title="Formen und Punkte im Bild mit der Maus verschieben (E)"><svg class="ic"><use href="icons.svg#mouse-pointer-2"/></svg><span class="lbl">Bearbeiten</span></button>
     </div>
   </section>
   <aside class="side" aria-label="Einstellungen">
@@ -126,12 +133,20 @@
     </div>
 
     <div class="panel" id="panel-favs">
-      <div class="panelhead"><h2>Favoriten</h2></div>
+      <div class="panelhead"><h2>Favoriten</h2><button class="btn small desktop-only" id="favAll" title="Jeden Favoriten als PNG speichern, im Hintergrund" hidden>Alle als PNG</button></div>
       <div class="favs" id="favs"></div>
       <p class="empty" id="favEmpty">Noch keine Favoriten für diese Skizze. „Merken“ unter dem Bild (Taste F) hält Seed und Regler fest; ein Klick auf den Favoriten holt sie zurück.</p>
       <h3 id="trailHead">Letzte Bilder</h3>
       <div class="favs" id="trail"></div>
       <p class="empty" id="trailEmpty">Hier sammeln sich die letzten 40 Bilder, samt Code, Seed und Reglern. Ein Klick holt eines zurück. Beim Schließen des Studios wird die Liste geleert.</p>
+    </div>
+
+    <div class="panel" id="panel-layers">
+      <div class="panelhead"><h2>Ebenen</h2><button class="btn small" id="layReset" title="Alles wieder so, wie es im Code steht" hidden>Zurücksetzen</button></div>
+      <div id="layList" role="list"></div>
+      <div id="layEmpty"><p class="empty">Diese Skizze hat noch keine Ebenen. Alles, was eingerückt unter <code>with layer("Himmel"):</code> steht, kommt auf die Ebene „Himmel“.</p>
+        <button class="btn small" id="layNew">Ebene in den Code einfügen</button></div>
+      <p class="empty" id="layHint" hidden>Oben in der Liste liegt vorne. Zum Umordnen am Griff ziehen. Gesperrte Ebenen lassen sich im Bild nicht anfassen.</p>
     </div>
 
     <div class="panel" id="panel-colors">
@@ -191,9 +206,11 @@
 
     <div class="panel" id="panel-export">
       <div class="panelhead"><h2>Exportieren</h2></div>
+      <section id="jobBox" hidden><h3>Warteschlange<button class="btn small" id="jobClear" title="Fertige Einträge aus der Liste nehmen. Die Dateien bleiben.">Aufräumen</button></h3><div id="jobList"></div></section>
       <details class="exp" name="export" open id="exImage"><summary><svg class="ic"><use href="icons.svg#image"/></svg><b>Bild</b><small>PNG<span class="py-only"> oder SVG</span></small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
         <div class="field py-only"><label for="pngScale"><span>PNG-Auflösung</span></label><select id="pngScale"></select></div>
         <button class="btn primary wide" id="expPng" title="PNG in der eingestellten Auflösung">PNG speichern</button>
+        <button class="btn wide desktop-only py-only" id="expBack" style="margin-top:8px" title="Für große oder langsame Bilder: Du kannst inzwischen weiterarbeiten">PNG im Hintergrund rechnen</button>
         <button class="btn wide py-only" id="expSvg" style="margin-top:8px" title="Farb-SVG herunterladen (bei Animationen: aktuelles Bild)">SVG speichern</button>
         <label class="check" style="margin:14px 0 0" title="Zieh das Bild später ins Studio, um weiterzuarbeiten. Wer das Bild bekommt, kann auch den Code lesen."><input type="checkbox" id="expRecipe"> Code, Seed und Regler ins Bild</label>
         <button class="btn wide p5-only" id="p5Rec" style="margin-top:8px" title="Video aufnehmen (WebM) – nochmals klicken beendet die Aufnahme"><svg class="ic"><use href="icons.svg#circle"/></svg><span>Video aufnehmen</span></button></div></details>
@@ -325,10 +342,11 @@
     <button class="phone-only" id="railCode"><svg class="ic"><use href="icons.svg#code-xml"/></svg>Code</button>
     <button data-panel="params"><svg class="ic"><use href="icons.svg#sliders-horizontal"/></svg>Regler</button>
     <button data-panel="favs" class="py-only"><svg class="ic"><use href="icons.svg#star"/></svg>Favoriten<span class="badge" id="favCount"></span></button>
+    <button data-panel="layers" class="py-only"><svg class="ic"><use href="icons.svg#layers"/></svg>Ebenen</button>
     <button data-panel="colors" class="py-only"><svg class="ic"><use href="icons.svg#palette"/></svg>Farben</button>
     <button data-panel="inputs" class="py-only"><svg class="ic"><use href="icons.svg#camera"/></svg>Eingänge</button>
     <button data-panel="data" class="desktop-only py-only"><svg class="ic"><use href="icons.svg#database"/></svg>Daten</button>
-    <button data-panel="export"><svg class="ic"><use href="icons.svg#download"/></svg>Export</button>
+    <button data-panel="export"><svg class="ic"><use href="icons.svg#download"/></svg>Export<span class="badge" id="jobCount"></span></button>
     <button data-panel="connect" class="desktop-only py-only"><svg class="ic"><use href="icons.svg#arrow-left-right"/></svg>Verbinden<span class="badge" id="connectCount"></span></button>
     <span class="grow"></span>
     <button data-panel="course" class="py-only"><svg class="ic"><use href="icons.svg#graduation-cap"/></svg>Kurs</button>
@@ -476,6 +494,11 @@
   </div>
 </div>
 <div class="plotpill" id="plotPill" hidden><button class="btn ghost" id="pillOpen"></button><button class="btn stop" id="pillStop">Stoppen</button></div>
+<div class="overlay" id="tune" role="dialog" aria-label="Anpassen">
+  <header><h2>Anpassen</h2><div class="seg" id="tuneTabs"><button class="btn" data-tab="keys">Tastenkürzel</button><button class="btn" data-tab="snips">Codebausteine</button><button class="btn" data-tab="spaces">Arbeitsbereiche</button></div><span class="grow"></span>
+    <button class="btn icon" id="tuneClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
+  <div id="tuneBody"></div>
+</div>
 <div class="drawer" id="drawer" role="dialog" aria-label="Hilfe">
   <header><h2>Hilfe</h2><input type="search" id="refSearch" placeholder="Funktion suchen" aria-label="Funktion suchen">
     <button class="btn ghost icon" id="closeHelp" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
@@ -498,6 +521,7 @@
 <script src="extras.js"></script>
 <script src="inputs.js"></script>
 <script src="course.js"></script>
+<script src="werkbank.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const TOKEN = (() => {
@@ -507,13 +531,35 @@ const TOKEN = (() => {
 })();
 const httpBackend = {
   standalone: false,
-  async call(cmd, body) {
+  async post(cmd, body) {
     const r = await fetch("/api/" + cmd, { method: "POST",
       headers: { "Content-Type": "application/json", "X-Plotart-Token": TOKEN }, body: JSON.stringify(body) });
     const j = await r.json();
     if (!r.ok || j.error) throw new Error(j.error || r.statusText);
     return j;
   },
+  // Vom Bild zählt immer nur der neueste Stand: Während eines gerechnet wird, wartet höchstens ein weiterer.
+  // Rechnet das alte schon zu lange, wird es abgebrochen, damit das neue sofort drankommt.
+  running: null, waiting: null, patience: 1000,
+  call(cmd, body) {
+    if (cmd !== "sketch_run") return this.post(cmd, body);
+    this.waiting?.reject(new Error("veraltet"));
+    if (!this.running) return this.start(body);
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => { if (this.waiting) this.stop(); }, Math.max(0, this.patience - (performance.now() - this.running)));
+    return new Promise((resolve, reject) => { this.waiting = { body, resolve, reject }; });
+  },
+  async start(body) {
+    this.running = performance.now();
+    try { return await this.post("sketch_run", body); }
+    finally {
+      this.running = null; clearTimeout(this.timer);
+      const next = this.waiting; this.waiting = null;
+      if (next) this.start(next.body).then(next.resolve, next.reject);
+    }
+  },
+  stop() { return this.post("sketch_cancel", {}).catch(() => {}); },
+  cancel() { this.waiting?.reject(new Error("Abgebrochen")); this.waiting = null; return this.stop(); },
 };
 const backend = window.PLOTART_BACKEND || httpBackend;
 const DESKTOP = !backend.standalone;
@@ -532,8 +578,9 @@ function persist() {
     Extras.noteState();
     localStorage.setItem(STORE, JSON.stringify({ source: state.sources.python ?? getCode(), seed: state.seed,
       params: state.params, live: state.live, file: state.file, keys: state.keys,
-      lang: state.lang, sources: state.sources }));
+      lang: state.lang, sources: state.sources, time: Date.now() }));
   } catch (e) {}
+  Werkbank.noteState();
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function fmtNum(v, d = 1) { return Number(v).toLocaleString("de-AT", { maximumFractionDigits: d }); }
@@ -594,7 +641,8 @@ function onCodeChange() {
   persist();
   updateFileLabel();
   liveCodeChanged();
-  if (state.live) { clearTimeout(codeTimer); codeTimer = setTimeout(() => run(0), 550); }
+  if (Werkbank.scrubbing()) { if (!live.on) runSoon(); else live.source = getCode(); }       // Zahl wird gerade gezogen
+  else if (state.live) { clearTimeout(codeTimer); codeTimer = setTimeout(() => run(0), 550); }
 }
 function clearErrorLine() {
   if (cm && state.errorLine != null) { cm.removeLineClass(state.errorLine, "background", "cm-error-line"); }
@@ -607,10 +655,17 @@ function markErrorLine(line) {
 }
 
 // ================================================================== running
-let runTimer = null;
+let runTimer = null, soonTimer = null;
 function run(delay = 0) {
-  clearTimeout(runTimer);
+  clearTimeout(runTimer); clearTimeout(soonTimer); soonTimer = null;
   runTimer = setTimeout(runNow, delay);
+}
+// Beim Ziehen an Reglern, Zahlen und Punkten: gleich rechnen statt auf eine Pause zu warten. Der Rechenkern nimmt
+// immer den neuesten Stand; Sprachen mit eigenem Programm (Processing, R, Kotlin) warten weiterhin auf die Pause.
+function runSoon() {
+  if (state.lang !== "python") return run(120);
+  clearTimeout(runTimer);
+  soonTimer ??= setTimeout(() => { soonTimer = null; runNow(); }, 25);
 }
 
 let cancelTimer = null;
@@ -620,15 +675,23 @@ function setBusy(on, msg = "rechnet …") {
   $("cancel").hidden = true;
   if (on) {
     $("busyMsg").textContent = msg;
-    if (backend.cancel) cancelTimer = setTimeout(() => { $("cancel").hidden = false; }, 4000);
+    // am Computer steht ein Ersatz-Prozess bereit, im Browser muss Python neu laden: daher dort später anbieten
+    if (backend.cancel && (state.lang === "python" || !DESKTOP)) cancelTimer = setTimeout(() => { $("cancel").hidden = false; }, DESKTOP ? 600 : 4000);
   }
 }
 $("cancel").onclick = () => {
+  state.req++;                                   // auch ein schon wartender Lauf zählt nicht mehr
+  if (live.on) stopLive(true);
   backend.cancel();
   setBusy(false);
   anim.gen++;
-  $("console").innerHTML = '<span class="err">Abgebrochen. Python wird neu gestartet …</span>';
+  $("console").innerHTML = `<span class="muted">Abgebrochen.${DESKTOP ? "" : " Python wird neu gestartet …"}</span>`;
 };
+// Dauert ein einzelnes Bild einer Animation lange, soll man es abbrechen können
+function whenSlow(promise) {
+  const timer = setTimeout(() => setBusy(true, "rechnet ein langes Bild …"), 1200);
+  return promise.finally(() => { clearTimeout(timer); if ($("busyMsg").textContent === "rechnet ein langes Bild …") setBusy(false); });
+}
 
 function paramsWithKeys(params = state.params) {
   const keys = Object.fromEntries(Object.entries(state.keys).filter(([, v]) => v.length));
@@ -650,8 +713,12 @@ async function runNow() {
   $("sheet").classList.add("stale");
   persist();
   try {
-    const res = await backend.call("sketch_run", sketchPayload());
-    if (id !== state.req) return;
+    const res = await Werkbank.compute(sketchPayload());
+    if (id !== state.req) {                                // schon überholt, aber fertig: als Zwischenstand zeigen
+      if (!res.sketch_error && !live.on && state.lang === "python" && id > (state.shown || 0)) Werkbank.preview(res);
+      return;
+    }
+    state.shown = id;
     showLog(res);
     // on errors keep the previous sliders (params after the error line were never declared)
     if (res.sketch_error) { markErrorLine(res.sketch_error.line); stopAnimation(false); return; }
@@ -665,7 +732,8 @@ async function runNow() {
     updatePngScales();
     loadAudio(res.audio);
     updateConcept(getCode());
-    if (res.animated) {
+    Werkbank.ran(res);
+    if (res.animated && !Werkbank.editing()) {
       startAnimation(res);
       if (live.on) { stopAnimation(false); setPlaying(false); if (!live.hot) live.restart = true; }
       else if (res.interactive && !state.hintedLive) {
@@ -675,10 +743,11 @@ async function runNow() {
     } else {
       if (live.on) stopLive(true);
       stopAnimation(true);
-      $("svgView").innerHTML = res.svg.replace(/^<\?xml[^>]*>\s*/, "");
+      Werkbank.showStill(res);
       toOutput({ type: "still", svg: res.svg });
     }
     fitSheet();
+    Werkbank.shown();
     Extras.pictured();
     const dims = `${fmtNum(res.width)} × ${fmtNum(res.height)} ${res.unit}`;
     $("status").innerHTML = `<span>Leinwand <b>${dims}</b></span><span>Formen <b>${res.items.toLocaleString("de-AT")}</b></span>` +
@@ -837,7 +906,7 @@ async function fetchFrames(gen) {
     if (anim.bytes > 400e6) { appendLog("Vorschau-Puffer voll (400 MB) – für die ganze Animation bitte exportieren.\n", "muted"); return; }
     let r;
     try {
-      r = await backend.call("anim_frames", { ...payload, start: anim.next, count: 12, budget_ms: 300 });
+      r = await whenSlow(backend.call("anim_frames", { ...payload, start: anim.next, count: 12, budget_ms: 300 }));
     } catch (e) {
       if (gen === anim.gen && e.message !== "Abgebrochen") appendLog(e.message + "\n", "err");
       return;
@@ -990,7 +1059,7 @@ function buildParams(specs) {
         if (spec && spec.live) p5Post({ type: "set", name: p.name, value: val }); else run(120);
         return;
       }
-      if (!live.on) run(120);
+      if (!live.on) runSoon();
     };
     if (p.kind === "choice") {
       input = document.createElement("select");
@@ -1334,8 +1403,8 @@ async function liveLoop(gen) {
     let r;
     try {
       const video = { kind: $("tlVideo").value || null, width: parseInt($("tlVideoRes").value, 10) };
-      r = await backend.call("anim_live", { ...sketchPayload(), source: live.source ?? getCode(), hot: live.hot,
-                                            input, events, restart: live.restart, video });
+      r = await whenSlow(backend.call("anim_live", { ...sketchPayload(), source: live.source ?? getCode(), hot: live.hot,
+                                                     input, events, restart: live.restart, video }));
     } catch (e) {
       if (gen === live.gen && e.message !== "Abgebrochen" && e.message !== "veraltet") { appendLog(e.message + "\n", "err"); stopLive(true); }
       return;
@@ -1557,7 +1626,7 @@ $("vidStart").onclick = async () => {
       scale: parseFloat($("vidScale").value) || 1, frames: parseInt($("vidFrames").value) || null,
       fps: parseFloat($("vidFps").value) || null, name: fileStem() });
   } catch (e) { $("vidResult").className = "vidmsg err"; $("vidResult").textContent = e.message; return; }
-  $("vidJob").hidden = false; $("vidStart").disabled = true;
+  $("vidJob").hidden = false;
   pollJob(job.id);
 };
 $("vidCancel").onclick = () => job && backend.call("export_cancel", { id: job.id }).catch(() => {});
@@ -1568,12 +1637,14 @@ async function pollJob(id) {
   catch (e) { st = { state: "error", error: e.message }; }
   if (st.state === "running") {
     const pct = st.total ? 100 * st.progress / st.total : 0;
-    $("vidBar").style.width = pct + "%";
-    $("vidMsg").textContent = `Bild ${st.progress} / ${st.total || "?"} · ${fmtNum(st.seconds)} s`;
+    if (id === job.id) {                                   // die übrigen stehen in der Warteschlange oben
+      $("vidBar").style.width = pct + "%";
+      $("vidMsg").textContent = st.waiting ? "wartet, bis der vorige Export fertig ist" : `Bild ${st.progress} / ${st.total || "?"} · ${fmtNum(st.seconds)} s`;
+    }
     setTimeout(() => pollJob(id), 400);
     return;
   }
-  $("vidJob").hidden = true; $("vidStart").disabled = false; $("vidBar").style.width = "0";
+  if (id === job.id) { $("vidJob").hidden = true; $("vidBar").style.width = "0"; }
   const box = $("vidResult");
   if (st.state === "done") {
     const href = st.url + (TOKEN ? "?token=" + encodeURIComponent(TOKEN) : "");
@@ -1743,6 +1814,7 @@ async function fileMenu() {
   if (DESKTOP) items.push({ label: "Speichern unter …", icon: "file-plus", kbd: "⇧ " + MOD + "S", fn: () => save(true) });
   if (DESKTOP && state.file) items.push({ label: "Frühere Fassungen", icon: "history", info: state.versions?.length ? String(state.versions.length) : "keine",
     disabled: !state.versions?.length, fn: historyMenu });
+  items.push(...Werkbank.fileItems());
   items.push({ label: "Vom Gerät öffnen …", icon: "folder-open", fn: () => $("fileIn").click() });
   if (DESKTOP) {
     items.push("-", { head: "Zuletzt geändert" });
@@ -1782,6 +1854,7 @@ setInterval(async () => {
 $("savePy").onclick = (e) => save(e.shiftKey);
 $("fileIn").onchange = async () => {
   const f = $("fileIn").files[0]; if (!f) return;
+  if (Werkbank.isProject(f)) { $("fileIn").value = ""; Werkbank.openProject(f); return; }
   if (Extras.isPicture(f)) {
     $("fileIn").value = "";
     if (!await Extras.openPicture(f, false)) toast(`In „${f.name}“ steckt keine Skizze. Vielleicht wurde sie beim Hochladen oder Bearbeiten entfernt.`, 5000);
@@ -1799,7 +1872,7 @@ window.addEventListener("beforeunload", (e) => { if (DESKTOP && isDirty()) { e.p
 
 // ================================================================== toolbar & keys
 function newSeed() { state.seed = Math.floor(Math.random() * 999999) + 1; run(0); }
-$("run").onclick = () => run(0);
+$("run").onclick = () => { Werkbank.forget(); run(0); };
 $("nodesBtn").onclick = () => { if (!NodeEditor.isActive()) NodeEditor.toggle(); };
 $("codeBtn").onclick = () => { if (NodeEditor.isActive()) NodeEditor.toggle(); };
 $("dice").onclick = newSeed;
@@ -1832,7 +1905,7 @@ function updateConcept(src) {
 }
 function showAuto() { $("live").classList.toggle("on", state.live); $("live").setAttribute("aria-checked", state.live); }
 $("live").onclick = () => { state.live = !state.live; showAuto(); persist(); if (state.live) run(0); };
-$("resetParams").onclick = () => { state.params = {}; state.specSig = null; run(0); };
+$("resetParams").onclick = () => { state.params = Werkbank.keptParams(); state.specSig = null; run(0); };
 $("shuffleParams").onclick = () => {
   for (const p of state.specs) state.params[p.name] = randomParamValue(p);
   state.specSig = null; run(0);
@@ -1861,14 +1934,14 @@ function openExport(id = state.animated && state.lang === "python" ? "exVideo" :
 $("goExport").onclick = () => openExport();
 const THEMES = [["auto", "Wie das System", "monitor"], ["light", "Hell", "sun"], ["dark", "Dunkel", "moon"]];
 $("themeBtn").onclick = () => UI.menu($("themeBtn"), THEMES.map(([k, label, ic]) => ({ label, icon: ic, sel: UI.theme() === k,
-  info: UI.theme() === k ? "aktiv" : "", fn: () => UI.setTheme(k) })));
+  info: UI.theme() === k ? "aktiv" : "", fn: () => UI.setTheme(k) })).concat(Werkbank.tuneItems()));
 const KEYS = [["Strg/⌘ + K", "Befehle, Beispiele und Skizzen suchen"], ["Strg/⌘ + Enter", "Ausführen"], ["Strg/⌘ + ⇧ + Enter", "Neuer Seed"], ["Alt + ← / →", "Vorheriger oder nächster Seed"],
   ["Strg/⌘ + Z", "Regler oder Seed rückgängig (im Editor: Code)"], ["Strg/⌘ + ⇧ + Z", "Wiederholen"],
   ["V", "Varianten"], ["R", "Regler vergleichen"], ["M", "Meine Skizzen"], ["F", "Als Favorit merken"], ["B", "Beispiele"], ["Strg/⌘ + S", "Speichern (mit ⇧: unter neuem Namen)"], ["Strg/⌘ + O", "Datei-Menü"],
   ["Leertaste", "Animation abspielen oder anhalten"], ["← / →", "Ein Bild zurück oder weiter"], ["Pos1", "Zum Anfang der Animation"], ["I", "Interaktiv-Modus"], ["T", "Takt klopfen (Interaktiv-Modus)"],
   ["0", "Ganzes Bild zeigen"], ["+ / −", "Zoomen (auch mit dem Mausrad)"], ["Strg/⌘ + B", "Editor aus- und einblenden"],
-  ["Strg/⌘ + /", "Zeile auskommentieren"], ["Strg + Leertaste", "Code vervollständigen"], ["F1", "Hilfe"], ["Esc", "Fenster schließen"]];
-$("keyList").querySelector("dl").innerHTML = KEYS.map(([k, t]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd>`).join("");
+  ["Strg/⌘ + /", "Zeile auskommentieren"], ["Strg + Leertaste", "Code vervollständigen"], ["F1", "Hilfe"], ["E", "Im Bild arbeiten"], ["A", "Bild festhalten und vergleichen"], ["Strg/⌘ + J", "Codebaustein einfügen"], ["Alt + ziehen", "Zahl im Code verändern (oder anklicken)"],
+  ["Alt + 1 … 4", "Arbeitsbereich wechseln"], ["Esc", "Fenster schließen"]];
 if (MOD.startsWith("⌘")) $("palBtn").querySelector("kbd").textContent = "⌘ K";
 function openPalette() {
   const py = state.lang === "python", usable = (id) => !$(id).disabled && getComputedStyle($(id)).display !== "none";
@@ -1903,7 +1976,7 @@ function openPalette() {
     py && DESKTOP && { label: "Mit cables verbinden", icon: "arrow-left-right", fn: () => Connect.open("cables"), words: "live textur regler patch" },
     py && DESKTOP && { label: "Mit TouchDesigner verbinden", icon: "arrow-left-right", fn: () => Connect.open("touchdesigner"), words: "live top chop regler" },
     ...Apps.commands(),
-    ...Extras.commands(),
+    ...Extras.commands(), ...Werkbank.commands(),
     { label: "Nur das Bild zeigen", icon: "maximize", fn: UI.soloImage, words: "editor ausblenden vollbild fokus" },
     { label: "Ganzes Bild einpassen", icon: "maximize", kbd: "0", fn: zoomFit, words: "zoom" },
     ...THEMES.map(([k, label, ic]) => ({ label: "Aussehen: " + label.toLowerCase(), icon: ic, fn: () => UI.setTheme(k), words: "theme farbschema dark light" })),
@@ -1912,7 +1985,7 @@ function openPalette() {
     { label: "Was ist neu?", icon: "sparkles", fn: openNews, words: "version neuigkeiten changelog update" },
   ].filter(Boolean);
   const names = { python: "", p5: "p5.js", processing: "Processing", r: "R", kotlin: "Kotlin", ...Langs.names() };
-  UI.palette([{ head: "Befehle", items: cmds },
+  UI.palette([{ head: "Befehle", items: Werkbank.withKeys(cmds) },
     { head: "Meine Skizzen", more: true, items: (state.files || []).map(f => ({ label: f, icon: "file", fn: () => openFile(f) })) },
     { head: "Beispiele", more: true, items: Object.entries(exampleLists()).flatMap(([l, list]) => (list || []).map(ex =>
       ({ label: ex.title, icon: "image", info: names[l], fn: () => loadExample(ex, l), words: ex.name }))) },
@@ -2066,8 +2139,8 @@ async function rollVariants() {
     tile.querySelector("button").onclick = () => saveFavorite({ seed, params, thumb: tile.querySelector("img")?.src });
     tile._job = { seed, params };
   }
-  // render one after another so the first ones appear quickly
-  for (const tile of grid.children) {
+  // the first ones appear quickly; on the computer several at the same time
+  await Werkbank.parallel([...grid.children], async (tile) => {
     if (gen !== vGen) return;
     const { seed, params } = tile._job;
     try {
@@ -2079,7 +2152,7 @@ async function rollVariants() {
       if (gen !== vGen) return;
       tile.classList.add("err"); tile.querySelector(".img").textContent = e.message;
     }
-  }
+  });
 }
 $("variants").onclick = () => { $("vOverlay").classList.add("on"); rollVariants(); };
 $("vRoll").onclick = rollVariants;
@@ -2112,6 +2185,7 @@ function renderFavorites() {
   state.favorites.forEach((f, i) => {
     const d = document.createElement("div"); d.className = "fav";
     const label = f.note || "Seed " + f.seed;
+    d._fav = f;
     d.innerHTML = `<button title="${esc(`Seed ${f.seed}, ${new Date(f.created).toLocaleString("de-AT")}`)}">${f.thumb ? `<img src="${esc(f.thumb)}" alt="">` : ""}<span>${esc(label)}</span></button>` +
       `<div class="tools"><button class="btn small icon" title="Notiz ändern" aria-label="Notiz ändern">${icon("pencil")}</button>` +
       `<button class="btn small icon" title="Entfernen" aria-label="Entfernen">${icon("trash-2")}</button></div>`;
@@ -2129,6 +2203,7 @@ function renderFavorites() {
     };
     box.appendChild(d);
   });
+  Werkbank.favourites(box);
 }
 async function noteFavorite(f) {
   const note = await ask({ title: "Notiz zum Favoriten", ok: "Speichern", input: f.note || "", placeholder: "z. B. für das Poster" });
@@ -2782,6 +2857,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
   stage.addEventListener("drop", (e) => {
     e.preventDefault(); stage.classList.remove("drop");
     const files = [...e.dataTransfer.files];
+    if (files.length === 1 && Werkbank.isProject(files[0])) { Werkbank.openProject(files[0]); return; }
     if (files.length === 1 && files[0].name.endsWith(".py")) {          // a sketch → open it
       files[0].text().then(async t => { if (await confirmDiscard()) { setCode(t); state.file = null; state.savedSource = null; updateFileLabel(); run(0); } });
     } else if (files.length) (async () => {
@@ -2846,6 +2922,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
   run(0);
   loadFavorites();
   if (DESKTOP) { refreshAssets(); refreshHistory(); }
+  Werkbank.started(saved);
 })();
 </script>
 <script src="machines.js"></script>

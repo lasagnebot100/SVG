@@ -383,7 +383,7 @@ def _path_item(paths, style, tag) -> Item:
         if len(pts) >= 2:
             subs.append([("M", *pts[0])] + [("L", *p) for p in pts[1:]])
             closed.append(bool(c))
-    return Item("path", {"subpaths": subs, "closed": closed, "evenodd": len(subs) > 1}, style, None, tag)
+    return Item("path", {"subpaths": subs, "closed": closed, "evenodd": len(subs) > 1}, style, None, tag=tag)
 
 
 def _edited(it: Item, e: dict, tag: str) -> Item:
@@ -407,7 +407,7 @@ def _edited(it: Item, e: dict, tag: str) -> Item:
         st = replace(st, weight=float(e["weight"]) / (k or 1.0))
     if "text" in e and it.kind == "text":
         data = {**data, "s": str(e["text"])}
-    return Item(it.kind, data, st, matrix, tag)
+    return Item(it.kind, data, st, matrix, tag=tag)
 
 
 def apply(items: list, e: dict, width: float, height: float) -> list:
@@ -422,7 +422,7 @@ def apply(items: list, e: dict, width: float, height: float) -> list:
         change = shapes.get(tag) or {}
         if change.get("delete"):
             continue
-        out[tag] = _edited(it, change, tag) if change else Item(it.kind, it.data, it.style, it.matrix, tag)
+        out[tag] = _edited(it, change, tag) if change else Item(it.kind, it.data, it.style, it.matrix, tag=tag)
         if getattr(it, "layer", None) is not None:
             out[tag].layer = it.layer
     keys = list(out)

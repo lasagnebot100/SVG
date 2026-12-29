@@ -14,6 +14,7 @@ from ..noise import Perlin
 from ..params import Param
 from .color import PALETTES, USER_PALETTES, Color, Gradient, color_ramp, hsb, lerp_color, mix_paint, to_color
 from .errors import suggest
+from .layers import BLENDS, PARAM as LAYER_PARAM, Layer, LayerContext, arrange, clean as clean_layers, ordered
 from .png import to_png
 from .three import (I4, Scene3D, from_2d, geo_box, geo_cylinder, geo_ellipsoid, geo_plane, geo_torus, m4_apply,
                     m4_mul, m4_rot_x, m4_rot_y, m4_rot_z, m4_scale, m4_translate)
@@ -63,14 +64,15 @@ class Style:
 
 class Item:
     """One recorded drawing operation."""
-    __slots__ = ("kind", "data", "style", "matrix", "tag")
+    __slots__ = ("kind", "data", "style", "matrix", "layer", "tag")
 
-    def __init__(self, kind, data, style, matrix, tag=None):
+    def __init__(self, kind, data, style, matrix, layer=None, tag=None):
         self.tag = tag                   # number of the shape in files for Inkscape & co. (see edits.py)
         self.kind = kind
         self.data = data
         self.style = style
         self.matrix = matrix
+        self.layer = layer                       # None or a Layer (its name as text, see layers.py)
 
 
 class _PushContext:
@@ -96,8 +98,8 @@ class _CaptureContext:
     def __enter__(self):
         sk = self.sketch
         sk._flush3d()
-        self.saved = sk.items, sk.meshes3d, sk._s3d
-        sk.items, sk.meshes3d, sk._s3d = [], [], None
+        self.saved = sk.items, sk.meshes3d, sk._s3d, sk._layer
+        sk.items, sk.meshes3d, sk._s3d, sk._layer = [], [], None, None
         sk.push()
         sk.reset_matrix()
         if self.colors:
@@ -108,7 +110,7 @@ class _CaptureContext:
         sk = self.sketch
         if kind is None:
             self.img._pil, self.img._luma = sk.snapshot(self.scale)._pil, None
-        sk.items, sk.meshes3d, sk._s3d = self.saved
+        sk.items, sk.meshes3d, sk._s3d, sk._layer = self.saved
         sk.pop()
         return False
 
@@ -162,6 +164,12 @@ class Sketch:
         self._param_keys = self._param_values.pop("__keys__", None) or {}
         # recorded mouse/keyboard input, one entry per frame (live mode → export)
         self.input_track = self._param_values.pop("__input__", None) or []
+        # layers: name → Layer in order of appearance; the Studio's settings come along as a hidden parameter
+        self._layer_set = clean_layers(self._param_values.pop(LAYER_PARAM, None))
+        self.layers: dict[str, Layer] = {}
+        self._layer: Layer | None = None
+        self._hid_background = False         # an opaque background() on a hidden layer still clears the frame
+        self.handles_used: dict[str, dict] = {}      # handle(), handles(): draggable points
         self.param_specs: list[Param] = []
         self.features: dict = {}             # feature("Palette", "nacht") – traits of this variant (editions)
         self.ns: dict | None = None          # namespace of the running sketch
@@ -195,8 +203,12 @@ class Sketch:
     def _add(self, kind, data, style=None):
         if self._s3d is not None and not self._s3d.empty:
             self._flush3d()                   # 2D drawn after 3D lies on top of it
+        if self._layer is not None and not self._layer.visible:
+            if kind == "background" and getattr(data["paint"], "a", 1.0) >= 0.999:
+                self._hid_background = True
+            return
         self.items.append(Item(kind, data, style or self._style,
-                               None if self._matrix == IDENTITY else self._matrix))
+                               None if self._matrix == IDENTITY else self._matrix, self._layer))
 
     def _path(self, subpaths, closed, evenodd=False, fill=True):
         style = self._style if fill else replace(self._style, fill=None)
@@ -236,6 +248,67 @@ class Sketch:
     def clear(self):
         """Löscht alles bisher Gezeichnete."""
         self.items = []
+
+    @api("Leinwand")
+    def layer(self, name=None, opacity=1.0, blend="normal", visible=True):
+        """Ebene: with layer("Himmel"): … oder layer("Himmel") für alles danach; layer() beendet sie.
+        Im Studio lassen sich Ebenen ausblenden, umordnen und mischen (opacity 0–1, blend wie bei blend_mode())."""
+        before = self._layer
+        self._flush3d()                          # 3D shapes so far belong to the layer before
+        name = "" if name is None else str(name).strip()
+        if not name:
+            self._layer = None
+            return LayerContext(self, before)
+        blend = str(blend or "normal").lower()
+        if blend not in BLENDS:
+            hit = suggest(blend, BLENDS)
+            raise SketchError(f"layer(): unbekannter Mischmodus „{blend}“." + (f" Meinst du „{hit}“?" if hit else "")
+                              + f" Möglich: {', '.join(BLENDS)}")
+        lay = self.layers.get(name)
+        if lay is None:
+            lay = self.layers[name] = Layer(name)
+        lay.own = {"opacity": min(1.0, max(0.0, float(opacity))), "blend": blend, "visible": bool(visible)}
+        wish = self._layer_set["set"].get(name, {})
+        lay.opacity = wish.get("opacity", lay.own["opacity"])
+        lay.blend = wish.get("blend", blend)
+        lay.visible = bool(visible) and not wish.get("hidden")
+        self._layer = lay
+        return LayerContext(self, before)
+
+    def arranged(self) -> list:
+        """The shapes so far with every layer collected at its place."""
+        return arrange(self.items, self.layers, self._layer_set["order"])
+
+    def layer_info(self) -> list[dict]:
+        """All layers from bottom to top, for the Studio."""
+        return [{"name": str(n), "opacity": self.layers[n].opacity, "blend": self.layers[n].blend,
+                 "visible": self.layers[n].visible, "own": self.layers[n].own}
+                for n in ordered(self.layers, self._layer_set["order"])]
+
+    def _take_picture(self, scale=None):
+        """What filter() and apply_shader() work on as a picture: the current layer, or without one the whole canvas."""
+        self._flush3d()
+        if self._layer is None:
+            return self.snapshot(scale)
+        kept = self.items                        # opacity and blending of the layer come later, only once
+        self.items = [Item(it.kind, it.data, it.style, it.matrix) for it in kept if it.layer is self._layer]
+        try:
+            return self.snapshot(scale)
+        finally:
+            self.items = kept
+
+    def _put_picture(self, png):
+        """Replace the canvas (or everything on the current layer, at the same place) by one image."""
+        lay = self._layer
+        if lay is not None and not lay.visible:
+            return
+        pic = Item("image", {"png": png, "x": 0, "y": 0, "w": self.width, "h": self.height, "smooth": True},
+                   self._style, None, lay)
+        if lay is None:
+            self.items = [pic]
+            return
+        place = next((i for i, it in enumerate(self.items) if it.layer is lay), len(self.items))
+        self.items = self.items[:place] + [pic] + [it for it in self.items[place:] if it.layer is not lay]
 
     # ------------------------------------------------------------------ colour & style
     @api("Farbe & Stil")
@@ -442,6 +515,8 @@ class Sketch:
         return self._s3d
 
     def _mesh(self, name, geo, colors=None):
+        if self._layer is not None and not self._layer.visible:
+            return
         verts, faces, closed = geo
         world = [m4_apply(self._m4, v) for v in verts]
         st = self._style
@@ -478,7 +553,7 @@ class Sketch:
             style = replace(self._style, fill=fill, stroke=stroke, weight=weight, blend="normal")
             segs = [("M", *pts[0])] + [("L", *p) for p in pts[1:]]
             self.items.append(Item("path", {"subpaths": [segs], "closed": [closed], "evenodd": False,
-                                            "from3d": True}, style, None))
+                                            "from3d": True}, style, None, self._layer))
         sc.faces.clear()
         sc.lines.clear()
 
@@ -537,7 +612,7 @@ class Sketch:
     def polyline3d(self, points):
         """Linienzug durch 3D-Punkte (x, y, z)."""
         st = self._style
-        if st.stroke is None or st.weight <= 0:
+        if st.stroke is None or st.weight <= 0 or self._layer is not None and not self._layer.visible:
             return
         world = [m4_apply(self._m4, tuple(map(float, p))) for p in points]
         stroke = st.stroke.average() if isinstance(st.stroke, Gradient) else st.stroke
@@ -1036,7 +1111,7 @@ class Sketch:
         self._flush3d()
         scale = scale or px_per_unit(self, dpi=150)
         canvas = PillowCanvas(self.width, self.height, scale)
-        canvas.draw(self.items)
+        canvas.draw(self.arranged())
         return Img(canvas.image())
 
     @api("Pixel & Filter")
@@ -1053,15 +1128,13 @@ class Sketch:
 
     @api("Pixel & Filter")
     def filter(self, kind, amount=None):
-        """Filter auf die ganze Leinwand: BLUR, GRAIN, POSTERIZE, THRESHOLD, INVERT, GRAY, PIXELATE, DITHER, …"""
+        """Filter auf die ganze Leinwand (in einer Ebene: nur auf diese): BLUR, GRAIN, POSTERIZE, THRESHOLD, INVERT, GRAY, PIXELATE, DITHER, …"""
         if callable(kind) or kind is None:            # Python's built-in filter(function, iterable)
             import builtins
             return builtins.filter(kind, amount)
-        img = self.snapshot().filter(kind, amount, seed=self.rng.randrange(1 << 30))
-        self.items = []
+        img = self._take_picture().filter(kind, amount, seed=self.rng.randrange(1 << 30))
         data, _, _ = to_png(img)
-        self.items.append(Item("image", {"png": data, "x": 0, "y": 0, "w": self.width, "h": self.height,
-                                         "smooth": True}, self._style, None))
+        self._put_picture(data)
 
     # ------------------------------------------------------------------ animation
     @api("Animation")
@@ -1211,13 +1284,11 @@ class Sketch:
         from .export import shader_scale
         from .shader import render, to_png
         s = float(scale or shader_scale(self))
-        canvas = self.snapshot(scale=s)
+        canvas = self._take_picture(s)
         pw, ph = canvas.width, canvas.height
         rgba = render(sh, pw, ph, {**self._shader_uniforms(0, 0, self.width, self.height, pw / self.width),
                                    "iChannel0": canvas, **uniforms})
-        self.items = []
-        self.items.append(Item("image", {"png": to_png(rgba, pw, ph), "x": 0, "y": 0, "w": self.width,
-                                         "h": self.height, "smooth": True}, self._style, None))
+        self._put_picture(to_png(rgba, pw, ph))
 
     # ------------------------------------------------------------------ GPU particles (WebGPU)
     def _gpu_picture(self, render, x, y, w, h, scale):
@@ -1469,6 +1540,29 @@ class Sketch:
                 self._param_values[name] = v
 
     @api("Parameter")
+    def handle(self, name, x, y):
+        """Punkt, der sich im Studio mit der Maus verschieben lässt: p = handle("Sonne", 400, 200), danach circle(p.x, p.y, 90)."""
+        return self._handle(name, [(x, y)], False)[0]
+
+    @api("Parameter")
+    def handles(self, name, points):
+        """Mehrere verschiebbare Punkte: pts = handles("Kurve", [(100, 300), (400, 80), (700, 300)]), danach curve(pts)."""
+        return self._handle(name, points, True)
+
+    def _handle(self, name, points, many):
+        from .tools import Vector
+        name = str(name)
+        points = [[float(p[0]), float(p[1])] for p in points]
+        if any(p.name == name for p in self.param_specs):
+            raise SketchError(f"handle(): „{name}“ heißt schon ein Regler. Bitte einen anderen Namen wählen.")
+        now = _points(self._param_values.get(name)) or points
+        if not many:
+            now = now[:1]
+        self.handles_used[name] = {"name": name, "points": now, "default": points, "many": many,
+                                   "matrix": list(self._matrix)}
+        return [Vector(x, y) for x, y in now]
+
+    @api("Parameter")
     def param(self, name, default, min=None, max=None, step=None, options=None, label=None, help=""):
         """Regler im Studio: n = param("Anzahl", 40, 1, 200). Mit options=[…] wird es eine Auswahl."""
         label = label or name
@@ -1521,6 +1615,15 @@ class Sketch:
 
 
 builtins_max = max
+
+
+def _points(value) -> list | None:
+    """[[x, y], …] from a stored handle; None if it is something else."""
+    try:
+        out = [[float(x), float(y)] for x, y in value]
+    except (TypeError, ValueError):
+        return None
+    return out if out and all(math.isfinite(v) for p in out for v in p) else None
 
 
 def _unit(v):

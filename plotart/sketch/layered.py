@@ -11,6 +11,7 @@ import unicodedata
 from .color import Color, Gradient
 from .core import Sketch, SketchError
 from .flatten import flatten
+from .layers import runs
 from .render_svg import render_svg
 
 MAX_LAYERS = 40
@@ -68,7 +69,8 @@ def split_layers(items, w: float, h: float) -> list[tuple[str, list[int]]]:
     lies over it, so the picture stays exactly the same."""
     layers: list[list] = []                    # [name, numbers, mask]
     for i, it in enumerate(items):
-        name, mask = _name_of(it), _mask(it, w, h)
+        # a layer("…") of the sketch never mixes with a group that only happens to have the same name
+        name, mask = (_name_of(it), it.layer is not None), _mask(it, w, h)
         above = 0
         for layer in reversed(layers):
             if layer[0] == name:
@@ -84,10 +86,15 @@ def split_layers(items, w: float, h: float) -> list[tuple[str, list[int]]]:
         if len(layers) > MAX_LAYERS:           # too interwoven: order matters more than tidy layers
             first = [0] if items and items[0].kind == "background" else []
             rest = list(range(len(first), len(items)))
+            if any(it.layer is not None for it in items):      # those of the sketch stay, with opacity and blending
+                numbers = iter(range(len(items)))
+                layers = [[(str(lay or "Zeichnung"), lay is not None), [next(numbers) for _ in members], 0]
+                          for lay, members in runs(items)]
+                break
             return [("Hintergrund", first), ("Zeichnung", rest)] if first else [("Zeichnung", rest)]
     seen: dict[str, int] = {}
     out = []
-    for name, numbers, _mask_ in layers:
+    for (name, _own), numbers, _mask_ in layers:
         seen[name] = seen.get(name, 0) + 1
         out.append((name if seen[name] == 1 else f"{name} ({seen[name]})", numbers))
     return out

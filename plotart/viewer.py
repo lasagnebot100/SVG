@@ -66,7 +66,7 @@ def build_viewer(source: str, seed: int = 1, params: dict | None = None, title: 
     t, d = sketch_doc(source)
     title = title or t
     description = d if description is None else description
-    params = {k: v for k, v in (params or {}).items() if not k.startswith("__")}
+    params = {k: v for k, v in (params or {}).items() if not k.startswith("__") or k == "__layers__"}
     paras = "".join(f"<p>{html.escape(p)}</p>" for p in description.split("\n\n") if p.strip())
     page = TEMPLATE
     for key, val in {

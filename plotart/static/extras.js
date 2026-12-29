@@ -24,7 +24,8 @@ window.Extras = (() => {
   function changedName(a, b) {                              // genau ein Regler anders? → sein Name
     const x = JSON.parse(a), y = JSON.parse(b);
     if (x.seed !== y.seed || JSON.stringify(x.keys) !== JSON.stringify(y.keys)) return null;
-    const names = [...new Set([...Object.keys(x.params), ...Object.keys(y.params)])].filter(n => x.params[n] !== y.params[n]);
+    const names = [...new Set([...Object.keys(x.params), ...Object.keys(y.params)])]
+      .filter(n => JSON.stringify(x.params[n]) !== JSON.stringify(y.params[n]));
     return names.length === 1 ? names[0] : null;
   }
   function noteState() {                                    // aus persist(): nach jeder Änderung
@@ -592,7 +593,7 @@ window.Extras = (() => {
         grid.appendChild(b); jobs.push([b, params, seed]);
       }
     }
-    for (const [b, params, seed] of jobs) {                  // der Reihe nach, damit die ersten Bilder schnell da sind
+    await Werkbank.parallel(jobs, async ([b, params, seed]) => {   // am Computer mehrere gleichzeitig
       if (gen !== cmpGen) return;
       const box = b.querySelector(".img");
       try {
@@ -600,7 +601,7 @@ window.Extras = (() => {
         if (gen !== cmpGen) return;
         if (r.sketch_error) { b.classList.add("err"); box.textContent = r.sketch_error.message; } else box.innerHTML = thumbHtml(r);
       } catch (e) { if (gen !== cmpGen) return; b.classList.add("err"); box.textContent = e.message; }
-    }
+    });
   }
   const closeCompare = () => { cmpGen++; $("compare").classList.remove("on"); };
   async function saveCompare() {                             // das Raster als ein Bild, mit Beschriftung
@@ -656,7 +657,7 @@ window.Extras = (() => {
       } else if (!mod && !e.altKey && k === "m" && !isTyping() && !(live.on && document.activeElement === canvas)) { e.preventDefault(); openShelf(); }
       else if (!mod && !e.altKey && k === "r" && !isTyping() && state.lang === "python" && !(live.on && document.activeElement === canvas)) { e.preventDefault(); openCompare(); }
     });
-    window.Inputs?.init(); window.Course?.init();
+    window.Inputs?.init(); window.Course?.init(); Werkbank.init();
     return loadPalettes();
   }
   const setBuiltin = (p) => { builtin = p || {}; drawPalettes(); };
@@ -670,5 +671,5 @@ window.Extras = (() => {
     ...(window.Inputs ? Inputs.commands() : []), ...(window.Course ? Course.commands() : []),
   ];
   return { init, noteState, resetUndo, pictured, sign, openPicture, isPicture, openDoc, openShelf, saved, setBuiltin, commands, recipeOn,
-           store, context };
+           store, context, recipe, takePalettes, apply, restore: restoreTrail, back, forward, isTyping };
 })();

@@ -22,7 +22,7 @@ from .runner import (INPUT_CALLBACKS, INPUT_DEFAULTS, MAX_LOG, SKETCH_FILE, _err
 
 
 def _is_opaque_background(it: Item) -> bool:
-    if it.kind != "background" or it.style.blend not in ("normal", "blend"):
+    if it.kind != "background" or it.style.blend not in ("normal", "blend") or it.layer is not None and not it.layer.plain:
         return False
     p = it.data["paint"]
     if isinstance(p, Color):
@@ -77,7 +77,7 @@ def _statements(source: str) -> list[tuple[str, set, set, bool, bool]]:
         is_def = isinstance(st, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
         reads = set() if is_def else {n.id for n in ast.walk(st) if isinstance(n, ast.Name)
                                       and isinstance(n.ctx, ast.Load)}
-        has_param = any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "param"
+        has_param = any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ("param", "handle", "handles")
                         for n in ast.walk(st))
         out.append((ast.dump(st), _bound_names(st), reads, has_param, is_def))
     return out
@@ -337,6 +337,7 @@ class Animation:
         sk, ns, i = self.sk, self.ns, self.frame
         sk.items = self._pending_setup_items
         self._pending_setup_items = []
+        sk.layer()                            # like transformations, a layer ends with the frame
         sk.reset_matrix()                     # p5 resets transformations (and lights) every frame
         sk._stack.clear()
         sk.meshes3d = self._pending_setup_meshes
@@ -360,8 +361,11 @@ class Animation:
             except Exception as exc:
                 err = _error_info(exc)
                 self.error = err
-        items, clears = trim_frame(sk.items)
-        if i == 0:
+        # a hidden or see-through background layer must not turn the animation into trails
+        cleared = sk._hid_background or bool(sk.layers) and any(_is_opaque_background(it) for it in sk.items)
+        sk._hid_background = False
+        items, clears = trim_frame(sk.arranged())
+        if i == 0 or cleared:
             clears = True                     # the first frame always starts on an empty canvas
         meshes, sk.items = sk.meshes3d, []
         self.frame += 1

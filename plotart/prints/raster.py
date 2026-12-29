@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import math
 from dataclasses import replace
+from itertools import groupby
 
 import numpy as np
 from PIL import Image
@@ -50,7 +51,7 @@ def outline_text(it: Item) -> Item | None:
           "bottom": font.descent * k}.get(st.text_valign, 0.0)
     subs = [[("M", *p[0])] + [("L", *q) for q in p[1:]]
             for p in text_paths(d["s"], d["x"], d["y"] + dy, st.text_size, name, st.text_align, steps=8)]
-    return Item("path", {"subpaths": subs, "closed": [True] * len(subs), "evenodd": False, "text": True}, st, it.matrix) \
+    return Item("path", {"subpaths": subs, "closed": [True] * len(subs), "evenodd": False, "text": True}, st, it.matrix, it.layer) \
         if subs else None
 
 
@@ -77,7 +78,7 @@ def print_items(sk: Sketch) -> list[Item]:
                 continue
         elif it.data.get("from3d") and isinstance(it.style.fill, Color) and it.style.fill.a >= 0.999 \
                 and (it.style.stroke is None or it.style.weight <= 0):
-            it = Item(it.kind, it.data, replace(it.style, stroke=it.style.fill, weight=seam, join="round"), it.matrix)
+            it = Item(it.kind, it.data, replace(it.style, stroke=it.style.fill, weight=seam, join="round"), it.matrix, it.layer)
         out.append(it)
     return out
 
@@ -185,9 +186,16 @@ class FloatRenderer:
     def band(self, y0: int, y1: int, base=None):
         """Rows y0…y1 as float32 (rows, W, 3), 0–1. base: what is below, white paper by default."""
         out = np.ones((y1 - y0, self.W, 3), np.float32) if base is None else base
-        for i in np.flatnonzero((self._y1 > y0) & (self._y0 < y1)):
-            if self.shapes:
-                self._draw(out, self.shapes[i], y0, y1)
+        shapes = [self.shapes[i] for i in np.flatnonzero((self._y1 > y0) & (self._y0 < y1))] if self.shapes else []
+        for layer, group in groupby(shapes, key=lambda s: s.item.layer):
+            if layer is None or layer.plain:
+                for s in group:
+                    self._draw(out, s, y0, y1)
+                continue
+            top = np.zeros((y1 - y0, self.W, 4), np.float32)    # a layer that blends: on its own first, then as a whole
+            for s in group:
+                self._draw(top, s, y0, y1)
+            self._mix(out, top[..., :3] / np.maximum(top[..., 3:], 1e-6), top[..., 3] * layer.opacity, layer.blend)
         return out
 
     def _draw(self, out, s, y0, y1):
@@ -223,7 +231,7 @@ class FloatRenderer:
         for paint, mask in parts:
             rgb, a = self._paint(paint, s.m, area)
             a = a * mask
-            premult = np.broadcast_to(rgb, target.shape) * a[..., None] + premult * (1 - a[..., None])
+            premult = np.broadcast_to(rgb, premult.shape) * a[..., None] + premult * (1 - a[..., None])
             alpha = a + alpha * (1 - a)
         self._mix(target, premult / np.maximum(alpha, 1e-6)[..., None], alpha, st.blend)
 
@@ -231,6 +239,17 @@ class FloatRenderer:
     def _mix(target, rgb, alpha, blend):
         a = np.asarray(alpha, np.float32)
         a = a[..., None] if a.ndim else a
+        if target.shape[2] == 4:                                 # inside a layer: premultiplied colours and alpha
+            below, ab, rgb = target[..., :3], target[..., 3:].copy(), np.asarray(rgb, np.float32)
+            if blend == "plus-lighter":
+                np.minimum(1, below + rgb * a, out=below)
+                np.minimum(1, ab + a, out=target[..., 3:])
+                return
+            fn = BLEND.get(blend)
+            mixed = (1 - ab) * rgb + ab * fn(below / np.maximum(ab, 1e-6), rgb) if fn else rgb
+            below += a * (mixed - below)
+            target[..., 3:] = ab + a * (1 - ab)
+            return
         if blend == "plus-lighter":
             np.minimum(1, target + rgb * a, out=target)
             return

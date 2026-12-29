@@ -42,7 +42,7 @@ def _execute(req: dict):
 
 def sketch_run(req: dict) -> dict:
     from .sketch import run_sketch
-    out = run_sketch(req.get("source", ""), req.get("params"), int(req.get("seed") or 1))
+    out = run_sketch(req.get("source", ""), req.get("params"), int(req.get("seed") or 1), inspect_calls=bool(req.get("inspect")))
     out["sketch_error"] = out.pop("error")
     return out
 
@@ -248,10 +248,12 @@ def anim_live(req: dict) -> dict:
     values immediately, with "hot" also top-level param() variables.
     """
     from .sketch.animation import Animation
+    from .sketch.layers import clean as clean_layers
 
     source, params, seed = req.get("source", ""), dict(req.get("params") or {}), int(req.get("seed") or 1)
     params.pop("__input__", None)                  # live input replaces a recording
     keys = params.pop("__keys__", None)
+    layer_set = clean_layers(params.pop("__layers__", None))
     hot = bool(req.get("hot"))
     anim = _LIVE["anim"]
     info, extra = None, {}
@@ -283,6 +285,7 @@ def anim_live(req: dict) -> dict:
     anim.sk._param_values.update(params)
     if keys is not None:
         anim.sk._param_keys = keys
+    anim.sk._layer_set = layer_set
     anim.set_input(req.get("input"), req.get("events"))
     out = {"info": info, "sketch_error": anim.error, **extra}
     if anim.error:
@@ -426,13 +429,38 @@ def course_check(req: dict) -> dict:
     return check(str(req.get("key")), req.get("source", ""), sk)
 
 
+def _project(name: str):
+    """Commands for project files (.plotart): project_pack, project_read, project_install."""
+    def run(req: dict) -> dict:
+        from . import project
+        try:
+            return getattr(project, name)(req)
+        except project.ProjectError as exc:
+            return {"error": str(exc)}
+    return run
+
+
+def code_edit(req: dict) -> dict:
+    """Changes to the code after moving a shape with the mouse: {"edits": [...]} or {"edit_error": "…"}."""
+    from .sketch.codeedit import EditError, edit
+    try:
+        return edit(req.get("source", ""), req.get("op") or {})
+    except EditError as exc:
+        return {"edit_error": str(exc)}
+
+
 COMMANDS = {
+    "project_pack": _project("pack_request"),
+    "project_read": _project("read_request"),
+    "project_install": _project("install_request"),
+    "code_edit": code_edit,
     "course_lessons": course_lessons,
     "course_check": course_check,
     "schema": lambda req: schema(),
     "render": render_response,
     "random": random_response,
     "sketch_run": sketch_run,
+    "sketch_view": sketch_run,          # the same for a second picture; does not disturb the one being edited
     "sketch_plotter": sketch_plotter,
     "sketch_png": sketch_png,
     "print_preview": print_preview,
@@ -460,7 +488,7 @@ COMMANDS = {
     "sketch_layered": sketch_layered,
 }
 # commands that execute user code (the server runs them in a separate process)
-USER_CODE_COMMANDS = {"sketch_run", "course_check", "sketch_plotter", "sketch_png", "print_preview", "anim_frames", "sketch_thumb", "sketch_3d",
+USER_CODE_COMMANDS = {"sketch_run", "sketch_view", "course_check", "sketch_plotter", "sketch_png", "print_preview", "anim_frames", "sketch_thumb", "sketch_3d",
                       "anim_live", "audio_data", "edition_features", "embed_package",
                       "sketch_plot", "sketch_laser", "sketch_stl", "sketch_layered"}
 

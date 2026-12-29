@@ -55,7 +55,7 @@ def crop_sketch(sk: Sketch, x: float, y: float, w: float, h: float) -> Sketch:
     """The region (x, y, w, h) of a sketch as a sketch of its own (in sketch units)."""
     t = copy.copy(sk)
     t.width, t.height = w, h
-    t.items = [Item(it.kind, it.data, it.style, _shift(it.matrix or IDENTITY, x, y)) for it in sk.items]
+    t.items = [Item(it.kind, it.data, it.style, _shift(it.matrix or IDENTITY, x, y), it.layer) for it in sk.items]
     return t
 
 

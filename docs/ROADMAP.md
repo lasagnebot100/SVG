@@ -315,6 +315,17 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Test in Illustrator, Affinity, Figma, Ableton Live, Max, Unity und Unreal
 - ⬜ Test mit echtem Arduino, ESP32 und LED-Streifen
 
+## ✅ XXVII – Werkbank im Studio (Beispiele 186, 187)
+
+- ✅ Automatische Sicherungen, Wiederherstellen nach einem Absturz
+- ✅ Flüssige Vorschau beim Ziehen, sofortiger Abbruch, mehrere Rechnungen gleichzeitig
+- ✅ Projekt als eine Datei (`.plotart`)
+- ✅ Zahlen und Farben im Code mit der Maus verändern
+- ✅ Formen und Punkte im Bild verschieben
+- ✅ Ebenen, Vergleich mit Schieber, Export-Warteschlange
+- ✅ Eigene Tastenkürzel, Codebausteine und Arbeitsbereiche
+- ⬜ Formen auch in Skizzen mit `apply_edits()` im Bild anfassen
+
 ## 🔄 XXVI – Kunstdruck (Paket `plotart/prints`, Beispiele 240–243)
 
 - ✅ Bild in voller Druckgröße mit 16 Bit, Adobe RGB, TIFF und JPEG

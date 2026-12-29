@@ -9,6 +9,7 @@ from .color import Color, Gradient, to_color
 from .core import IDENTITY, Sketch, mat_apply
 from .fills import STYLES, fill_paths, spacing_for
 from .flatten import _scale_of, flatten
+from .layers import runs
 from .render_svg import render_svg
 
 MM_PER_PX = 25.4 / 96
@@ -93,7 +94,9 @@ class PillowCanvas:
         self.img = Image.new("RGBA", self.size, (0, 0, 0, 0))
         self.ops = {"multiply": ImageChops.multiply, "screen": ImageChops.screen,
                     "darken": ImageChops.darker, "lighten": ImageChops.lighter,
-                    "difference": ImageChops.difference, "plus-lighter": ImageChops.add}
+                    "difference": ImageChops.difference, "plus-lighter": ImageChops.add,
+                    "overlay": ImageChops.overlay, "soft-light": ImageChops.soft_light,
+                    "hard-light": ImageChops.hard_light}
         self.fonts: dict = {}
         self._solids: dict = {}
 
@@ -211,6 +214,45 @@ class PillowCanvas:
         target.alpha_composite(out, box[:2])
 
     def draw(self, items):
+        for layer, group in runs(items):
+            if layer is None or layer.plain:
+                self._draw_all(group)
+            else:
+                self._draw_layer(layer, group)
+
+    def _draw_layer(self, layer, items):
+        """A layer with opacity or a blend mode: paint it on its own picture first, then mix that in as a whole."""
+        from PIL import Image
+        below, self.img = self.img, Image.new("RGBA", self.size, (0, 0, 0, 0))
+        try:
+            self._draw_all(items)
+            top = self.img
+        finally:
+            self.img = below
+        if layer.opacity < 0.999:
+            top.putalpha(top.getchannel("A").point(lambda v: round(v * layer.opacity)))
+        op = self.ops.get(layer.blend)
+        below.alpha_composite(self._mix(op, below, top) if op else top)
+
+    @staticmethod
+    def _mix(op, below, top):
+        """`top` with the colours of the blend mode; where nothing is below, its own colours stay."""
+        from PIL import Image, ImageChops
+        own = top.convert("RGB")
+        alpha = below.getchannel("A")
+        opaque = alpha.getextrema()[0] == 255
+        if op is ImageChops.add and opaque:          # light adds up in proportion to its opacity, like in the browser
+            a = top.getchannel("A")
+            mixed = ImageChops.add(below.convert("RGB"), ImageChops.multiply(own, Image.merge("RGB", (a, a, a))))
+            mixed.putalpha(255)
+            return mixed
+        mixed = op(below.convert("RGB"), own)
+        if not opaque:
+            mixed = Image.composite(mixed, own, alpha)
+        mixed.putalpha(top.getchannel("A"))
+        return mixed
+
+    def _draw_all(self, items):
         from PIL import Image
         img, S, size = self.img, self.S, self.size
         for it in items:
@@ -249,12 +291,7 @@ class PillowCanvas:
             layer = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]), (0, 0, 0, 0))
             self._draw_item(layer, it, subs, box[0], box[1])
             region = img.crop(box)
-            if op:
-                mixed = op(region.convert("RGB"), layer.convert("RGB")).convert("RGBA")
-                mixed.putalpha(layer.getchannel("A"))
-                region.alpha_composite(mixed)
-            else:
-                region.alpha_composite(layer)
+            region.alpha_composite(self._mix(op, region, layer) if op else layer)
             img.paste(region, box[:2])
 
     def image(self):
