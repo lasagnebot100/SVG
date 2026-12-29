@@ -26,7 +26,8 @@ window.Werkbank = (() => {
   function forget() { cache.clear(); cacheSize = 0; }
   async function compute(payload) {
     if (editor.on) payload = { ...payload, inspect: true };
-    const key = VOLATILE.test(payload.source) ? null : JSON.stringify(Extras.context(payload));
+    // verbundene Programme (cables, TouchDesigner) bekommen jeden Stand vom Server: dann immer rechnen lassen
+    const key = VOLATILE.test(payload.source) || $("connectCount").textContent ? null : JSON.stringify(Extras.context(payload));
     const hit = key && cache.get(key);
     if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
     const res = await backend.call("sketch_run", payload);

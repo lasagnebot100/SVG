@@ -1,0 +1,36 @@
+{
+    "id": "141cf2eb-2263-58f2-8795-cfe2759798c9",
+    "authorName": "plotart",
+    "summary": "Schickt einen Wert an die plotart-Skizze. Dort kommt er mit osc(\"/name\") an.",
+    "layout": {
+        "portsIn": [
+            {
+                "name": "Connection",
+                "type": 2
+            },
+            {
+                "name": "Name",
+                "type": 5
+            },
+            {
+                "name": "Value",
+                "type": 0
+            },
+            {
+                "name": "Array",
+                "type": 3
+            }
+        ],
+        "portsOut": [
+            {
+                "name": "Sent",
+                "type": 0
+            }
+        ]
+    },
+    "tags": [
+        "plotart",
+        "live",
+        "generative"
+    ]
+}

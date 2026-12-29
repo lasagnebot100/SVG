@@ -1,0 +1,94 @@
+{
+    "id": "8fd654bb-920e-5423-b8c7-2d53c782ec92",
+    "authorName": "plotart",
+    "summary": "Verbindet cables mit plotart: Bild der laufenden Skizze als Textur, dazu die Verbindung für alle anderen Plotart-Bausteine.",
+    "layout": {
+        "portsIn": [
+            {
+                "name": "Address",
+                "type": 5
+            },
+            {
+                "name": "Token",
+                "type": 5
+            },
+            {
+                "name": "Active",
+                "type": 0
+            },
+            {
+                "name": "Receive Picture",
+                "type": 0
+            },
+            {
+                "name": "Picture Width",
+                "type": 0
+            },
+            {
+                "name": "Format index",
+                "subType": "integer",
+                "type": 0
+            },
+            {
+                "name": "Max FPS",
+                "type": 0
+            },
+            {
+                "name": "Filter index",
+                "subType": "integer",
+                "type": 0
+            }
+        ],
+        "portsOut": [
+            {
+                "name": "Connection",
+                "type": 2
+            },
+            {
+                "name": "Texture",
+                "type": 2
+            },
+            {
+                "name": "New Picture",
+                "type": 1
+            },
+            {
+                "name": "Connected",
+                "type": 0
+            },
+            {
+                "name": "Status",
+                "type": 5
+            },
+            {
+                "name": "Sketch Title",
+                "type": 5
+            },
+            {
+                "name": "Seed",
+                "type": 0
+            },
+            {
+                "name": "Aspect",
+                "type": 0
+            },
+            {
+                "name": "Frame",
+                "type": 0
+            },
+            {
+                "name": "Beat",
+                "type": 0
+            },
+            {
+                "name": "BPM",
+                "type": 0
+            }
+        ]
+    },
+    "tags": [
+        "plotart",
+        "live",
+        "generative"
+    ]
+}

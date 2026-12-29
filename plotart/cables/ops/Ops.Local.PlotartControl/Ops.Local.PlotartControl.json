@@ -1,0 +1,44 @@
+{
+    "id": "b9ccf7e4-8c50-57d1-986d-3ff784bef52f",
+    "authorName": "plotart",
+    "summary": "Steuert plotart: neuer Seed, zufälliger Seed, Abspielen und Pause.",
+    "layout": {
+        "portsIn": [
+            {
+                "name": "Connection",
+                "type": 2
+            },
+            {
+                "name": "Random Seed",
+                "type": 1
+            },
+            {
+                "name": "Seed",
+                "type": 0
+            },
+            {
+                "name": "Set Seed",
+                "type": 1
+            },
+            {
+                "name": "Play",
+                "type": 1
+            },
+            {
+                "name": "Pause",
+                "type": 1
+            }
+        ],
+        "portsOut": [
+            {
+                "name": "Playing",
+                "type": 0
+            }
+        ]
+    },
+    "tags": [
+        "plotart",
+        "live",
+        "generative"
+    ]
+}

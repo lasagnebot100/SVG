@@ -968,6 +968,13 @@ class Sketch:
         from .raster import load_image
         return load_image(path)
 
+    @api("Ton & Interaktion")
+    def live_image(self, name="", fallback="beispiel:kugeln"):
+        """Neuestes Bild aus einem verbundenen Programm: live_image("cables") oder live_image("touchdesigner").
+        Ohne Verbindung kommt das Ersatzbild, mit fallback=None gibt es None. Ergibt ein Bild wie load_image()."""
+        from ..live.stream import live_image
+        return live_image(name, fallback)
+
     @api("Bilder & Daten")
     def load_csv(self, path, delimiter=None, numbers=True):
         """CSV als Liste von Dicts; Zahlen (auch 12,5) werden umgewandelt. Beispiel: "beispiel:temperaturen.csv"."""

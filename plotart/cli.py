@@ -100,6 +100,14 @@ def _load_sketch_source(name: str) -> tuple[str, str]:
     sys.exit(f"'{name}' ist weder eine Datei noch ein eindeutiges Beispiel.\nBeispiele: {names}")
 
 
+def _find_sketch(name: str) -> str:
+    """Path of a sketch file, given as path or as name/number of an example."""
+    if os.path.isfile(name):
+        return name
+    _source, stem = _load_sketch_source(name)
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "sketch", "examples", stem + ".py")
+
+
 def _export_animation_cli(source, stem, params, seed, args) -> int:
     from .sketch.video import ExportError, export_animation
     formats = [f for f, on in (("mp4", args.mp4), ("webm", args.webm), ("gif", args.gif),
@@ -446,6 +454,23 @@ def main(argv=None):
                    help="OSC empfangen (z. B. 9000): Regler, Seed, Play fernsteuern; osc() in Skizzen")
     w.add_argument("--osc-out", metavar="HOST:PORT", help="osc_send() aus Skizzen dorthin senden (z. B. 127.0.0.1:9001)")
 
+    w.add_argument("--live-web", action="store_true",
+                   help="auch Patches auf der Website cables.gl dürfen sich verbinden (sonst nur Programme am Computer)")
+
+    lv = sub.add_parser("live", help="Skizze ohne Studio laufen lassen, für cables, TouchDesigner und Installationen")
+    lv.add_argument("file", help="Skizzen-Datei oder Name eines Beispiels (z. B. 170); Speichern übernimmt Änderungen")
+    lv.add_argument("-s", "--seed", type=int, default=1)
+    lv.add_argument("-p", "--param", action="append", metavar="NAME=WERT", help="Regler-Wert setzen")
+    lv.add_argument("--port", type=int, default=8765)
+    lv.add_argument("--host", default="127.0.0.1", help="0.0.0.0 = auch für andere Computer (mit Zugangs-Token)")
+    lv.add_argument("--osc-in", type=int, metavar="PORT", help="OSC empfangen (z. B. 9000)")
+    lv.add_argument("--osc-out", metavar="HOST:PORT", help="osc_send() aus der Skizze dorthin senden")
+    lv.add_argument("--live-web", action="store_true", help="auch Patches auf cables.gl dürfen sich verbinden")
+
+    cb = sub.add_parser("cables", help="Ordner für cables schreiben: Bausteine und ein fertiger Patch")
+    cb.add_argument("-o", "--out", default="output", help="Zielordner (Standard: output)")
+    cb.add_argument("--port", type=int, default=8765, help="Port von plotart (Standard 8765)")
+
     sk = sub.add_parser("sketch", help="Skizze (.py) ausführen und exportieren")
     sk.add_argument("file", help="Skizzen-Datei, Name eines Beispiels (z. B. 03) oder ein Bild mit eingebettetem Code")
     sk.add_argument("-s", "--seed", type=int, help="Standard: 1, bei einem Bild dessen Seed")
@@ -524,6 +549,9 @@ def main(argv=None):
     td = sub.add_parser("touchdesigner", aliases=["td"],
                         help="Callbacks-Datei für einen Script TOP in TouchDesigner schreiben")
     td.add_argument("-o", "--out", default=os.path.join("output", "plotart_script_top.py"))
+    td.add_argument("--live", action="store_true",
+                    help="stattdessen das Skript für den verbundenen Baustein anlegen (Bild, Regler, Linien, Körper)")
+    td.add_argument("--port", type=int, default=8765, help="Port von plotart (Standard 8765)")
 
     re_ = sub.add_parser("react", help="React-Projekt mit deinem Werk und einer 3D-Szene (React Three Fiber) anlegen")
     re_.add_argument("file", nargs="?", default="25_3d_saeulenstadt",
@@ -568,7 +596,25 @@ def main(argv=None):
         serve(host=getattr(args, "host", "127.0.0.1"), port=getattr(args, "port", 8765),
               open_browser=not getattr(args, "no_browser", False),
               timeout=getattr(args, "timeout", 30.0), sketch_dir=getattr(args, "ordner", "skizzen"),
-              osc_in=getattr(args, "osc_in", None), osc_out=getattr(args, "osc_out", None))
+              osc_in=getattr(args, "osc_in", None), osc_out=getattr(args, "osc_out", None),
+              live_web=getattr(args, "live_web", False))
+        return
+
+    if args.cmd == "live":
+        from .web import serve
+        path = _find_sketch(args.file)
+        print(f"Skizze: {path}")
+        serve(host=args.host, port=args.port, open_browser=False, sketch_dir=os.path.dirname(os.path.abspath(path)),
+              osc_in=args.osc_in, osc_out=args.osc_out, live_web=args.live_web,
+              play=path, seed=args.seed, params=_parse_sets(args.param))
+        return
+
+    if args.cmd == "cables":
+        from .live.kit import write_kit
+        kit = write_kit("cables", args.out, args.port)
+        print(f"✓ {kit['folder']}\n  In cables: Datei öffnen › {kit['open']}\n  Anleitung: docs/cables.md")
+        if kit["kept"]:
+            print(f"  Nicht überschrieben, weil schon bearbeitet: {', '.join(kit['kept'])}")
         return
 
     if args.cmd == "sketch":
@@ -593,6 +639,13 @@ def main(argv=None):
         print(f"✓ {path}\n  In Blender: Bearbeiten › Einstellungen › Erweiterungen › ▾ (oben rechts) › "
               "„Von Datenträger installieren …“ → diese ZIP wählen.\n"
               "  Danach im 3D-Viewport die Seitenleiste (Taste N) öffnen › Reiter „plotart“.")
+        return
+
+    if args.cmd in ("touchdesigner", "td") and args.live:
+        from .live.kit import write_kit
+        kit = write_kit("touchdesigner", os.path.dirname(args.out) or ".", args.port)
+        print(f"✓ {kit['open']}\n  In TouchDesigner: Menü Dialogs › Textport, diese Zeile einfügen, Enter:\n\n  {kit['command']}\n\n"
+              "  Anleitung: docs/touchdesigner.md")
         return
 
     if args.cmd in ("touchdesigner", "td"):

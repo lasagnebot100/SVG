@@ -5,7 +5,7 @@ plotart ist ein Werkzeug für **generative und algorithmische Kunst** in Python.
 - Export als PNG, SVG, Video, 3D, Blender und Web-Seite,
 - Plotter-Export als Zusatz-Feature.
 
-Version 1.29.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
+Die aktuelle Version steht in `plotart/__init__.py`, ihr Inhalt in **`plotart/CHANGELOG.md`**. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
 
 ## Vorgaben des Nutzers (immer einhalten)
 
@@ -34,6 +34,14 @@ Version 1.29.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsüb
 - Nach dem Push den GitHub-Actions-Lauf prüfen (`.github/workflows/pages.yml`):
   - Jobs: build, compat 3.11/3.13 (mit Mesa-OpenGL für Shader-Tests), blender, deploy.
 
+## Versionen (Vorgabe des Nutzers: immer dokumentieren, was neu ist)
+
+- **Eine Quelle:** `plotart/CHANGELOG.md` speist „Was ist neu“ im Studio (rechts unten auf die Version klicken) und die Versionen auf GitHub. Keine zweite Liste anlegen.
+- **Bei jeder Änderung,** die man im Programm bemerkt: eine Zeile in `docs/neu/<thema>.md`, verständlich für Nutzer (Aufbau in `docs/neu/LIESMICH.md`).
+- **Nummern:** 2.x.0 für neue Funktionen, 2.0.x nur für Korrekturen, 3.0.0 für einen großen Schritt. Die Nummer vergibt nur, wer zusammenführt. Parallele Branches lassen sie unverändert.
+- **Neue Version:** `python tools/release.py 2.1.0 "Titel"` sammelt `docs/neu/`, schreibt den Eintrag und die Nummer. Die Nummer steht nur in `plotart/__init__.py`.
+- **GitHub:** Nach der Übernahme in `main` legt der Workflow aus demselben Eintrag die Version (`v2.1.0`) an, wenn alle Prüfungen bestanden sind.
+
 ## Befehle
 
 ```bash
@@ -54,7 +62,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
   - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, emergence.py, databend.py, rigid.py, lettering.py, compose.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–169`, `180–185` (frei: 118, 119, 125–129, 170–179; davon 170–175 für cables und TouchDesigner vorgemerkt): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–175`, `180–185` (frei: 118, 119, 125–129, 176–179; vergeben: 186–199 Studio schneller, 200–219 Sprachen, 220–239 andere Programme, 240–249 Kunstdruck): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/`** – das Studio:
@@ -72,7 +80,10 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **Alltag im Studio:** `sketch/recipe.py` (Code im PNG/SVG), `sketch/palettes.py` (eigene Paletten, `.plotart/` im Skizzen-Ordner), `sketch/errors.py` (deutsche Fehler), `sketch/live_inputs.py` (letzter Stand von Kamera und Sensoren), `sketch/printpdf.py`, `course.py` (Lektionen; jede braucht Startcode, der nicht besteht, und eine Lösung, die besteht). Paletten, Kamera und Sensoren reisen bei jedem Befehl mit: `bridge.apply_context()`.
 - **Weitere Module:**
   - `plotart/blender/`: Brücke zu Blender
-  - `plotart/touchdesigner/`: Script-TOP-Renderer
+  - `plotart/live/`: Live-Verbindung über WebSocket auf dem Studio-Port. `websocket.py` (RFC 6455, reines Python), `hub.py` (wer verbunden ist, wer was bekommt, wer darf), `stream.py` (Linien, Körper), `kit.py` (Ordner und Patches für cables, Skript für TouchDesigner; veränderte Patches nie überschreiben). Protokoll: `docs/live-verbindung.md`, nur zusammen mit `cables/ops/` und `touchdesigner/td_core.py` ändern. Verbundene Programme können nie Code schicken; `do_POST` in `web.py` weist fremde Web-Seiten ab
+  - `plotart/cables/ops/`: acht Ops für cables 0.9.0. Kern-Ops in den Patches (`CORE_OPS` in `kit.py`) müssen in der veröffentlichten Version existieren
+  - `plotart/touchdesigner/`: `td_core.py` (Logik) und `td_build.py` (baut den Baustein „plotart“), getestet nur an `tests/td_mock.py`; dazu der Script-TOP-Renderer
+  - `plotart/static/connect.js` (`Connect`): Bereich „Verbinden“ im Studio
   - `plotart/osc.py`: OSC über UDP
   - `plotart/tempo.py`: Ableton Link (im Server-Prozess); `plotart/videoout.py`: NDI/Spout (im Worker)
   - `plotart/static/ausgabe.html`: Ausgabefenster, bekommt die Bilder per BroadcastChannel vom Studio
@@ -128,7 +139,8 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - **XXI Körper, Schrift & Farbharmonien:** Module `rigid.py`, `lettering.py`, `compose.py`, Beispiele 157–162, Spickzettel `docs/von-processing.md`
 - **A & G Plotten, Laser, 3D-Druck** (28. Dezember 2026, 1.28.0): Paket `machines`, Beispiele 180–185, Selbstbau-Seite `docs/plotter-selbstbau.md`. Bedienung im Studio seit 1.29.0. Offen: Test an echten Geräten.
 - **XXII Neue Studio-Oberfläche** (29. Dezember 2026, 1.29.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.29.0 führt auch Einbettung (1.27.0), neue Algorithmen und Plotten (beide 1.28.0) zusammen.
-- **XXIII Alltag im Studio** (29. Dezember 2026, nächste Version): Rückgängig, Bild wieder öffnen, Paletten, Fehlertexte, Skizzen-Übersicht, Webcam und Sensoren, Kurs, Regler-Vergleich, Druck-PDF; Beispiele 163–169. Offen: Test mit echter Kamera und echtem Arduino.
+- **XXIII Live-Verbindung mit cables und TouchDesigner** (29. Dezember 2026): Paket `live`, Beispiele 170–175, Bereich „Verbinden“. cables 0.9.0 echt getestet. Offen: Test in TouchDesigner auf dem Rechner des Nutzers.
+- **XXIV Alltag im Studio** (29. Dezember 2026): Rückgängig, Bild wieder öffnen, Paletten, Fehlertexte, Skizzen-Übersicht, Webcam und Sensoren, Kurs, Regler-Vergleich, Druck-PDF; Beispiele 163–169. Offen: Test mit echter Kamera und echtem Arduino.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
 - **Stufe 9 (Desktop-App mit Installer)** kommt bewusst später.

@@ -56,10 +56,10 @@ class SketchFolder:
         if not _NAME.match(name) or name.startswith(".") or absolute:
             raise SketchFileError("Ungültiger Dateiname – erlaubt sind Buchstaben, Ziffern, Leerzeichen, - _ .")
         parent = self._folder(folder)
-        path = (parent / name).resolve()
-        if path.parent != parent:
+        path = parent / name
+        if path.resolve().parent != parent:        # a link could lead outside
             raise SketchFileError("Ungültiger Dateiname")
-        return path
+        return path                                # not resolved: Windows would swap in the old upper/lower case
 
     def rel(self, path: Path) -> str:
         return path.relative_to(self.dir).as_posix()
@@ -219,7 +219,7 @@ class SketchFolder:
         same = dst.exists() and src.samefile(dst)              # only upper/lower case changed (Windows, macOS)
         if dst.exists() and not same:
             raise SketchFileError(f"{self.rel(dst)} gibt es schon")
-        if src == dst:
+        if str(src) == str(dst):                               # Path would ignore case on Windows
             return self.stat(name)
         dst.parent.mkdir(parents=True, exist_ok=True)
         src.rename(dst)

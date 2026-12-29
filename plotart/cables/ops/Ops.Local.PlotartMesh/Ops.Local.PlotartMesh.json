@@ -1,0 +1,40 @@
+{
+    "id": "13da437c-2147-5b44-8809-02704187d924",
+    "authorName": "plotart",
+    "summary": "Die 3D-Körper der plotart-Skizze (box, sphere, mesh …) als Geometrie für RenderGeometry.",
+    "layout": {
+        "portsIn": [
+            {
+                "name": "Connection",
+                "type": 2
+            },
+            {
+                "name": "Scale",
+                "type": 0
+            },
+            {
+                "name": "Light",
+                "type": 0
+            }
+        ],
+        "portsOut": [
+            {
+                "name": "Geometry",
+                "type": 2
+            },
+            {
+                "name": "Triangles",
+                "type": 0
+            },
+            {
+                "name": "Updated",
+                "type": 1
+            }
+        ]
+    },
+    "tags": [
+        "plotart",
+        "live",
+        "generative"
+    ]
+}

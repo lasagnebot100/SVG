@@ -23,6 +23,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Editionen & Großformat:** Merkmale mit `feature()` und Seltenheiten wie bei Art Blocks/fxhash, Metadaten und Galerie-Seite; große Drucke auf mehreren A4-/A3-Blättern mit Schnittmarken
 - **Ton & Interaktion:** `load_audio()` mit Pegel, Spektrum, Bass/Mitten/Höhen und Beat-Erkennung, Ton im Video; Maus, Tastatur und MIDI live im Studio, Aufnahme der Eingaben für den Export
 - **3D in der Skizze:** `box()`, `sphere()`, `torus()`, `mesh()`, Kamera, Lichter, `orbit_control()`; Export als **glTF (.glb)/OBJ**, echte 3D-Objekte in Blender, **verdeckte Linien entfernen** für 3D-Plots
+- **Live-Verbindung mit cables und TouchDesigner:** Bild, Regler, Werte, Linien und 3D-Körper laufen in Echtzeit hin und her; fertige Patches und ein fertiger Baustein sind dabei
 - **TouchDesigner & OSC:** Studio per OSC fernsteuern, `osc()`/`osc_send()` in Skizzen, Skizzen als Live-Textur in einem Script TOP
 - **p5.js, Processing, R und Kotlin im Studio:** Kotlin-Programme mit [gȧrt](https://github.com/igr/gart) und Skia; R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
 - **Live & VJ:** Live-Coding ohne Neustart (der Zustand bleibt), Takt mit `bpm`/`beat`/`on_beat()` aus Tap-Tempo oder Ableton Link, Ausgabefenster für den Beamer, Video live per NDI oder Spout an OBS, Resolume und TouchDesigner
@@ -858,6 +859,32 @@ Die Schriften beruhen auf den **Hershey Fonts** (A. V. Hershey, U.S. National Bu
 | `sketch 184 --stl 120` | 3D-Formen als STL, längste Seite 120 mm. Zum Neigen der Ansicht `camera()` nehmen, `rotate_x()` kippt auch den Druck. |
 | `sketch 185 --relief-stl 100` | Bild als Relief, hell = hoch; `--lithophanie` macht Dunkles dick |
 
+## Live-Verbindung: cables und TouchDesigner
+
+Im Studio rechts auf **Verbinden** klicken. plotart legt dort die Dateien für das andere Programm an und zeigt, wer gerade verbunden ist.
+
+| Richtung | Was läuft |
+|---|---|
+| plotart → Programm | Bild als Textur, alle Linien und 3D-Körper als Geometrie, Werte aus `osc_send()`, Seed und Takt |
+| Programm → plotart | Regler, Seed, Abspielen, Werte für `osc()`, Bilder für `live_image()` |
+
+```bash
+python3 -m plotart cables                  # Ordner mit fünf Patches und acht Bausteinen für cables
+python3 -m plotart touchdesigner --live    # Skript, das in TouchDesigner den Baustein „plotart“ baut
+python3 -m plotart live 170                # Skizze ohne Studio laufen lassen, etwa für eine Installation
+```
+
+```python
+bild = live_image("cables")                # das laufende Bild aus cables oder "touchdesigner"
+if bild:
+    image(bild, 0, 0, width, height)
+```
+
+- **Einstieg von null:** [docs/cables.md](docs/cables.md) · [docs/touchdesigner.md](docs/touchdesigner.md)
+- **Stand der Prüfung:** mit cables 0.9.0 ausprobiert; das Skript für TouchDesigner ist bisher nur an einer Nachbildung getestet.
+- **Eigene Programme anbinden:** Das Protokoll (WebSocket, JSON) steht in [docs/live-verbindung.md](docs/live-verbindung.md).
+- **Sicherheit:** Verbinden dürfen sich nur Programme auf demselben Computer, im WLAN nur mit Token. Fremde Web-Seiten werden abgewiesen. Code ausführen kann über die Verbindung niemand.
+
 ## TouchDesigner & OSC
 
 ```bash
@@ -973,6 +1000,7 @@ Weitere Python-Bibliotheken und wie sie mit plotart zusammenspielen (py5, vsketc
 - **Bild:** Mausrad oder + / − zoomt, Ziehen verschiebt, 0 zeigt wieder alles. Die Lineale messen in der Einheit der Skizze (px oder mm).
 - **Regler:** Der Wert lässt sich anklicken und eintippen, ein Doppelklick auf den Regler stellt den Standardwert her.
 - **Fehler** stehen über dem Bild und in der Konsole. Ein Klick darauf springt zur Zeile im Code.
+- **Version:** Rechts unten steht die Version, ein Klick zeigt „Was ist neu“. Dieselbe Liste: **[plotart/CHANGELOG.md](plotart/CHANGELOG.md)**.
 - **Aussehen:** hell, dunkel oder wie das System (Symbol neben „Hilfe“). Das Studio merkt sich Aussehen und Aufteilung.
 
 ### Alltag im Studio
@@ -1244,6 +1272,12 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 167 | Farbe: Streifen aus der eigenen Palette | eigene Paletten, gewichtete Farben |
 | 168 | Vergleich: Verflochtene Kreise | zum Ausprobieren von „Regler vergleichen“ |
 | 169 | Druck: Ausstellungsplakat mit Beschnitt | Druck-PDF in A3 |
+| 170 | Live: Fernsteuerung | alle Regler von cables oder TouchDesigner aus (Animation) |
+| 171 | Live: Linien im Raum | Linien als 3D-Geometrie im anderen Programm (Animation) |
+| 172 | Live: Körper | `box()`, `sphere()` und Farben als Geometrie (Animation) |
+| 173 | Live: Bild zu Linien | `live_image()` mit Schraffur, plottertauglich |
+| 174 | Live: Werte senden | `osc_send()` steuert das andere Programm (Animation) |
+| 175 | Live: Rückkopplung | `live_image()` im Kreis (Animation) |
 | 180 | Plotter: Testblatt | Maße, Schraffur-Abstände, Stifthub und Ecken prüfen |
 | 181 | Stift: Flächen füllen | `fill_lines()` mit zwei Stiften |
 | 182 | Stift: Text in der Spirale | `stroke_text_paths()`, zehn Einstrich-Schriften |
@@ -1348,6 +1382,10 @@ python3 -m plotart sketch 32 --html                  # Skizze als eigenständige
 python3 -m plotart sketch 44 --embed                 # Paket zum Einbetten in Websites
 python3 -m plotart react 25                          # React-Projekt mit Werk und 3D-Szene
 python3 -m plotart touchdesigner                     # Callbacks-Datei für einen Script TOP
+python3 -m plotart touchdesigner --live              # Skript für den verbundenen Baustein
+python3 -m plotart cables                            # Patches und Bausteine für cables
+python3 -m plotart live 170                          # Skizze ohne Studio live laufen lassen
+python3 -m plotart studio --live-web                 # auch Patches auf cables.gl dürfen sich verbinden
 ```
 
 ## Als Python-Bibliothek
@@ -1437,7 +1475,9 @@ plotart/
 │   ├── live_inputs.py Webcam und Sensoren · printpdf.py: Druck-PDF mit Beschnitt
 ├── course.py          eingebauter Kurs: Lektionen und Prüfung der Aufgaben
 ├── machines/          Plotter und Laser ansteuern: Geräte, Planung, Protokolle, simulierte Platinen, Simulation
-├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
+├── live/              Live-Verbindung: WebSocket, Vermittlung, Bild/Linien/Körper, Ordner für die Programme
+├── cables/            die Bausteine (Ops) für cables
+├── touchdesigner/     Baustein „plotart“ (td_core.py, td_build.py), Renderer und Script-TOP-Vorlage
 ├── osc.py             OSC über UDP (reines Python)
 ├── languages/         Processing (processing.py, pde_convert.py), R (r.py), Kotlin (kotlin.py, kotlin_src/); Beispiele (.pde, .js, .R, .kt)
 ├── nodes/             Baustein-Editor: catalog.py (Grundbausteine), media.py (Bilder, Ton),
@@ -1455,8 +1495,9 @@ plotart/
 ├── sketchfiles.py     Skizzen-Ordner (Speichern/Laden)
 └── cli.py             Kommandozeile
 tools/build_web.py     baut die Browser-Version (Pyodide)
+tools/release.py       legt eine neue Version an (Text aus docs/neu/, Ergebnis in plotart/CHANGELOG.md)
 tools/build_thumbs.py  rechnet fehlende Vorschaubilder für neue Beispiele
-docs/                  To-do-Liste (ROADMAP.md), TouchDesigner, Bibliotheken, Sensoren (Arduino), Spickzettel von-processing.md, Algorithmic-Art-Musterwerk
+docs/                  To-do-Liste (ROADMAP.md), cables, TouchDesigner, Live-Verbindung, Bibliotheken, Sensoren (Arduino), Spickzettel von-processing.md, Algorithmic-Art-Musterwerk
 ```
 
 ## Ausblick

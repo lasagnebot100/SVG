@@ -346,6 +346,7 @@
         <p class="empty">Live-Verbindung: Skizze speichern und im Add-on (Seitenleiste › plotart) dieselbe Datei wählen.
           Mit „Automatisch neu laden“ aktualisiert jede Speicherung hier sofort Blender.</p></div></details>
     </div>
+    <div class="panel" id="panel-connect"></div>
   </aside>
   <nav class="rail" aria-label="Bereiche">
     <button class="phone-only" id="railCode"><svg class="ic"><use href="icons.svg#code-xml"/></svg>Code</button>
@@ -356,11 +357,12 @@
     <button data-panel="inputs" class="py-only"><svg class="ic"><use href="icons.svg#camera"/></svg>Eingänge</button>
     <button data-panel="data" class="desktop-only py-only"><svg class="ic"><use href="icons.svg#database"/></svg>Daten</button>
     <button data-panel="export"><svg class="ic"><use href="icons.svg#download"/></svg>Export<span class="badge" id="jobCount"></span></button>
+    <button data-panel="connect" class="desktop-only py-only"><svg class="ic"><use href="icons.svg#arrow-left-right"/></svg>Verbinden<span class="badge" id="connectCount"></span></button>
     <span class="grow"></span>
     <button data-panel="course" class="py-only"><svg class="ic"><use href="icons.svg#graduation-cap"/></svg>Kurs</button>
   </nav>
 </main>
-<footer class="status" id="status"></footer>
+<footer class="statusbar"><div class="status" id="status"></div><button id="version" title="Was ist neu?" hidden></button></footer>
 <div class="overlay" id="vOverlay" role="dialog" aria-label="Varianten">
   <header>
     <h2>Varianten</h2><span class="grow"></span>
@@ -459,9 +461,13 @@
 <div class="drawer" id="drawer" role="dialog" aria-label="Hilfe">
   <header><h2>Hilfe</h2><input type="search" id="refSearch" placeholder="Funktion suchen" aria-label="Funktion suchen">
     <button class="btn ghost icon" id="closeHelp" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
-  <div class="list"><details class="keylist" id="keyList"><summary>Tastenkürzel</summary><dl></dl></details><div id="refList"></div></div>
+  <div class="list"><details class="keylist" id="keyList"><summary>Tastenkürzel</summary><dl></dl></details><button class="btn" id="helpNews" style="margin-top:8px"><svg class="ic"><use href="icons.svg#sparkles"/></svg>Was ist neu?</button><div id="refList"></div></div>
 </div>
 <dialog id="palette" aria-label="Suche"><div class="srch"><svg class="ic"><use href="icons.svg#search"/></svg><input type="text" id="palInput" placeholder="Befehl, Beispiel oder Skizze suchen" aria-label="Suchen" autocomplete="off"><kbd>Esc</kbd></div><div id="palList" role="listbox"></div></dialog>
+<dialog id="news" aria-labelledby="newsTitle">
+  <header><h2 id="newsTitle">Was ist neu</h2><button class="btn ghost icon" id="newsClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
+  <div class="list" id="newsList"></div>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
 <div class="loading" id="loading"><div class="spin"></div><div id="loadingMsg">Wird geladen …</div>
   <small>Beim ersten Start wird Python einmalig in den Browser geladen (ca. 10 MB).</small></div>
@@ -1541,6 +1547,7 @@ function connectEvents() {
     else if (m.type === "play") setPlaying(true);
     else if (m.type === "pause") setPlaying(false);
     else if (m.type === "live") { if (!!m.value !== live.on) $("tlLive").click(); }
+    else if (m.type === "live_clients") Connect.refresh();
     else if (m.type === "hello" && m.osc) appendLog(`OSC: ${m.osc}\n`, "muted");
   };
 }
@@ -1921,11 +1928,14 @@ function openPalette() {
     py && { label: "Als Web-Seite teilen", icon: "globe", fn: () => openExport("exWeb"), words: "export html" },
     py && DESKTOP && { label: "Nach Blender exportieren", icon: "cuboid", fn: () => openExport("exBlender"), words: "3d" },
     py && !$("exp3d").hidden && { label: "3D-Modell exportieren", icon: "box", fn: () => openExport("ex3d"), words: "gltf obj" },
+    py && DESKTOP && { label: "Mit cables verbinden", icon: "arrow-left-right", fn: () => Connect.open("cables"), words: "live textur regler patch" },
+    py && DESKTOP && { label: "Mit TouchDesigner verbinden", icon: "arrow-left-right", fn: () => Connect.open("touchdesigner"), words: "live top chop regler" },
     ...Extras.commands(), ...Werkbank.commands(),
     { label: "Nur das Bild zeigen", icon: "maximize", fn: UI.soloImage, words: "editor ausblenden vollbild fokus" },
     { label: "Ganzes Bild einpassen", icon: "maximize", kbd: "0", fn: zoomFit, words: "zoom" },
     ...THEMES.map(([k, label, ic]) => ({ label: "Aussehen: " + label.toLowerCase(), icon: ic, fn: () => UI.setTheme(k), words: "theme farbschema dark light" })),
     { label: "Hilfe und Tastenkürzel", icon: "circle-help", kbd: "F1", fn: () => $("help").click(), words: "funktionen shortcuts" },
+    { label: "Was ist neu?", icon: "sparkles", fn: openNews, words: "version neuigkeiten changelog update" },
   ].filter(Boolean);
   const names = { python: "", p5: "p5.js", processing: "Processing", r: "R", kotlin: "Kotlin" };
   UI.palette([{ head: "Befehle", items: Werkbank.withKeys(cmds) },
@@ -2004,6 +2014,28 @@ function buildReference(filter = "") {
   }
 }
 $("help").onclick = () => showReference();
+
+// ---- Version und „Was ist neu“ (Quelle: plotart/CHANGELOG.md)
+const NEWS_SEEN = "plotart-version-gesehen";
+async function loadNews() {
+  let r;
+  try { r = await backend.call("changelog", {}); } catch (e) { return; }       // nur Anzeige: ohne sie läuft alles weiter
+  const seen = localStorage.getItem(NEWS_SEEN);
+  $("version").textContent = "Version " + r.version; $("version").setAttribute("aria-label", `Version ${r.version}, was ist neu?`); $("version").hidden = false;
+  $("version").classList.toggle("new", !!seen && seen !== r.version);           // Punkt erst nach einer Aktualisierung
+  if (!seen) localStorage.setItem(NEWS_SEEN, r.version);
+  $("newsList").innerHTML = r.releases.map((v, i) => `<details${i ? "" : " open"}><summary><b>${esc(v.version)}</b><span>${esc(v.title)}</span><small>${esc(v.date)}</small></summary>` +
+    v.groups.map(g => (g.kind === "Neu" ? "" : `<h3>${esc(g.kind)}</h3>`) + `<ul>${g.items.map(it => `<li><b>${esc(it.name)}</b> ${esc(it.text)}</li>`).join("")}</ul>`).join("") + "</details>").join("");
+}
+function openNews() {
+  localStorage.setItem(NEWS_SEEN, $("version").textContent.replace("Version ", ""));
+  $("version").classList.remove("new"); $("drawer").classList.remove("on");
+  $("news").showModal(); $("newsList").scrollTop = 0;
+}
+$("version").onclick = $("helpNews").onclick = openNews;
+$("newsClose").onclick = () => $("news").close();
+$("news").onclick = (e) => { if (e.target === $("news")) $("news").close(); };     // Klick daneben
+$("news").addEventListener("keydown", (e) => e.stopPropagation());
 $("closeHelp").onclick = () => $("drawer").classList.remove("on");
 $("refSearch").oninput = () => buildReference($("refSearch").value);
 
@@ -2819,6 +2851,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
   }
   $("loading").classList.remove("on");
   buildReference();
+  loadNews();
   if (DESKTOP) { refreshFiles(); loadCapabilities(); loadBlenderStatus(); connectEvents(); }
   let src = saved.source && saved.source.trim() ? saved.source : (state.examples[0] || { source: "" }).source;
   if (DESKTOP && saved.file) {
@@ -2840,5 +2873,6 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
 })();
 </script>
 <script src="machines.js"></script>
+<script src="connect.js"></script>
 </body>
 </html>
