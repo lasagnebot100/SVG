@@ -63,7 +63,7 @@
   <section class="col stage-col" aria-label="Bild">
     <div class="stage" id="stage"><canvas class="ruler" id="rulerX" aria-hidden="true"></canvas><canvas class="ruler" id="rulerY" aria-hidden="true"></canvas>
       <div class="busy" id="busy" role="status"><div><span id="busyMsg">rechnet …</span><button class="btn small" id="cancel" hidden><svg class="ic"><use href="icons.svg#x"/></svg>Abbrechen</button></div></div>
-      <button id="stageErr" title="Zur Zeile im Code springen" hidden><svg class="ic"><use href="icons.svg#triangle-alert"/></svg><span></span></button>
+      <div id="stageErr" hidden><button type="button" title="Zur Zeile im Code springen"><svg class="ic"><use href="icons.svg#triangle-alert"/></svg><span></span></button></div>
       <div class="sheet" id="sheet"><div id="svgView"></div><canvas id="animView" hidden></canvas><iframe id="p5View" sandbox="allow-scripts" aria-label="Bild der Skizze" hidden></iframe>
         <div id="abLayer" hidden><img id="abPic" alt="Bild A"><div id="abLine" role="slider" tabindex="0" aria-label="Trennlinie zwischen A und B" aria-valuemin="0" aria-valuemax="100"></div></div>
         <div id="editLayer" hidden></div></div>
@@ -191,11 +191,6 @@
       <h3>Aufnahme</h3>
       <button class="btn wide" id="camRec" title="Nimmt auf, was die Leinwand im Interaktiv-Modus zeigt (WebM)"><svg class="ic"><use href="icons.svg#circle"/></svg><span>Leinwand aufnehmen</span></button>
       <p class="empty">Kamera und Sensoren wirken laufend im Modus „Interaktiv“ unter dem Bild. Sonst gilt der Stand beim Ausführen.</p>
-    </div>
-
-    <div class="panel" id="panel-course">
-      <div class="panelhead"><h2 id="courseHead">Kurs</h2><button class="btn small" id="courseList" hidden><svg class="ic"><use href="icons.svg#chevron-left"/></svg>Alle Lektionen</button></div>
-      <div id="courseBody"></div>
     </div>
 
     <div class="panel" id="panel-data">
@@ -355,7 +350,6 @@
     <button data-panel="export"><svg class="ic"><use href="icons.svg#download"/></svg>Export<span class="badge" id="jobCount"></span></button>
     <button data-panel="connect" class="desktop-only py-only"><svg class="ic"><use href="icons.svg#arrow-left-right"/></svg>Verbinden<span class="badge" id="connectCount"></span></button>
     <span class="grow"></span>
-    <button data-panel="course" class="py-only"><svg class="ic"><use href="icons.svg#graduation-cap"/></svg>Kurs</button>
   </nav>
 </main>
 <section class="area" id="areaStart" aria-label="Start" hidden>
@@ -503,7 +497,7 @@
 <script src="nodes.js"></script>
 <script src="extras.js"></script>
 <script src="inputs.js"></script>
-<script src="course.js"></script>
+<script src="fehler.js"></script>
 <script src="werkbank.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);

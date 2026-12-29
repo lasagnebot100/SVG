@@ -22,6 +22,7 @@ from . import __version__, backups, bridge, project, settings
 from .live import websocket
 from .live.hub import Hub
 from .sketch.worker import CANCELLED, SketchWorker, WorkerPool
+from .sketch.errorcodes import mark
 from .sketchfiles import SketchFileError, SketchFolder
 from .tempo import resolve_tempo
 from .viewer import sketch_doc
@@ -31,7 +32,8 @@ OUTPUT_DIR = Path(os.environ.get("PLOTART_OUTPUT", "output"))
 
 PAGES = {"/": "studio.html", "/index.html": "studio.html", "/studio": "studio.html",
          "/generatoren": "generators.html", "/generatoren.html": "generators.html",
-         "/ausgabe": "ausgabe.html", "/ausgabe.html": "ausgabe.html"}
+         "/ausgabe": "ausgabe.html", "/ausgabe.html": "ausgabe.html",
+         "/lernen": "lernen.html", "/lernen.html": "lernen.html"}
 # every script and stylesheet of the Studio: a new file in static/ is served without an entry here
 FILES = {**{f"/{p.name}": (p.name, "text/javascript; charset=utf-8") for p in STATIC.glob("*.js")},
          **{f"/{p.name}": (p.name, "text/css; charset=utf-8") for p in STATIC.glob("*.css")},
@@ -359,6 +361,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, obj, status: int = 200):
+        mark(obj, urlparse(self.path).path.removeprefix("/api/"))       # Fehlernummer zum Nachschlagen
         self._send(json.dumps(obj, ensure_ascii=False).encode(), "application/json", status)
 
     def _authorized(self) -> bool:
@@ -683,6 +686,11 @@ class Handler(BaseHTTPRequestHandler):
         elif path in FILES:
             rel, ctype = FILES[path]
             self._send((STATIC / rel).read_bytes(), ctype, cache=rel.startswith(("vendor/", "fonts/")))
+        elif path in ("/kurse.json", "/fehler.json"):   # courses and error numbers for lernen.html
+            from . import learn
+            self._send(json.dumps(learn.pages()[path[1:]], ensure_ascii=False).encode(), "application/json; charset=utf-8")
+        elif re.fullmatch(r"/kurse/[\w-]+\.webp", path) and (STATIC / path[1:]).is_file():
+            self._send((STATIC / path[1:]).read_bytes(), "image/webp", cache=True)
         elif path.startswith("/thumbs/"):      # preview images of the example gallery (tools/build_thumbs.py)
             name = unquote(path[len("/thumbs/"):])
             if not re.fullmatch(r"\w+\.webp", name) or not (STATIC / "thumbs" / name).is_file():

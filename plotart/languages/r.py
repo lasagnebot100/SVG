@@ -65,6 +65,9 @@ def _r_path(p: Path) -> str:
     return str(p).replace("\\", "/")
 
 
+PNG_DEVICE = '''grDevices::png(file.path(.p$out, "frame-%04d.png"), width = w, height = h, type = .p$type, bg = "white")'''
+SVG_DEVICE = 'grDevices::svg(file.path(.p$out, "frame-%04d.svg"), width = w / 72, height = h / 72, bg = "white")'
+
 PRELUDE = r"""
 local({
   .p <- new.env()
@@ -154,8 +157,9 @@ def _parse_specs(path: Path) -> list[dict]:
 
 
 def run_r(source: str, params: dict | None = None, seed: int = 1, size: tuple[int, int] = DEFAULT_SIZE,
-          timeout: float = 120.0) -> dict:
-    """Run an R script → {"frames": [png …], "width", "height", "log", "error", "params", "ms"}."""
+          timeout: float = 120.0, vector: bool = False) -> dict:
+    """Run an R script → {"frames": [png …], "width", "height", "log", "error", "params", "ms"}.
+    vector: draw on R's SVG device instead, frames are SVG files then (real lines for the plotter)."""
     rscript = find_rscript()
     if rscript is None:
         raise RError("R wurde nicht gefunden. Installieren von https://cran.r-project.org "
@@ -168,6 +172,8 @@ def run_r(source: str, params: dict | None = None, seed: int = 1, size: tuple[in
         (tmp / "skizze.R").write_text(source, encoding="utf-8")
         values = ", ".join(f"`{k.replace('`', '')}` = {_r_value(v)}" for k, v in params.items())
         runner = PRELUDE + RUNNER
+        if vector:                               # 72 Punkte je Zoll, dann stimmen die Maße mit dem PNG überein
+            runner = runner.replace(PNG_DEVICE, SVG_DEVICE)
         for key, value in {"__VALUES__": values, "__OUT__": _r_path(out), "__SEED__": str(int(seed)),
                            "__WIDTH__": str(int(size[0])), "__HEIGHT__": str(int(size[1])),
                            "__SCRIPT__": _r_path(tmp / "skizze.R")}.items():
@@ -201,10 +207,12 @@ def run_r(source: str, params: dict | None = None, seed: int = 1, size: tuple[in
         elif proc.returncode != 0:
             error = {"message": (log.strip().splitlines() or ["R ist mit einem Fehler beendet worden."])[-1],
                      "line": None}
-        pngs = [p.read_bytes() for p in sorted(out.glob("frame-*.png"))]
+        pngs = [p.read_bytes() for p in sorted(out.glob("frame-*.svg" if vector else "frame-*.png"))]
         pngs = [p for p in pngs if len(p) > 0]
         width = height = None
-        if pngs:
+        if pngs and vector:
+            width, height = size
+        elif pngs:
             width, height = int.from_bytes(pngs[0][16:20], "big"), int.from_bytes(pngs[0][20:24], "big")
         if not pngs and error is None:
             error = {"message": "Das Skript hat nichts gezeichnet.", "line": None}

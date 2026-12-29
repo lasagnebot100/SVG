@@ -276,9 +276,12 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ CNC (G-Code)
 - ✅ 3D-Druck (STL aus 3D-Formen, Reliefs und Lithophanien)
 
-## ✅ H – Lernen im Studio (Modul `plotart/course.py`)
+## ✅ H – Lernen (Paket `plotart/learn`, Seite `lernen.html`)
 
-- ✅ Eingebauter Kurs: 15 Lektionen mit Aufgaben, die das Studio überprüft
+- ✅ 13 Kurse mit 95 Übungen in vier Stufen und acht Sprachen, dazu ein Plotter-Kurs
+- ✅ Jede Übung wird eigenes Projekt oder Plotter-Projekt
+- ✅ Fehlernummern mit Nachschlageseite
+- ⬜ Kurse für Hydra, OpenSCAD und openFrameworks
 
 ## ✅ XXII – Neue Studio-Oberfläche (Version 1.29.0)
 
@@ -364,7 +367,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 
 - ✅ 2.2.0: Startseite, Bereiche, Einstellungen mit Zahnrad, Nummern, Erklärzeile
 - ✅ 2.2.0: eigener Bereich „Plotter“, Einrichtung und Python-Pakete
-- ⬜ 2.3.0: ausführliche Kurse, Fehlermeldungen mit Nummer und Lösung
+- ✅ 2.3.0: ausführliche Kurse, Fehlermeldungen mit Nummer und Lösung
 - ⬜ 2.4.0: schnellere Vorschau, Regler live im Code, Versionen zum Zurückgehen
 - ⬜ KI-Anbindung (verschoben)
 

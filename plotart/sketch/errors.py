@@ -177,7 +177,7 @@ def _type_error(exc, ns):
 
 def _value_error(exc, ns):
     s = str(exc)
-    if re.search(r"math domain error|expected a (?:non-negative|positive) input|expected a number in range", s):
+    if re.search(r"math domain error|expected a (?:non-?negative|positive) input|expected a number in range", s):
         return "Diese Rechnung ist nicht möglich, z. B. die Wurzel oder der Logarithmus einer negativen Zahl."
     m = re.match(r"could not convert string to float: (.+)|invalid literal for int\(\) with base 10: (.+)", s)
     if m:
@@ -229,7 +229,7 @@ def _syntax_error(exc, ns):
         return "Beim Text fehlt das schließende Anführungszeichen."
     if "forgot a comma" in s:
         return "Hier fehlt vermutlich ein Beistrich zwischen zwei Angaben."
-    if "Maybe you meant '=='" in s:
+    if "Maybe you meant '=='" in s and (not s.startswith("cannot assign") or re.match(r"(if|elif|while)\b", line)):
         return "Zum Vergleichen braucht es zwei Gleichheitszeichen: if a == b:"
     if s.startswith("cannot assign to"):
         return "Links vom Gleichheitszeichen muss ein Variablenname stehen."

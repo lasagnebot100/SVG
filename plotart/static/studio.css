@@ -204,6 +204,8 @@ body.no-console .consolebox { height: auto; } body.no-console :is(#console, #spl
 .stagetools .btn.on { background: var(--panel); }
 #stageErr { position: absolute; left: 32px; top: 32px; max-width: min(560px, calc(100% - 64px)); z-index: 4; display: flex; gap: 9px; align-items: flex-start; text-align: left; cursor: pointer;
   padding: 9px 13px; border: 1px solid var(--err); border-radius: 9px; background: var(--err-soft); color: var(--err); font: 500 13px/1.4 var(--sans); box-shadow: var(--shadow); animation: pop .2s var(--ease); }
+#stageErr button:not(.errcode, .btn) { display: flex; gap: 9px; align-items: flex-start; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } #stageErr .errcode { order: -1; flex: none; }
+.errcode { font: 600 11px/1.5 var(--mono); color: var(--err); background: var(--err-soft); border: 1px solid color-mix(in srgb, var(--err) 40%, transparent); border-radius: 5px; padding: 0 6px; cursor: pointer; } .errcode:hover { border-color: var(--err); } #toast .errcode { margin-left: 8px; }
 #stageErr .ic { margin-top: 1px; } #stageErr span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 @keyframes pop { from { opacity: 0; transform: translateY(-6px); } }
 .dock { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); }
