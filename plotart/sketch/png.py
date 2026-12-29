@@ -6,6 +6,9 @@ import struct
 import zlib
 
 
+LEVEL = 6                    # effort of the compression; the preview of animations uses 1 (same pixels, much faster)
+
+
 def _chunk(tag: bytes, data: bytes) -> bytes:
     return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
@@ -15,7 +18,7 @@ def _encode(width: int, height: int, channels: int, rows) -> bytes:
     raw = b"".join(b"\x00" + bytes(r) for r in rows)
     return (b"\x89PNG\r\n\x1a\n"
             + _chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0))
-            + _chunk(b"IDAT", zlib.compress(raw, 6))
+            + _chunk(b"IDAT", zlib.compress(raw, LEVEL))
             + _chunk(b"IEND", b""))
 
 
@@ -27,10 +30,9 @@ def to_png(img) -> tuple[bytes, int, int]:
     """
     if hasattr(img, "save") and hasattr(img, "size"):          # PIL image
         buf = io.BytesIO()
-        if getattr(img, "live", False):                          # Kamerabild: schnell statt klein
-            img.to_pil().convert("RGB").save(buf, format="PNG", compress_level=1)
-        else:
-            img.save(buf, format="PNG")
+        live = getattr(img, "live", False)                       # Kamerabild: schnell statt klein
+        pic = img.to_pil() if hasattr(img, "to_pil") else img
+        (pic.convert("RGB") if live else pic).save(buf, format="PNG", compress_level=1 if live else LEVEL)
         return buf.getvalue(), img.size[0], img.size[1]
 
     if hasattr(img, "shape") and hasattr(img, "dtype"):          # numpy array

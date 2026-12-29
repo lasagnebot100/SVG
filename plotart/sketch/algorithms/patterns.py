@@ -199,9 +199,10 @@ def join_paths(paths, tolerance=0.01):
     paths = [list(p) for p in paths if len(p) >= 2]
     key = lambda p: (round(p[0] / tolerance), round(p[1] / tolerance))
     ends: dict = {}
-    for i, p in enumerate(paths):
-        ends.setdefault(key(p[0]), []).append(i)
-        ends.setdefault(key(p[-1]), []).append(i)
+    keys = [(key(p[0]), key(p[-1])) for p in paths]
+    for i, (first, last) in enumerate(keys):
+        ends.setdefault(first, []).append(i)
+        ends.setdefault(last, []).append(i)
     used = [False] * len(paths)
     out = []
     for i in range(len(paths)):
@@ -209,17 +210,26 @@ def join_paths(paths, tolerance=0.01):
             continue
         used[i] = True
         line = paths[i][:]
+        start, before = line[0], []              # adding to the front point by point would be slow for long lines
         for forward in (True, False):
             while True:
                 tip = line[-1] if forward else line[0]
-                nxt = next((j for j in ends.get(key(tip), ()) if not used[j]), None)
+                at = key(tip)
+                nxt = next((j for j in ends.get(at, ()) if not used[j]), None)
                 if nxt is None:
                     break
                 used[nxt] = True
                 seg = paths[nxt]
-                if key(seg[0]) != key(tip):
+                if keys[nxt][0] != at:
                     seg = seg[::-1]
-                line = line + seg[1:] if forward else seg[::-1][:-1] + line
+                if forward:
+                    line.extend(seg[1:])
+                else:
+                    before.extend(seg[1:])
+                    line[0] = seg[-1]            # the new tip; the points in between wait in `before`
+        if before:
+            line[0] = start
+            line = before[::-1] + line
         out.append(line)
     return out
 
@@ -384,6 +394,13 @@ def tsp_path(points, max_seconds=2.0, closed=False):
 
 
 # ---------------------------------------------------------------------------- contours
+# corners above the level (8 top left, 4 top right, 2 bottom right, 1 bottom left) → which edges the line joins
+_CROSSINGS = {1: [("left", "bottom")], 2: [("bottom", "right")], 3: [("left", "right")], 4: [("top", "right")],
+              5: [("left", "top"), ("bottom", "right")], 6: [("top", "bottom")], 7: [("left", "top")],
+              8: [("left", "top")], 9: [("top", "bottom")], 10: [("left", "bottom"), ("top", "right")],
+              11: [("top", "right")], 12: [("left", "right")], 13: [("bottom", "right")], 14: [("left", "bottom")]}
+
+
 @tool("Muster")
 def contour_lines(field, levels, x0=0.0, y0=0.0, cell=1.0):
     """Höhenlinien (Marching Squares) eines 2D-Felds (Liste von Zeilen oder numpy-Array) → [[(x, y), …]].
@@ -407,18 +424,22 @@ def contour_lines(field, levels, x0=0.0, y0=0.0, cell=1.0):
                 if idx in (0, 15):
                     continue
 
-                def lerp(v1, v2, p1, p2):
-                    t = 0.5 if v1 == v2 else (level - v1) / (v2 - v1)
-                    return (x0 + (p1[0] + (p2[0] - p1[0]) * t) * cell, y0 + (p1[1] + (p2[1] - p1[1]) * t) * cell)
-                top = lerp(a, b, (c, r), (c + 1, r))
-                right = lerp(b, cc, (c + 1, r), (c + 1, r + 1))
-                bottom = lerp(d, cc, (c, r + 1), (c + 1, r + 1))
-                left = lerp(a, d, (c, r), (c, r + 1))
-                table = {1: [(left, bottom)], 2: [(bottom, right)], 3: [(left, right)], 4: [(top, right)],
-                         5: [(left, top), (bottom, right)], 6: [(top, bottom)], 7: [(left, top)],
-                         8: [(left, top)], 9: [(top, bottom)], 10: [(left, bottom), (top, right)],
-                         11: [(top, right)], 12: [(left, right)], 13: [(bottom, right)], 14: [(left, bottom)]}
-                segs.extend(table[idx])
+                for pair in _CROSSINGS[idx]:                  # only the edges that the line really crosses
+                    seg = []
+                    for edge in pair:
+                        if edge == "top":
+                            t = 0.5 if a == b else (level - a) / (b - a)
+                            seg.append((x0 + (c + t) * cell, y0 + r * cell))
+                        elif edge == "right":
+                            t = 0.5 if b == cc else (level - b) / (cc - b)
+                            seg.append((x0 + (c + 1) * cell, y0 + (r + t) * cell))
+                        elif edge == "bottom":
+                            t = 0.5 if d == cc else (level - d) / (cc - d)
+                            seg.append((x0 + (c + t) * cell, y0 + (r + 1) * cell))
+                        else:
+                            t = 0.5 if a == d else (level - a) / (d - a)
+                            seg.append((x0 + c * cell, y0 + (r + t) * cell))
+                    segs.append(seg)
         tol = cell * 1e-4
         segs = [s for s in segs if math.dist(s[0], s[1]) > tol]       # drop degenerate bits at grid nodes
         out.extend(join_paths([list(s) for s in segs], tolerance=tol))

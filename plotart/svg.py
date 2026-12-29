@@ -8,8 +8,11 @@ from .core import Drawing
 
 
 def _fmt(v: float) -> str:
-    s = f"{v:.2f}".rstrip("0").rstrip(".")
-    return "0" if s == "-0" else s
+    s = f"{v:.2f}"
+    if s[-1] == "0":
+        s = s[:-3] if s[-2] == "0" else s[:-1]
+        return "0" if s == "-0" else s
+    return s
 
 
 def path_data(path) -> str:

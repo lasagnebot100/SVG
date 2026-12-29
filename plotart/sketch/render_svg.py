@@ -97,7 +97,10 @@ def _path_d(subpaths, closed) -> str:
     out = []
     for segs, cl in zip(subpaths, closed):
         for seg in segs:
-            out.append(seg[0] + " ".join(_fmt(v) for v in seg[1:]))
+            if len(seg) == 3:                    # M and L: by far the most common
+                out.append(f"{seg[0]}{_fmt(seg[1])} {_fmt(seg[2])}")
+            else:
+                out.append(seg[0] + " ".join([_fmt(v) for v in seg[1:]]))
         if cl:
             out.append("Z")
     return "".join(out)

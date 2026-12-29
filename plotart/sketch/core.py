@@ -553,8 +553,12 @@ class Sketch:
         if sc is None or sc.empty:
             return
         sc.width, sc.height = self.width, self.height
+        styles = {}                              # faces of the same colour share one style
         for pts, fill, stroke, weight, closed in sc.render():
-            style = replace(self._style, fill=fill, stroke=stroke, weight=weight, blend="normal")
+            key = (fill, stroke, weight)
+            style = styles.get(key)
+            if style is None:
+                style = styles[key] = replace(self._style, fill=fill, stroke=stroke, weight=weight, blend="normal")
             segs = [("M", *pts[0])] + [("L", *p) for p in pts[1:]]
             self.items.append(Item("path", {"subpaths": [segs], "closed": [closed], "evenodd": False,
                                             "from3d": True}, style, None, self._layer))

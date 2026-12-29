@@ -79,19 +79,22 @@ def _norm(a):
 
 def newell_normal(pts):
     nx = ny = nz = 0.0
-    n = len(pts)
-    for i in range(n):
-        x0, y0, z0 = pts[i]
-        x1, y1, z1 = pts[(i + 1) % n]
+    x0, y0, z0 = pts[0]
+    for x1, y1, z1 in (*pts[1:], pts[0]):
         nx += (y0 - y1) * (z0 + z1)
         ny += (z0 - z1) * (x0 + x1)
         nz += (x0 - x1) * (y0 + y1)
+        x0, y0, z0 = x1, y1, z1
     return _norm((nx, ny, nz))
 
 
 def _centroid(pts):
-    n = len(pts)
-    return (sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n, sum(p[2] for p in pts) / n)
+    n, sx, sy, sz = len(pts), 0.0, 0.0, 0.0
+    for x, y, z in pts:
+        sx += x
+        sy += y
+        sz += z
+    return (sx / n, sy / n, sz / n)
 
 
 # ------------------------------------------------------------------------ primitive geometry (local)
@@ -199,6 +202,7 @@ class Scene3D:
         self.fov = math.pi / 3
         self.ortho = None                    # None = perspective, else zoom factor
         self.near = 1.0
+        self._seen: dict = {}                # corner → (point on the canvas, depth), only while render() runs
         self.reset_camera()
         self.lights: list = []
         self.faces: list = []                # (world_pts, fill, stroke, weight, cull, mesh_id)
@@ -228,19 +232,28 @@ class Scene3D:
         f, r, d = basis
         focal = (self.height / 2) / math.tan(self.fov / 2)
         cx, cy = self.width / 2, self.height / 2
-        out, depths = [], []
+        (ex, ey, ez), (fx, fy, fz), (rx, ry, rz), (dx, dy, dz) = self.eye, f, r, d
+        near, ortho = self.near, self.ortho
+        seen = self._seen                        # neighbouring faces share their corners: each one is projected once
+        out, total = [], 0.0
         for p in pts:
-            q = _sub(p, self.eye)
-            vz = _dot(q, f)
-            vx, vy = _dot(q, r), _dot(q, d)
-            if self.ortho is not None:
-                out.append((cx + vx * self.ortho, cy + vy * self.ortho))
-            else:
-                if vz < self.near:
-                    return None, None
-                out.append((cx + vx * focal / vz, cy + vy * focal / vz))
-            depths.append(vz)
-        return out, sum(depths) / len(depths)
+            hit = seen.get(p)
+            if hit is None:
+                x, y, z = p[0] - ex, p[1] - ey, p[2] - ez
+                vz = x * fx + y * fy + z * fz
+                vx, vy = x * rx + y * ry + z * rz, x * dx + y * dy + z * dz
+                if ortho is not None:
+                    hit = (cx + vx * ortho, cy + vy * ortho), vz
+                elif vz < near:
+                    hit = None, None
+                else:
+                    hit = (cx + vx * focal / vz, cy + vy * focal / vz), vz
+                seen[p] = hit
+            if hit[0] is None:
+                return None, None
+            out.append(hit[0])
+            total += hit[1]
+        return out, total / len(pts)
 
     # ------------------------------------------------------------- shading
     def shade(self, base: Color, normal, centroid) -> Color:
@@ -264,6 +277,7 @@ class Scene3D:
         """→ list of (pts2d, fill, stroke, weight, closed) back to front."""
         basis = self._basis()
         f_dir = basis[0]
+        self._seen = {}
         prims, depth_of = [], {}
         for pts, fill, stroke, weight, cull, mesh_id in self.faces:
             n = newell_normal(pts)
@@ -285,5 +299,6 @@ class Scene3D:
             p2, depth = self.project(pts, basis)
             if p2 is not None:
                 prims.append((depth - 1e-6, p2, None, stroke, weight, False))
+        self._seen = {}
         prims.sort(key=lambda p: -p[0])               # far → near
         return [p[1:] for p in prims]

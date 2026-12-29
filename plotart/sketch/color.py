@@ -55,12 +55,15 @@ class Color:
 
     @property
     def hex(self) -> str:
-        return "#{:02x}{:02x}{:02x}".format(*(int(round(max(0, min(255, v)))) for v in (self.r, self.g, self.b)))
+        r, g, b = self.r, self.g, self.b
+        return "#%02x%02x%02x" % (0 if r <= 0 else 255 if r >= 255 else round(r), 0 if g <= 0 else 255 if g >= 255 else round(g),
+                                  0 if b <= 0 else 255 if b >= 255 else round(b))
 
     @property
     def rgba(self) -> tuple[int, int, int, int]:
-        return (*(int(round(max(0, min(255, v)))) for v in (self.r, self.g, self.b)),
-                int(round(max(0, min(1, self.a)) * 255)))
+        r, g, b, a = self.r, self.g, self.b, self.a
+        return (0 if r <= 0 else 255 if r >= 255 else round(r), 0 if g <= 0 else 255 if g >= 255 else round(g),
+                0 if b <= 0 else 255 if b >= 255 else round(b), 0 if a <= 0 else 255 if a >= 1 else round(a * 255))
 
     def alpha(self, a: float) -> "Color":
         """Same colour with a new alpha (0–1)."""
@@ -76,6 +79,7 @@ class Color:
         return self.hex
 
 
+@lru_cache(maxsize=4096)
 def _parse_hex(s: str) -> Color:
     h = s.lstrip("#")
     if len(h) in (3, 4):
@@ -93,9 +97,11 @@ def to_color(args, mode: str = "rgb") -> Color:
     In RGB mode alpha is 0–255 (like p5); in HSB mode h 0–360, s/b 0–100, alpha 0–1."""
     if len(args) == 1:
         v = args[0]
-        if isinstance(v, Color):
+        if type(v) is Color or isinstance(v, Color):
             return v
         if isinstance(v, str):
+            if v[:1] == "#":
+                return _parse_hex(v.strip().lower())
             s = v.strip().lower()
             if s.startswith("#"):
                 return _parse_hex(s)
@@ -163,6 +169,7 @@ def _cbrt(v: float) -> float:
     return v ** (1 / 3) if v >= 0 else -((-v) ** (1 / 3))
 
 
+@lru_cache(maxsize=4096)
 def _oklab(c: Color) -> tuple[float, float, float]:
     """Linear sRGB → OKLab (Björn Ottosson, https://bottosson.github.io/posts/oklab/)."""
     r, g, b = _to_linear(c.r), _to_linear(c.g), _to_linear(c.b)
@@ -244,9 +251,9 @@ def hsb(h: float, s: float = 100, b: float = 100, a: float = 1.0) -> Color:
 
 def color_ramp(colors, t: float, mode: str = "rgb") -> Color:
     """Sample a smooth colour ramp through a list of colours at t (0–1)."""
-    cols = [to_color((c,)) for c in colors]
+    cols = colors if isinstance(colors, (list, tuple)) else list(colors)
     if len(cols) == 1:
-        return cols[0]
+        return to_color((cols[0],))
     t = max(0.0, min(1.0, t)) * (len(cols) - 1)
     i = min(int(t), len(cols) - 2)
     return lerp_color(cols[i], cols[i + 1], t - i, mode)
