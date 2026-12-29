@@ -178,11 +178,38 @@
         <div id="serJob" hidden><div class="progress"><i id="serBar"></i></div><div class="vidmsg" id="serMsg"></div></div>
         <div class="vidmsg" id="serResult"></div></div></details>
 
-      <details class="exp py-only" name="export" id="exPlot"><summary><svg class="ic"><use href="icons.svg#pen-tool"/></svg><b>Plotter</b><small>Nur Linien, eine Ebene pro Farbe</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
+      <details class="exp py-only" name="export" id="exPlot"><summary><svg class="ic"><use href="icons.svg#pen-tool"/></svg><b>Plotter</b><small>Direkt zeichnen oder als Datei</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
         <div class="field"><label for="penWidth"><span>Stiftbreite (mm)</span></label><input type="number" id="penWidth" min="0.05" max="3" step="0.05" value="0.45"></div>
         <label class="check" title="Linien, die von später gezeichneten Flächen verdeckt sind, werden nicht geplottet (3D, überlappende Formen)">
           <input type="checkbox" id="hiddenLines"> Verdeckte Linien entfernen</label>
-        <button class="btn primary wide" id="expPlot" title="Nur Linien, optimiert, eine Ebene pro Farbe">Plotter-SVG speichern</button></div></details>
+        <button class="btn primary wide" id="expPlot" title="Nur Linien, optimiert, eine Ebene pro Farbe">Plotter-SVG speichern</button>
+        <button class="btn wide" id="plotOpen" style="margin-top:8px" title="Simulation ansehen und mit AxiDraw, iDraw oder GRBL-Gerät zeichnen">Simulieren und zeichnen …</button></div></details>
+
+      <details class="exp py-only" name="export" id="exLaser"><summary><svg class="ic"><use href="icons.svg#zap"/></svg><b>Laser und Schneideplotter</b><small>SVG in echter Größe</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
+        <div class="field"><label for="cutKind"><span>Datei für</span></label><select id="cutKind">
+          <option value="laser">Laser-Cutter</option><option value="cutter">Schneideplotter (Folie)</option></select></div>
+        <div id="cutLaser">
+          <div class="field"><label for="cutKerf"><span>Schnittbreite ausgleichen (mm)</span></label><input type="number" id="cutKerf" min="0" max="5" step="0.05" value="0"></div>
+          <label class="check"><input type="checkbox" id="cutAll"> Alle Linien schneiden</label>
+          <p class="empty">Flächen werden graviert, blaue Linien geritzt, rote geschnitten. Andere Farben werden geritzt.</p></div>
+        <div id="cutFoil" hidden>
+          <label class="check"><input type="checkbox" id="cutMirror"> Spiegeln (Bügelfolie)</label>
+          <p class="empty">Eine Ebene je Folienfarbe, überlappende Formen werden verschmolzen.</p></div>
+        <button class="btn primary wide" id="cutSave">SVG speichern</button>
+        <button class="btn wide" id="laserOpen" style="margin-top:8px" title="Simulation ansehen und mit einem GRBL-Laser arbeiten">Simulieren und lasern …</button>
+        <div class="vidmsg" id="cutMsg"></div></div></details>
+
+      <details class="exp py-only" name="export" id="exPrint"><summary><svg class="ic"><use href="icons.svg#cuboid"/></svg><b>3D-Druck</b><small>STL-Datei</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
+        <div class="field"><label for="stlKind"><span>Vorlage</span></label><select id="stlKind">
+          <option value="mesh">3D-Formen der Skizze</option><option value="relief">Bild als Relief (hell = hoch)</option>
+          <option value="litho">Lithophanie (dunkel = dick)</option></select></div>
+        <div class="field"><label for="stlSize"><span id="stlSizeLabel">Längste Seite (mm)</span></label><input type="number" id="stlSize" min="5" max="2000" value="100"></div>
+        <div class="row2" id="stlRelief" hidden>
+          <div class="field"><label for="stlHeight"><span>Relief (mm)</span></label><input type="number" id="stlHeight" min="0.2" max="200" step="0.2" value="3"></div>
+          <div class="field"><label for="stlBase"><span>Boden (mm)</span></label><input type="number" id="stlBase" min="0.2" max="100" step="0.2" value="1"></div>
+        </div>
+        <button class="btn primary wide" id="stlSave">STL speichern</button>
+        <div class="vidmsg" id="stlMsg"></div></div></details>
 
       <details class="exp desktop-only py-only" name="export" id="exTiles"><summary><svg class="ic"><use href="icons.svg#printer"/></svg><b>Großformat</b><small>Auf mehrere Blätter verteilt</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
         <div class="row2">
@@ -200,9 +227,14 @@
         <div id="tileJob" hidden><div class="progress"><i id="tileBar"></i></div><div class="vidmsg" id="tileMsg"></div></div>
         <div class="vidmsg" id="tileResult"></div></div></details>
 
-      <details class="exp py-only" name="export" id="exWeb"><summary><svg class="ic"><use href="icons.svg#globe"/></svg><b>Web-Seite</b><small>Zum Teilen, mit Seeds und Reglern</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
+      <details class="exp py-only" name="export" id="exWeb"><summary><svg class="ic"><use href="icons.svg#globe"/></svg><b>Website</b><small>Teilen oder in eine Seite einbetten</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
         <p class="empty" style="margin-top:0">Eine einzelne HTML-Datei, die in jedem Browser läuft. Beim Öffnen braucht sie Internet, weil Python im Browser geladen wird.</p>
-        <button class="btn primary wide" id="expHtml">Web-Seite speichern</button></div></details>
+        <button class="btn primary wide" id="expHtml">Web-Seite speichern</button>
+        <h3>In die eigene Website einbetten</h3>
+        <p class="empty" style="margin-top:0">Ein Paket mit dem Werk, einem Vorschaubild und fertigem Code zum Kopieren. Darin zuerst <code>einbetten.html</code> öffnen.</p>
+        <button class="btn wide" id="embedZip">Paket zum Einbetten speichern</button>
+        <button class="btn wide" id="embedReact" style="margin-top:8px" title="Vite-Projekt mit der Komponente PlotartWerk und React Three Fiber; braucht Node.js ab 22.12">React-Projekt speichern</button>
+        <div class="vidmsg" id="embedMsg"></div></div></details>
 
       <details class="exp" name="export" id="ex3d"><summary><svg class="ic"><use href="icons.svg#box"/></svg><b>3D-Modell</b><small>glTF oder OBJ</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
         <button class="btn primary wide" id="exp3d" title="3D-Formen als glTF (.glb) für Blender, TouchDesigner, three.js – mit Umschalt: OBJ" hidden>glTF speichern (.glb)</button>
@@ -254,6 +286,60 @@
     <button class="btn icon" id="galClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
   <div class="gal"><nav class="galcats" id="galCats" aria-label="Rubriken"></nav><div class="vgrid" id="galGrid"></div></div>
 </div>
+<div class="overlay" id="plotOverlay" role="dialog" aria-label="Zeichnen und lasern">
+  <header><h2 id="plotTitle">Zeichnen</h2><span class="grow"></span>
+    <button class="btn icon" id="plotClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
+  <div class="plot">
+    <div class="plotsim"><iframe id="plotSim" sandbox="allow-scripts" aria-label="Simulation"></iframe><div class="plotnote" id="plotNote" role="status"></div></div>
+    <div class="plotside">
+      <form class="plotform" id="plotForm" autocomplete="off">
+        <div class="field"><label for="plotDevice"><span>Gerät</span></label><select id="plotDevice"></select></div>
+        <div class="field desktop-only"><label for="plotPort"><span>Anschluss</span><button type="button" class="btn small" id="plotPorts">Neu suchen</button></label><select id="plotPort"></select>
+          <div class="help" id="plotPortHelp"></div></div>
+        <div id="plotPens">
+          <h3>Stifte</h3>
+          <div class="row2">
+            <div class="field"><label for="plotFill"><span>Flächen füllen</span></label><select id="plotFill"><option value="">Nein, nur Umriss</option></select></div>
+            <div class="field"><label for="plotSpacing"><span>Abstand (mm)</span></label><input type="number" id="plotSpacing" min="0.2" max="50" step="0.1" placeholder="nach Farbe"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="plotPenWidth"><span>Stiftbreite (mm)</span></label><input type="number" id="plotPenWidth" min="0.05" max="3" step="0.05" value="0.45"></div>
+            <div class="field"><label for="plotMaxPens"><span>Höchstens Stifte</span></label><input type="number" id="plotMaxPens" min="1" max="50" placeholder="alle"></div>
+          </div>
+          <div class="field"><label for="plotFont"><span>Text in Einstrich-Schrift</span></label><select id="plotFont"><option value="">Text weglassen</option></select></div>
+          <label class="check"><input type="checkbox" id="plotHidden"> Verdeckte Linien entfernen</label>
+        </div>
+        <div id="plotLaser">
+          <h3>Vorgänge</h3>
+          <div class="lasergrid" id="laserGrid"></div>
+          <label class="check"><input type="checkbox" id="laserCutAll"> Alle Linien schneiden</label>
+        </div>
+        <h3>Lage</h3>
+        <div class="field"><label for="plotRotate"><span>Drehen</span></label><select id="plotRotate"><option value="">Nur wenn es sonst nicht passt</option><option value="1">Um 90°</option><option value="0">Nie</option></select></div>
+        <div class="row2">
+          <div class="field"><label for="plotX"><span>Abstand links (mm)</span></label><input type="number" id="plotX" step="1" value="0"></div>
+          <div class="field"><label for="plotY"><span id="plotYLabel">Abstand oben (mm)</span></label><input type="number" id="plotY" step="1" value="0"></div>
+        </div>
+        <details class="keylist" id="plotMachine"><summary>Gerät anpassen</summary><div id="machineFields"></div></details>
+      </form>
+      <div class="plotinfo" id="plotInfo"></div>
+      <div class="plotrun" id="plotRun" hidden>
+        <b id="runState"></b><div class="progress"><i id="runBar"></i></div><div class="vidmsg" id="runMsg"></div>
+        <button class="btn wide" id="runPause">Pause</button>
+        <button class="btn primary wide" id="runResume" hidden>Weiter</button>
+        <button class="btn wide" id="runHome" hidden>Zum Nullpunkt zurückfahren</button>
+        <button class="btn wide" id="runDone" hidden>Fertig</button>
+      </div>
+      <div class="plotacts" id="plotActs">
+        <button class="btn primary wide desktop-only" id="plotStart">Zeichnen …</button>
+        <div class="row2"><button class="btn desktop-only" id="plotFrame" title="Fährt nur den Umriss ab, Stift oben bzw. Laser aus">Umriss abfahren …</button>
+        <button class="btn" id="plotGcode" title="G-Code für GRBL-Geräte und DrawCore">G-Code speichern</button></div>
+      </div>
+      <button class="btn stop wide" id="runStop" hidden>Sofort stoppen</button>
+    </div>
+  </div>
+</div>
+<div class="plotpill" id="plotPill" hidden><button class="btn ghost" id="pillOpen"></button><button class="btn stop" id="pillStop">Stoppen</button></div>
 <div class="drawer" id="drawer" role="dialog" aria-label="Hilfe">
   <header><h2>Hilfe</h2><input type="search" id="refSearch" placeholder="Funktion suchen" aria-label="Funktion suchen">
     <button class="btn ghost icon" id="closeHelp" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
@@ -1642,6 +1728,11 @@ function openPalette() {
     py && { label: "Als SVG speichern", icon: "image", fn: () => $("expSvg").click(), words: "export vektor" },
     state.animated && py && { label: "Animation exportieren", icon: "film", fn: () => openExport("exVideo"), words: "video mp4 gif" },
     py && { label: "Für den Plotter exportieren", icon: "pen-tool", fn: () => openExport("exPlot"), words: "stift linien" },
+    py && { label: "Simulieren und zeichnen", icon: "pen-tool", fn: () => Machines.open("stift"), words: "plotter axidraw idraw grbl gerät" },
+    py && { label: "Simulieren und lasern", icon: "zap", fn: () => Machines.open("laser"), words: "laser grbl gerät" },
+    py && { label: "Für Laser oder Schneideplotter speichern", icon: "zap", fn: () => openExport("exLaser"), words: "export svg folie cricut" },
+    py && { label: "Für den 3D-Druck speichern", icon: "cuboid", fn: () => openExport("exPrint"), words: "export stl relief lithophanie" },
+    py && { label: "In eine Website einbetten", icon: "globe", fn: () => openExport("exWeb"), words: "export iframe react" },
     py && DESKTOP && { label: "Serie exportieren", icon: "images", fn: () => openExport("exSeries"), words: "edition viele" },
     py && DESKTOP && { label: "Großformat drucken", icon: "printer", fn: () => openExport("exTiles"), words: "export kacheln poster a4" },
     py && { label: "Als Web-Seite teilen", icon: "globe", fn: () => openExport("exWeb"), words: "export html" },
@@ -1697,7 +1788,7 @@ document.addEventListener("keydown", (e) => {
   else if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(e.shiftKey); }
   else if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); fileMenu(); }
   else if (e.key === "F1") { e.preventDefault(); $("help").click(); }
-  else if (e.key === "Escape") { $("drawer").classList.remove("on"); if ($("vOverlay").classList.contains("on")) $("vClose").click(); UI.closeGallery(); }
+  else if (e.key === "Escape") { $("drawer").classList.remove("on"); Machines.close(); if ($("vOverlay").classList.contains("on")) $("vClose").click(); UI.closeGallery(); }
   else if (!typing && e.key.toLowerCase() === "v" && !mod && py) { e.preventDefault(); $("variants").click(); }
   else if (!typing && e.key.toLowerCase() === "f" && !mod && py) { e.preventDefault(); saveFavorite(null); }
   else if (!typing && state.animated) {
@@ -2554,5 +2645,6 @@ if (DESKTOP) {
   if (DESKTOP) { refreshAssets(); refreshHistory(); }
 })();
 </script>
+<script src="machines.js"></script>
 </body>
 </html>

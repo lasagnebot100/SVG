@@ -82,7 +82,9 @@ window.UI = (() => {
   }
 
   // ---------------------------------------------------------------- Rückfrage oder Eingabe; liefert true/Text oder null
-  function ask({ title, text = "", ok = "OK", cancel = "Abbrechen", input = null, placeholder = "" }) {
+  function ask({ title, text = "", ok = "OK", cancel = "Abbrechen", input = null, placeholder = "", word = null }) {
+    // word: Start eines Geräts. OK geht erst, wenn das Wort getippt ist (word: "" = Vorauswahl auf Abbrechen)
+    if (word) input = "";
     hideTip();
     return new Promise((resolve) => {
       const d = document.createElement("dialog"), id = "ask" + Date.now();
@@ -93,6 +95,8 @@ window.UI = (() => {
       document.body.appendChild(d);
       const field = d.querySelector("input");
       if (field) field.value = input;
+      const go = d.querySelector(".primary");
+      if (word) { go.disabled = true; field.oninput = () => { go.disabled = field.value.trim().toLowerCase() !== word; }; }
       d.querySelector("button[type=button]").onclick = () => d.close("");
       d.onclick = (e) => {                               // Klick daneben schließt
         const r = d.getBoundingClientRect();
@@ -102,7 +106,7 @@ window.UI = (() => {
       d.onclose = () => { const yes = d.returnValue === "ok"; d.remove(); resolve(yes ? (field ? field.value.trim() : true) : null); };
       d.showModal();
       if (field) { field.focus(); const dot = field.value.lastIndexOf("."); field.setSelectionRange(0, dot > 0 ? dot : field.value.length); }
-      else d.querySelector(".primary").focus();
+      else (word === "" ? d.querySelector("button[type=button]") : go).focus();
     });
   }
 
