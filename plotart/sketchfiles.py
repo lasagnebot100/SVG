@@ -10,6 +10,7 @@ import json
 import re
 import secrets
 import shutil
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -95,14 +96,15 @@ class SketchFolder:
             raise SketchFileError(f"{path.name} gibt es nicht")
         return {"name": self.rel(path), "source": path.read_text(encoding="utf-8"), "mtime": path.stat().st_mtime}
 
-    def save(self, name: str, source: str, overwrite: bool = True) -> dict:
+    def save(self, name: str, source: str, overwrite: bool = True, auto: bool = False) -> dict:
+        """auto=True: saved by the Studio while typing. Then an earlier version is kept every five minutes at most."""
         path = self._path(name)
         if path.exists() and not overwrite:
             raise SketchFileError(f"{path.name} existiert bereits")
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists():
             old = path.read_text(encoding="utf-8")
-            if old != source:
+            if old != source and not (auto and self._archived_lately(path)):
                 self._archive(path, old)
         tmp = path.with_suffix(".py.tmp")
         tmp.write_text(source, encoding="utf-8")
@@ -112,6 +114,10 @@ class SketchFolder:
     # ------------------------------------------------------------- history
     def _history_dir(self, path: Path) -> Path:
         return self.dir / ".plotart" / "verlauf" / path.relative_to(self.dir).with_suffix("")
+
+    def _archived_lately(self, path: Path) -> bool:
+        hdir = self._history_dir(path)
+        return hdir.exists() and any(time.time() - p.stat().st_mtime < 300 for p in hdir.glob("*.py"))
 
     def _archive(self, path: Path, source: str):
         hdir = self._history_dir(path)

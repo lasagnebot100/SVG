@@ -370,6 +370,23 @@ window.UI = (() => {
     nameButtons();
   }
 
+  // Aufteilung merken und wiederherstellen (Arbeitsbereiche, werkbank.js)
+  const WIDTHS = ["--w-edit", "--w-nodes", "--w-side", "--h-console"];
+  const layout = () => ({ editor: !body.classList.contains("no-editor"), side: !body.classList.contains("no-side"), panel: prefs.panel || "params",
+    console: !body.classList.contains("no-console"), sizes: Object.fromEntries(WIDTHS.filter(k => prefs[k]).map(k => [k, prefs[k]])) });
+  function applyLayout(l) {
+    for (const k of WIDTHS) {
+      const px = Number(l.sizes?.[k]);
+      if (px > 0) document.documentElement.style.setProperty(k, Math.round(px) + "px"); else document.documentElement.style.removeProperty(k);
+      remember({ [k]: px > 0 ? Math.round(px) : undefined });
+    }
+    toggleEditor(l.editor !== false);
+    panel(l.panel || "params");
+    if (l.side === false) panel(prefs.panel, true);
+    toggleConsole(!!l.console);
+    relayout();
+  }
+
   // ---------------------------------------------------------------- Lineale: echte Einheiten der Leinwand, Marken folgen der Maus
   const mouse = { x: null, y: null };
   function rulers(sheet, stage, width, height) {
@@ -403,5 +420,5 @@ window.UI = (() => {
 
   applyTheme();
   return { $, esc, icon, setIcon, toast, ask, menu, closeMenu, palette, openGallery, closeGallery, category, fillRange, panel, checkPanel, showCode,
-           toggleEditor, soloImage, toggleConsole, consoleOutput, initLayout, rulers, mouse, setTheme, theme: () => prefs.theme || "auto", nameButtons };
+           toggleEditor, soloImage, toggleConsole, consoleOutput, initLayout, layout, applyLayout, rulers, mouse, setTheme, theme: () => prefs.theme || "auto", nameButtons };
 })();

@@ -215,7 +215,8 @@ class ExportJob:
 
     def status(self) -> dict:
         end = self.ended or time.time()
-        out = {"id": self.id, "state": self.state, "progress": self.progress, "total": self.total,
+        waiting = self.state == "waiting"          # for everyone who only waits for the end it counts as running
+        out = {"id": self.id, "state": "running" if waiting else self.state, "waiting": waiting, "progress": self.progress, "total": self.total,
                "seconds": round(end - self.started, 1) if self.started else 0, "error": self.error,
                "file": self.file, "format": self.format, "title": self.title, "created": self.created}
         if self.state == "done":
@@ -428,7 +429,8 @@ class Handler(BaseHTTPRequestHandler):
         if cmd == "sketch_file_load":
             return self.sketches.load(req.get("name", ""))
         if cmd == "sketch_file_save":
-            return self.sketches.save(req.get("name", ""), req.get("source", ""), bool(req.get("overwrite", True)))
+            return self.sketches.save(req.get("name", ""), req.get("source", ""), bool(req.get("overwrite", True)),
+                                      bool(req.get("auto")))
         if cmd == "sketch_file_stat":
             return self.sketches.stat(req.get("name", ""))
         if cmd == "sketch_history":

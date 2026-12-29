@@ -226,6 +226,7 @@ def build(out: Path, pyodide_url: str) -> Path:
         (out / dst).write_text(html, encoding="utf-8")
     shutil.copy2(STATIC / "ausgabe.html", out / "ausgabe.html")    # output window: no Python needed
     for name in ("nodes.js", "nodes.css", "studio.css", "ui.js", "machines.js", "extras.js", "extras.css", "inputs.js", "course.js",
+                 "werkbank.js", "werkbank.css",
                  "icons.svg", "LIZENZEN.txt"):
         shutil.copy2(STATIC / name, out / name)
     for folder in ("fonts", "thumbs"):                             # typefaces, preview images of the gallery

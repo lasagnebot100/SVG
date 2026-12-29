@@ -417,6 +417,7 @@ COMMANDS = {
     "render": render_response,
     "random": random_response,
     "sketch_run": sketch_run,
+    "sketch_view": sketch_run,          # the same for a second picture; does not disturb the one being edited
     "sketch_plotter": sketch_plotter,
     "sketch_png": sketch_png,
     "sketch_examples": sketch_examples,
@@ -440,7 +441,7 @@ COMMANDS = {
     "sketch_stl": sketch_stl,
 }
 # commands that execute user code (the server runs them in a separate process)
-USER_CODE_COMMANDS = {"sketch_run", "course_check", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
+USER_CODE_COMMANDS = {"sketch_run", "sketch_view", "course_check", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
                       "anim_live", "audio_data", "edition_features", "embed_package",
                       "sketch_plot", "sketch_laser", "sketch_stl"}
 
