@@ -152,7 +152,7 @@
       ${l.nocode ? "" : `<section class="code" aria-label="Code"><div class="leiste"><b>${esc(data.languages[c.lang].name)}</b><span class="grow"></span><span class="muted">${slow ? "Strg + Enter führt aus" : "Das Bild folgt beim Tippen"}</span><button class="btn small primary" data-do="run" data-hint="Ausführen: Zeichnet das Bild neu (Strg + Enter).">${icon("play")}Ausführen</button></div><div id="lEditor"></div><div id="lConsole" role="log" aria-label="Ausgaben und Fehler" hidden></div></section>`}
       <section class="ergebnis" aria-label="Bild"><div class="buehne"><div id="lBild"></div><div id="lStatus" role="status" hidden></div></div>
         <div id="lRegler" class="regler"></div>
-        <div class="projekt"><button class="btn small ghost icon" data-do="seed" aria-label="Neuer Zufall" data-hint="Neuer Zufall: Derselbe Code mit anderen Zufallswerten.">${icon("dices")}</button><span class="grow"></span>
+        <div class="projekt"><button class="btn small ghost icon" data-do="seed" aria-label="Würfeln" data-hint="Würfeln: Derselbe Code mit anderen Zufallswerten.">${icon("dices")}</button><span class="grow"></span>
           <button class="btn small" data-do="own" data-hint="Eigenes Projekt: Übernimmt deinen Stand ins Studio. Dort kannst du speichern, exportieren und weiterbauen. Die Übung bleibt, wie sie ist.">${icon("file-plus")}Eigenes Projekt</button>
           <button class="btn small" data-do="plot" data-hint="Plotter-Projekt: Legt dein Bild in Millimetern auf ein A4-Blatt mit Rand und öffnet es im Plotter-Bereich.">${icon("pen-tool")}Plotter-Projekt</button></div>
         ${l.nocode ? '<div id="lConsole" role="log" hidden></div>' : ""}</section></div>`));
@@ -197,7 +197,7 @@
       const slow = setTimeout(() => { if (alive()) status(c.lang === "kotlin" ? "Kotlin übersetzt. Beim ersten Mal dauert das länger." : "rechnet …"); }, 350);
       try {
         const b = await backend();
-        if (how === "server" && b.standalone) { status(""); fail({ message: `${data.languages[c.lang].name} läuft nur in der Desktop-Version. Mit „Eigenes Projekt“ öffnest du den Code im Studio.` }, "", "sketch"); return; }
+        if (how === "server" && b.standalone) { status(""); fail({ message: `${data.languages[c.lang].name} läuft in den Kursen nur in der Desktop-Version.${c.lang === "r" ? " Mit „Eigenes Projekt“ kannst du den Code im Studio ausprobieren." : ""}` }, "", "sketch"); return; }
         if (how === "server") await server(c, alive);
         else {
           const source = code(), r = await call("learn_run", { course: c.key, lesson: l.key, source, params, seed });
@@ -341,6 +341,7 @@
       const sketch = e.bad && "PSGJ".includes(e.code[0]);
       box.innerHTML = `<small>${esc(Fehler.areas[e.code[0]].name)}</small><h2><span class="nummer">${e.code}</span>${esc(e.title)}</h2><h3>Was ist passiert?</h3><p>${esc(e.meaning)}</p><h3>Was hilft?</h3><ol>${e.fix.map((f) => `<li>${esc(f)}</li>`).join("")}</ol>${sketch ? `<div class="paar"><div><h3>${icon("x")}So entsteht der Fehler</h3><pre>${esc(e.bad)}</pre></div>${e.good ? `<div><h3>${icon("check")}So geht es</h3><pre>${esc(e.good)}</pre></div>` : ""}</div>` : ""}`;
       if (lastLesson) box.append(el(`<p><a class="btn" href="#${lastLesson}">Zurück zur Übung</a></p>`));
+      else if (EMBEDDED) { const b = el('<p><button class="btn" type="button">Zurück zum Werk</button></p>'); b.firstChild.onclick = () => studio("arbeiten"); box.append(b); }
     }
     for (const a of page.querySelectorAll("#fListe a")) a.toggleAttribute("aria-current", a.hash === "#fehler/" + e?.code);
     page.querySelector("#fListe a[aria-current]")?.scrollIntoView({ block: "nearest" });

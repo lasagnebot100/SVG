@@ -216,6 +216,11 @@ _e("L106", "Bibliothek nicht verfügbar", r"Bibliothek|Archiv", "Eine Processing
 _e("L107", "OpenSCAD nicht bereit", r"OpenSCAD|SCAD", "OpenSCAD konnte das Modell nicht berechnen.", "Lies die Zeile aus der Meldung. Oft fehlt ein Strichpunkt oder eine Klammer.", lang="openscad")
 _e("L108", "Sprache braucht das Programm am Computer", r"nur in der Desktop-Version", "Diese Sprache braucht ein installiertes Programm und läuft deshalb nicht im Browser.", "Öffne die Skizze in der Windows-App oder mit plotart am Computer.")
 _e("L109", "Nichts gezeichnet", r"hat nichts gezeichnet|kein Bild erzeugt", "Der Code lief ohne Fehler durch, hat aber kein Bild erzeugt.", "Prüf, ob die Zeichenbefehle wirklich ausgeführt werden, und ob du in R plot() oder print(p) aufrufst.")
+_e("L110", "Name in R oder Kotlin nicht bekannt", r"object '.*' not found|could not find function|Unresolved reference|cannot find symbol|does not exist", "Diesen Namen kennt die Sprache an dieser Stelle nicht. Er ist vertippt, oder die Variable bekommt erst später einen Wert.",
+   ["Vergleiche die Schreibweise, Groß und klein macht einen Unterschied.", "In R macht library(…) die Funktionen eines Pakets bekannt."], "plot(x)", "x <- 1:10; plot(x)")
+_e("L111", "Zeichen oder Klammer falsch", r"[Ss]yntax error|unexpected (symbol|string|numeric|end of input|'|input)|Expecting|Missing", "In der Zeile fehlt ein Zeichen, oder eines ist zu viel. Oft liegt der Fehler schon in der Zeile darüber.",
+   "Zähl Klammern und Anführungszeichen. Die Meldung nennt meist das erwartete Zeichen.", "plot(1:10", "plot(1:10)")
+_e("L199", "Fehler im Code", r"$^", "Das Programm der Sprache meldet einen Fehler, für den es noch keine eigene Erklärung gibt.", ["Lies die Zeile in der Meldung und sieh sie dir im Code an.", "Nimm die letzte Änderung zurück und bau sie in kleinen Schritten neu ein."])
 
 # ============================================================================================ B Bausteine
 _e("B101", "Verbindung fehlt oder passt nicht", r"Verbindung|passt nicht an|braucht .* davon gibt es", "Ein Anschluss ist leer, doppelt belegt oder mit einem unpassenden Baustein verbunden.",

@@ -254,18 +254,6 @@ class PrintPdfTest(unittest.TestCase):
                 self.pdf(**kw)
 
 
-class CourseTest(unittest.TestCase):
-    def test_every_lesson_can_be_solved(self):
-        """The start code must not pass yet, the solution must."""
-        lessons = bridge.dispatch("course_lessons", {})["lessons"]
-        self.assertEqual(len(lessons), 15)
-        for lesson in lessons:
-            for code, done in ((lesson["code"], False), (lesson["solution"], True)):
-                with self.subTest(lesson=lesson["key"], done=done):
-                    r = bridge.dispatch("course_check", {"key": lesson["key"], "source": code, "seed": 1})
-                    self.assertEqual(all(c["ok"] for c in r["checks"]), done, r)
-
-
 class ExampleTests(unittest.TestCase):
     def tearDown(self):
         live_inputs.set_sensors(None)

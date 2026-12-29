@@ -101,8 +101,8 @@ for feld in range(6):
 
 
 def _rows(k) -> list[int]:
-    """Number of strokes of each filled field."""
-    return [sum(c[0] == "M" for sub in i.data["subpaths"] for c in sub) for i in k.shapes("path")]
+    """Number of horizontal strokes of each filled field, joined at the ends or not."""
+    return [len({round(c[-1], 2) for sub in i.data["subpaths"] for c in sub if len(c) > 2}) for i in k.shapes("path")]
 
 
 COURSE.lesson("stifte", "Ein Durchgang je Stift", "stroke und Ebenen", """

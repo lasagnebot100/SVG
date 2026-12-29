@@ -65,7 +65,8 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Eigene Farbpaletten:** selbst zusammenstellen oder aus einem Foto holen
 - **Webcam & Sensoren:** Kamerabild, Bewegung und Messwerte eines Arduino live in der Skizze
 - **Kunstdruck:** Druckdateien für Labor, Druckerei und eigenen Drucker, mit Farbvorschau, 16 Bit, PDF/X, Passepartout, Nummerierung und Echtheitszertifikat
-- **Eingebauter Kurs:** 15 Lektionen mit Aufgaben, die das Studio selbst überprüft
+- **Kurse:** 13 Kurse mit 95 Übungen von „Ohne Code“ bis „Profi“ in acht Sprachen, dazu ein Plotter-Kurs; jede Übung wird auf Knopfdruck ein eigenes Projekt oder ein Plotter-Projekt
+- **Fehlernummern:** Jede Meldung hat eine feste Nummer mit Erklärung und Lösung zum Nachschlagen
 - **185 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
@@ -966,6 +967,7 @@ fill_lines(circle_shape(100, 100, 60), "spirale", 1.5)             # schraffur, 
 | `stroke_text(s, x, y, size, font, align)` | Text in einer Einstrich-Schrift, mit Umlauten, ß, € und griechischen Buchstaben |
 | `stroke_text_paths(…)` · `stroke_fonts()` | nur die Linien · Namen der zehn Schriften |
 | `fill_lines(form, style, spacing, angle, inset)` | Form mit Strichen füllen, Löcher bleiben frei; „konturen“ braucht shapely |
+| `trim(rand)` | schneidet alles bisher Gezeichnete am Rand ab, in den Einheiten der Leinwand (bei `size("A4")` in mm); Linien enden genau dort, Hintergrund, Bilder und Texte bleiben |
 
 **Linienstile:** Alle Funktionen geben Punktlisten zurück, eine je Strich, zum Zeichnen mit `polyline()`.
 
@@ -1270,7 +1272,20 @@ Weitere Python-Bibliotheken und wie sie mit plotart zusammenspielen (py5, vsketc
 - **Bild wieder öffnen:** Ein exportiertes PNG oder SVG ins Studio ziehen, schon sind Code, Seed und Regler wieder da. Wer den Code nicht mitgeben will, schaltet im Bereich „Export“ „Code, Seed und Regler ins Bild“ aus. Viele Plattformen entfernen die Daten beim Hochladen.
 - **Farben:** Eigene Paletten anlegen, aus einem Foto holen und mit `palette("Name")` oder im Regler „Palette“ verwenden. Sie liegen im Skizzen-Ordner unter `.plotart/`.
 - **Regler vergleichen** (Taste R): zwei Regler gegeneinander als Raster; ein Klick übernimmt die Werte.
-- **Kurs:** 15 Lektionen vom ersten Kreis bis zur Animation. Das Studio überprüft die Aufgaben beim Schreiben und merkt sich deinen Stand.
+
+### Kurse
+
+Der Bereich **Kurse** (oder `http://localhost:8765/lernen`) ist eine eigene Seite, getrennt vom Studio:
+
+- **Stufen:** Ohne Code (nur Regler), Grundlagen, Aufbau, Profi. Sprachen: Python, Processing, p5.js, TypeScript, Three.js, GLSL, R, Kotlin. Für Hydra, OpenSCAD und openFrameworks gibt es noch keinen Kurs.
+- **Übung:** links Erklärung und Ziele, in der Mitte der Code, rechts das Bild. Es läuft beim Tippen (Kotlin mit Strg + Enter). Tipp und Lösung liegen bereit, dein Stand bleibt im Browser gespeichert.
+- **Eigenes Projekt:** übernimmt deinen Stand ins Studio. Die Übung bleibt, wie sie ist.
+- **Plotter-Projekt:** legt das Bild in Millimetern mit Rand auf ein Blatt. Python, Processing, p5.js, TypeScript und R liefern echte Linien, Three.js über „Nach plotart“. Shader, Kotlin und reine Bildpunkte werden zu einem Linienbild, das als **Näherung** gekennzeichnet ist. Sehr helle Farben aus p5.js, TypeScript und R werden dunkler, damit man sie auf weißem Papier sieht.
+- **R und Kotlin** brauchen R bzw. Java am Computer. In der Web-Version laufen diese beiden Kurse nicht.
+
+### Fehlernummern
+
+Jede Meldung beginnt mit einer Nummer wie **P201**. Ein Klick darauf öffnet Erklärung, Lösung und Beispiel; unter **Kurse → Fehlernummern** lässt sich alles durchsuchen. Der Buchstabe steht für den Bereich: P Python, S Skizze, G Shader, J p5.js/TypeScript/Three.js, L andere Sprachen, B Bausteine, X Export, M Plotter und Laser, V Verbindungen, D Dateien, A Allgemeines. Eine Nummer ändert ihre Bedeutung nie.
 
 ### Im Bild arbeiten
 
@@ -1592,6 +1607,7 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 282 | Automaten: Schneeflocken | `Snowflake()`, jede Flocke mit eigenem Wetter |
 | 283 | Automaten: Gewachsene Körper in 3D | `Automaton3D()` als drehbarer Körper |
 | 284 | Automaten: Sandhaufen | `sandpile()` mit einer oder mehreren Streustellen |
+| 300 | Plotter: Zwei Strömungen, sauber beschnitten | `trim()`: Linien laufen über das Blatt hinaus und enden genau am Rand |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -1781,9 +1797,9 @@ plotart/
 │   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy · galaxy.py: Galaxie
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 │   ├── fills.py       Flächen füllen · strokefont.py + hershey.json: Einstrich-Schriften · laser.py, stl.py: Dateien für Maschinen
-│   ├── recipe.py      Code, Seed und Regler in PNG/SVG · palettes.py: eigene Paletten · errors.py: verständliche Fehler
+│   ├── recipe.py      Code, Seed und Regler in PNG/SVG · palettes.py: eigene Paletten · errors.py, errorcodes.py: verständliche Fehler mit Nummer
 │   ├── live_inputs.py Webcam und Sensoren · printpdf.py: Druck-PDF mit Beschnitt
-├── course.py          eingebauter Kurs: Lektionen und Prüfung der Aufgaben
+├── learn/             Kurse: Inhalte (courses/), Prüfung der Aufgaben (model.py, look.py), Übung → Projekt (project.py)
 ├── prints/            Kunstdruck: Rechnen in Druckgröße, Farbprofile, PDF/X, TIFF, Papier und Rand, Prüfung, Zertifikat
 ├── machines/          Plotter und Laser ansteuern: Geräte, Planung, Protokolle, simulierte Platinen, Simulation
 ├── live/              Live-Verbindung: WebSocket, Vermittlung, Bild/Linien/Körper, Ordner für die Programme
@@ -1800,7 +1816,7 @@ plotart/
 ├── embed/             Einbetten: component/ (React-Komponente, Kopierseite), react/ (Startprojekt mit React Three Fiber)
 ├── blender/           Blender-Anbindung: Szene, Geometrie, Aufbau (bpy), Add-on, Paket
 ├── generators/        fertige Plotter-Generatoren
-├── static/            Studio (studio.html, studio.css, ui.js, extras.js, druck.js, werkbank.js, inputs.js, course.js), Ausgabefenster, Generator-Seite, Code-Editor (CodeMirror 5, MIT),
+├── static/            Studio (studio.html, studio.css, ui.js, extras.js, druck.js, werkbank.js, inputs.js), Kurse (lernen.html, lernen.js, lernen-lauf.js), Fehlernummern (fehler.js), Ausgabefenster, Generator-Seite, Code-Editor (CodeMirror 5, MIT),
 │                      Symbole (icons.svg), Schriften (fonts/), Vorschaubilder der Beispiele (thumbs/), LIZENZEN.txt
 ├── bridge.py          gemeinsame Schnittstelle für Server, Worker-Prozess und Browser
 ├── web.py             lokaler Server (Skizzen in eigenem Prozess mit Zeitlimit, Export-Jobs)
