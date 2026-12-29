@@ -37,6 +37,9 @@ RestartApplications=no
 [Languages]
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
+[Messages]
+de.FinishedLabel=[name] ist installiert und bringt alles zum Zeichnen, Animieren und Exportieren mit.%n%nEinzelne Zusätze brauchen eigene Programme, etwa Java für Kotlin oder R für ggplot2. plotart prüft beim ersten Start, was schon da ist, und hilft beim Rest. Später findest du das unter „Einrichtung“.
+
 [Tasks]
 Name: "desktopicon"; Description: "Symbol auf dem Desktop anlegen"
 

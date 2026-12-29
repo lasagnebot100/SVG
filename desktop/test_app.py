@@ -18,8 +18,11 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from PIL import ImageGrab
 from playwright.sync_api import sync_playwright
+
+from plotart.setup_check import PROGRAMS
 
 SETUP, SHOTS = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
 LOCAL = Path(os.environ["LOCALAPPDATA"])
@@ -142,6 +145,29 @@ def main():
             print(name, "→", r.get("log"), r.get("sketch_error"))
             assert "No module named" not in str(r), "Ein Paket fehlt im Installer"
 
+        step("Ein Beispiel anklicken: Code, Regler, Titel und Bild wechseln")
+        def work():
+            return page.evaluate("""() => ({ code: getCode(), specs: JSON.stringify(state.specs), params: $("params").innerText, title: Werke.label(),
+                image: $("svgView").querySelector("svg")?.outerHTML.length || 0, stale: $("sheet").classList.contains("stale") })""")
+
+        def pick(number):
+            page.evaluate("() => { Areas.go('arbeiten'); UI.openGallery(exampleLists(), 'python', loadExample, exampleThumb); }")
+            page.fill("#galSearch", str(number))
+            page.click("#galGrid .tile")
+            want = page.evaluate("n => exampleLists().python.find(e => UI.nr(e) === n).source", number)
+
+            def ready():
+                w = work()
+                return w if w["code"] == want and w["image"] and not w["stale"] and w["specs"] != "[]" else None
+            return until(f"Beispiel {number} gezeichnet", ready, 90)
+
+        one, two = pick(3), pick(44)
+        print(one["title"], "|", two["title"], "|", two["params"][:120].replace("\n", " "))
+        assert "Nr. 3 " in one["title"] and "Nr. 44 " in two["title"], (one["title"], two["title"])
+        for part in ("code", "specs", "params"):
+            assert one[part] != two[part], part
+        page.screenshot(path=SHOTS / "3-beispiel.png")
+
         step("Speichern und Video exportieren")
         source = "size(320, 240)\n\ndef draw():\n    background('#1d1f22')\n    fill('#ffcf33')\n    circle(160 + 80 * cos(t * TAU), 120, 60)\n"
         call(page, "sketch_file_save", {"name": "Prüfung äöü", "source": source})
@@ -175,12 +201,33 @@ def main():
             page.click("dialog[open] .primary", timeout=1500)                      # öffnen, dann vielleicht „Änderungen verwerfen?“
         until("Projekt geöffnet", opened, 30)
 
-        step("Paket nachinstallieren")
-        page.evaluate("() => { window.fertig = null; }")
-        t = call(page, "desktop_package_add", {"name": "colorcet"})
-        t = until("Paket geladen", lambda: (s := call(page, "desktop_task"))["state"] != "running" and s, 120)
+        step("Einrichtung: prüfen und ein Programm über winget installieren")
+        s = call(page, "setup_status")
+        print([(p["key"], p["state"], p.get("found")) for p in s["programs"]], "winget:", s["winget"])
+        assert all(p["version"] for p in s["parts"]), s["parts"]
+        print(call(page, "setup_graphics"))
+        assert s["winget"], "winget fehlt auf dem Testrechner"
+        for key, p in PROGRAMS.items():
+            if p["winget"]:
+                r = subprocess.run(["winget", "show", "--id", p["winget"], "--exact", "--source", "winget", "--disable-interactivity"],
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+                assert r.returncode == 0, (p["winget"], r.stdout[-500:])
+        page.evaluate("() => Setup.open('einrichtung', 'openscad')")
+        page.wait_for_selector("#su-openscad.found", timeout=60000)
+        shot("4b-einrichtung")
+        call(page, "setup_install", {"key": "openscad"})
+        t = until("OpenSCAD installiert", lambda: (t := call(page, "setup_task"))["state"] != "running" and t, 300)
         assert t["state"] == "done", t
-        call(page, "desktop_packages_reload")
+        assert call(page, "setup_status", {"key": "openscad"})["program"]["state"] == "ok"
+        page.evaluate("() => Areas.go('arbeiten')")
+
+        step("Paket suchen und hinzufügen")
+        page.evaluate("() => { setCode('import colorcet\\nsize(50, 50)'); Setup.open('pakete'); }")
+        page.click(".su-need [data-pack=colorcet]", timeout=30000)
+        page.click("dialog[open] .primary", timeout=30000)
+        page.wait_for_selector(".su-need", state="detached", timeout=120000)
+        shot("4c-pakete")
+        page.evaluate("() => Areas.go('arbeiten')")
         r = call(page, "sketch_run", {"source": "import colorcet\nsize(50, 50)\nprint('PAKET', len(colorcet.fire))"})
         assert "PAKET 256" in str(r.get("log")), r
 

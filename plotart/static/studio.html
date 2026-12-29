@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="werkbank.css">
 <link rel="stylesheet" href="druck.css">
 <link rel="stylesheet" href="rahmen.css">
+<link rel="stylesheet" href="setup.css">
 </head>
 <body data-lang="python">
 <header class="top">
@@ -1885,7 +1886,7 @@ async function fileMenu() {
     items.push("-", { head: "Zuletzt geändert" });
     for (const f of (state.files || []).slice(0, 8)) items.push({ label: f, icon: "file", info: state.numbers[f] ? "Nr. " + state.numbers[f] : undefined, sel: f === state.file, fn: () => openFile(f) });
     if (!(state.files || []).length) items.push({ label: "Noch keine gespeicherten Skizzen", disabled: true });
-    items.push({ label: "Alle Skizzen ansehen …", icon: "layout-grid", kbd: "M", fn: Extras.openShelf }, ...Desktop.fileItems());
+    items.push({ label: "Alle Skizzen ansehen …", icon: "layout-grid", kbd: "M", fn: Extras.openShelf });
   }
   UI.menu($("fileBtn"), items);
 }
@@ -2985,7 +2986,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
   if (DESKTOP) { refreshAssets(); refreshHistory(); }
   Areas.begin(saved);
   Werkbank.started(saved);
-  if (DESKTOP) Desktop.start();
+  if (DESKTOP) Desktop.start().then(Setup.start);
 })();
 </script>
 <script src="werke.js"></script>
@@ -2997,5 +2998,6 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
 <script src="rahmen.js"></script>
 <script src="hinttexts.js"></script>
 <script src="start.js"></script>
+<script src="setup.js"></script>
 </body>
 </html>

@@ -15,14 +15,14 @@ Für Windows 10 (ab Version 1809) und Windows 11, 64 Bit.
 
 | Was | Wo |
 |---|---|
-| Skizzen | `Dokumente\plotart\skizzen`, änderbar im Datei-Menü unter „Anderer Skizzen-Ordner“ |
+| Skizzen | `Dokumente\plotart\skizzen`, änderbar in den Einstellungen unter „Updates und Ordner“ |
 | Exporte | `Dokumente\plotart\output` |
 | Programm | `%LOCALAPPDATA%\Programs\plotart` |
 | Einstellungen, Protokoll, nachgeladene Pakete | `%LOCALAPPDATA%\plotart` |
 
 Update und Deinstallation löschen nie Skizzen oder Exporte.
 
-**Schon mit der alten Version gearbeitet?** Im Datei-Menü „Anderer Skizzen-Ordner“ wählen und den bisherigen Ordner `SVG` angeben. plotart nimmt darin von selbst `skizzen`.
+**Schon mit der alten Version gearbeitet?** In den Einstellungen unter „Updates und Ordner“ bei „Skizzen“ auf „Anderer Ordner …“ klicken und den bisherigen Ordner `SVG` angeben. plotart nimmt darin von selbst `skizzen`.
 
 ## Aktualisieren
 
@@ -30,8 +30,8 @@ Das Programm fragt beim Start und dann alle sechs Stunden bei GitHub nach der ne
 
 ## Was die App nicht mitbringt
 
-- **Eigene Programme** für Processing, R, Blender, OpenSCAD, openFrameworks und Java (Kotlin) müssen wie bisher installiert sein.
-- **NDI und Ableton Link** dürfen wegen ihrer Lizenzen nicht dabei sein. Nachladen: Datei-Menü, „Python-Paket hinzufügen“, `ndi-python` bzw. `LinkPython-extern`.
+- **Eigene Programme** für Processing, R, Blender, OpenSCAD, openFrameworks und Java (Kotlin). Der Abschnitt „Einrichtung“ zeigt, was fehlt, und installiert es auf Wunsch.
+- **NDI und Ableton Link** dürfen wegen ihrer Lizenzen nicht dabei sein. Nachladen: Einstellungen, „Python-Pakete“, `ndi-python` bzw. `LinkPython-extern`.
 
 ## Testliste
 

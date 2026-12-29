@@ -76,10 +76,11 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 
 Das Studio als eigenes Programm, ohne Python und ohne PowerShell: `plotart-setup.exe` von der [neuesten Version](https://github.com/lasagnebot100/SVG/releases/latest) laden und öffnen. Anleitung, Hinweise zur Windows-Warnung und Testliste: [docs/windows-app.md](docs/windows-app.md).
 
-- **Deine Dateien:** Skizzen und Exporte liegen unter `Dokumente\plotart`. Der Skizzen-Ordner lässt sich im Datei-Menü ändern.
+- **Deine Dateien:** Skizzen und Exporte liegen unter `Dokumente\plotart`. Der Skizzen-Ordner lässt sich in den Einstellungen unter „Updates und Ordner“ ändern.
 - **Updates:** Gibt es eine neue Version, erscheint unten rechts ein gelber Knopf. Ein Klick lädt sie, danach startet plotart neu.
 - **Projektdateien** (`.plotart`) öffnen sich per Doppelklick.
-- **Weitere Python-Pakete:** Datei-Menü, „Python-Paket hinzufügen“. Sie bleiben auch nach Updates.
+- **Einrichtung:** zeigt, welche Programme (Java, R, Processing, Blender, OpenSCAD …) für welche Funktion noch fehlen, prüft Fassungen und Grafikkarte und installiert Fehlendes über winget.
+- **Weitere Python-Pakete:** Abschnitt „Python-Pakete“ mit Suche, Vorschlägen und den Paketen, die der offenen Skizze fehlen. Sie bleiben auch nach Updates.
 
 ## Schnellstart
 
