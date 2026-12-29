@@ -42,7 +42,7 @@ def _execute(req: dict):
 
 def sketch_run(req: dict) -> dict:
     from .sketch import run_sketch
-    out = run_sketch(req.get("source", ""), req.get("params"), int(req.get("seed") or 1))
+    out = run_sketch(req.get("source", ""), req.get("params"), int(req.get("seed") or 1), inspect_calls=bool(req.get("inspect")))
     out["sketch_error"] = out.pop("error")
     return out
 
@@ -386,7 +386,31 @@ def course_check(req: dict) -> dict:
     return check(str(req.get("key")), req.get("source", ""), sk)
 
 
+def _project(name: str):
+    """Commands for project files (.plotart): project_pack, project_read, project_install."""
+    def run(req: dict) -> dict:
+        from . import project
+        try:
+            return getattr(project, name)(req)
+        except project.ProjectError as exc:
+            return {"error": str(exc)}
+    return run
+
+
+def code_edit(req: dict) -> dict:
+    """Changes to the code after moving a shape with the mouse: {"edits": [...]} or {"edit_error": "…"}."""
+    from .sketch.codeedit import EditError, edit
+    try:
+        return edit(req.get("source", ""), req.get("op") or {})
+    except EditError as exc:
+        return {"edit_error": str(exc)}
+
+
 COMMANDS = {
+    "project_pack": _project("pack_request"),
+    "project_read": _project("read_request"),
+    "project_install": _project("install_request"),
+    "code_edit": code_edit,
     "course_lessons": course_lessons,
     "course_check": course_check,
     "schema": lambda req: schema(),

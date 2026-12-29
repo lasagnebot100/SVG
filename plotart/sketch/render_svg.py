@@ -99,8 +99,10 @@ def _path_d(subpaths, closed) -> str:
     return "".join(out)
 
 
-def render_svg(sk: Sketch, meta: dict | None = None, items=None) -> str:
-    """SVG of the sketch (or of `items`, e.g. one animation frame, on the sketch's canvas)."""
+def render_svg(sk: Sketch, meta: dict | None = None, items=None, marks: dict | None = None) -> str:
+    """SVG of the sketch (or of `items`, e.g. one animation frame, on the sketch's canvas).
+
+    `marks`: {id(item): number} adds data-c="number" to the element, see codeedit.Tracer."""
     w, h, unit = _fmt(sk.width), _fmt(sk.height), sk.unit
     size_unit = "mm" if unit == "mm" else ""
     defs = _Defs()
@@ -120,6 +122,8 @@ def render_svg(sk: Sketch, meta: dict | None = None, items=None) -> str:
         if it.matrix is not None:
             # matrix entries need more precision than coordinates
             tr = ' transform="matrix(' + " ".join(f"{v:.6g}" for v in it.matrix) + ')"'
+        if marks and id(it) in marks:
+            tr += f' data-c="{marks[id(it)]}"'
         k = it.kind
         if k == "background":
             fill, fo = defs.paint(d["paint"])

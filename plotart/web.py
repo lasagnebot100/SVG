@@ -17,8 +17,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 
-from . import bridge
-from .sketch.worker import SketchWorker
+from . import backups, bridge, project, settings
+from .sketch.worker import CANCELLED, SketchWorker, WorkerPool
 from .sketchfiles import SketchFileError, SketchFolder
 from .tempo import resolve_tempo
 
@@ -32,8 +32,9 @@ FILES = {"/nodes.js": ("nodes.js", "text/javascript; charset=utf-8"),
          "/nodes.css": ("nodes.css", "text/css; charset=utf-8"),
          "/studio.css": ("studio.css", "text/css; charset=utf-8"),
          "/ui.js": ("ui.js", "text/javascript; charset=utf-8"),
-         **{f"/{n}.js": (f"{n}.js", "text/javascript; charset=utf-8") for n in ("extras", "inputs", "course")},
+         **{f"/{n}.js": (f"{n}.js", "text/javascript; charset=utf-8") for n in ("extras", "inputs", "course", "werkbank")},
          "/extras.css": ("extras.css", "text/css; charset=utf-8"),
+         "/werkbank.css": ("werkbank.css", "text/css; charset=utf-8"),
          "/machines.js": ("machines.js", "text/javascript; charset=utf-8"),
          "/icons.svg": ("icons.svg", "image/svg+xml"),
          **{f"/fonts/{p.name}": (f"fonts/{p.name}", "font/woff2") for p in (STATIC / "fonts").glob("*.woff2")},
@@ -42,7 +43,10 @@ FILES = {"/nodes.js": ("nodes.js", "text/javascript; charset=utf-8"),
          "/vendor/p5.min.js": ("vendor/p5.min.js", "text/javascript; charset=utf-8")}
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 EXTENSIONS = {"mp4": "mp4", "webm": "webm", "gif": "gif", "png": "zip", "blend": "blend", "series": "zip",
-              "tiles": "zip", "pdf": "pdf"}
+              "tiles": "zip", "pdf": "pdf", "bild": "png"}
+MAX_JOBS = 60                           # finished exports the queue remembers
+# commands of the picture being edited; everything else runs next to it in the pool
+FRONT_COMMANDS = {"sketch_run", "anim_frames", "anim_live"}
 ASSET_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".csv", ".json", ".txt",
                ".svg", ".ttf", ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a"}
 MAX_ASSET_BYTES = 50 * 1024 * 1024
@@ -76,6 +80,20 @@ def _export_entry(q, req):
                                 progress=progress, zip_path=req["out_path"], artist=str(req.get("artist") or ""))
             res = {**res, "bytes": os.path.getsize(req["out_path"]), "width": 0, "height": 0}
             q.put(("done", res))
+            return
+        if req["format"] == "bild":                  # one large picture without the time limit of the worker
+            from .sketch import execute, render_png
+            from .sketch.recipe import into_png
+            q.put(("progress", 0, 1))
+            sk, _log, err, _ms = execute(req["source"], req.get("params"), int(req.get("seed") or 1))
+            if err:
+                raise ExportError(f"Die Skizze hat einen Fehler: {err['message']}")
+            png = render_png(sk, scale=req.get("scale"))
+            if isinstance(req.get("recipe"), dict):
+                png = into_png(png, req["recipe"])
+            Path(req["out_path"]).write_bytes(png)
+            w, h = (int.from_bytes(png[i:i + 4], "big") for i in (16, 20))
+            q.put(("done", {"bytes": len(png), "width": w, "height": h}))
             return
         if req["format"] == "tiles":
             import shutil
@@ -135,50 +153,129 @@ def _export_entry(q, req):
 
 
 class ExportJob:
-    def __init__(self, req: dict):
+    """One export in its own process. It waits until the queue calls start()."""
+
+    def __init__(self, req: dict, on_end=lambda: None):
         self.id = secrets.token_hex(6)
-        self.state = "running"
+        self.req = req
+        self.state = "waiting"
         self.progress, self.total = 0, int(req.get("frames") or 0)
         self.result, self.error = None, None
-        self.started = time.time()
+        self.created, self.started, self.ended = time.time(), None, None
         self.file = Path(req["out_path"]).name
+        self.format, self.title = req.get("format", "mp4"), str(req.get("title") or req.get("name") or "")[:120]
+        self.on_end = on_end
+        self.q = self.proc = None
+
+    def start(self):
         ctx = mp.get_context("spawn")
+        self.state, self.started = "running", time.time()
         self.q = ctx.Queue()
-        self.proc = ctx.Process(target=_export_entry, args=(self.q, req), daemon=True)
+        self.proc = ctx.Process(target=_export_entry, args=(self.q, self.req), daemon=True)
         self.proc.start()
         threading.Thread(target=self._watch, daemon=True).start()
 
+    def _end(self, state: str, error: str | None = None):
+        self.state, self.error, self.ended = state, error, time.time()
+        self.req = None                            # the code and its settings are not needed any more
+
     def _watch(self):
+        silent = 0
         while self.state == "running":
             try:
                 msg = self.q.get(timeout=0.5)
             except queue.Empty:
-                if not self.proc.is_alive() and self.q.empty():
-                    if self.state == "running":
-                        self.state, self.error = "error", "Der Export-Prozess wurde unerwartet beendet."
+                # the last message may still be on its way when the process has already ended
+                silent = silent + 1 if not self.proc.is_alive() else 0
+                if silent > 2 and self.state == "running":
+                    self._end("error", "Der Export-Prozess wurde unerwartet beendet.")
                 continue
+            if self.state != "running":
+                break
             if msg[0] == "progress":
                 self.progress, self.total = msg[1], msg[2]
             elif msg[0] == "done":
-                self.state, self.result = "done", msg[1]
+                self.result = msg[1]
+                self._end("done")
             elif msg[0] == "error":
-                self.state, self.error = "error", msg[1]
+                self._end("error", msg[1])
+        self.on_end()
 
     def cancel(self):
-        if self.state == "running":
-            self.state = "cancelled"
+        if self.state == "waiting":
+            self._end("cancelled")
+        elif self.state == "running":
+            self._end("cancelled")
             self.proc.kill()
-            out = OUTPUT_DIR / self.file
-            if out.exists():
-                out.unlink()
+            self.proc.join(3)                      # Windows keeps the file locked until the process is gone
+            try:
+                (OUTPUT_DIR / self.file).unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def status(self) -> dict:
+        end = self.ended or time.time()
         out = {"id": self.id, "state": self.state, "progress": self.progress, "total": self.total,
-               "seconds": round(time.time() - self.started, 1), "error": self.error}
+               "seconds": round(end - self.started, 1) if self.started else 0, "error": self.error,
+               "file": self.file, "format": self.format, "title": self.title, "created": self.created}
         if self.state == "done":
-            out.update(file=self.file, url="files/" + quote(self.file), bytes=self.result["bytes"],
+            out.update(url="files/" + quote(self.file), bytes=self.result["bytes"],
                        width=self.result["width"], height=self.result["height"])
         return out
+
+
+class ExportQueue:
+    """Exports one after the other (two at a time on computers with many cores), so the Studio stays fast."""
+
+    def __init__(self, parallel: int | None = None):
+        self.jobs: dict[str, ExportJob] = {}
+        self.parallel = parallel or (2 if (os.cpu_count() or 1) >= 8 else 1)
+        self.lock = threading.RLock()
+
+    def _free_name(self, path: Path) -> Path:
+        """Two jobs never write the same file: wellen_7.mp4, wellen_7_2.mp4 …"""
+        taken = {j.file for j in self.jobs.values() if j.state in ("waiting", "running", "done")}
+        n, out = 2, path
+        while out.name in taken:
+            out, n = path.with_name(f"{path.stem}_{n}{path.suffix}"), n + 1
+        return out
+
+    def add(self, req: dict) -> ExportJob:
+        with self.lock:
+            job = ExportJob({**req, "out_path": str(self._free_name(Path(req["out_path"])))}, self.advance)
+            self.jobs[job.id] = job
+            for old in [j for j in self.jobs.values() if j.ended][:max(0, len(self.jobs) - MAX_JOBS)]:
+                del self.jobs[old.id]
+        self.advance()
+        return job
+
+    def advance(self):
+        with self.lock:
+            running = sum(j.state == "running" for j in self.jobs.values())
+            for job in list(self.jobs.values()):
+                if running >= self.parallel:
+                    break
+                if job.state == "waiting":
+                    try:
+                        job.start()
+                        running += 1
+                    except OSError as exc:
+                        job._end("error", f"Der Export konnte nicht starten: {exc}")
+
+    def forget(self, job_id: str | None = None):
+        """Take finished entries off the list; the files stay in the output folder."""
+        with self.lock:
+            for job in list(self.jobs.values()):
+                if job.ended and job_id in (None, job.id):
+                    del self.jobs[job.id]
+
+    def close(self):
+        with self.lock:
+            for job in list(self.jobs.values()):
+                if job.state == "waiting":
+                    job._end("cancelled")
+            for job in list(self.jobs.values()):
+                job.cancel()
 
 
 def _safe_stem(name: str) -> str:
@@ -189,9 +286,10 @@ def _safe_stem(name: str) -> str:
 class Handler(BaseHTTPRequestHandler):
     server_version = "plotart"
     worker: SketchWorker = None
+    helpers: WorkerPool = None        # variants, comparisons, exports: next to the picture being edited
     token: str | None = None          # required when the server is reachable from the network
     sketches: SketchFolder = None
-    jobs: dict[str, ExportJob] = {}
+    exports = ExportQueue()
     osc_in = None                     # OSCServer (studio --osc-in PORT)
     osc_out = None                    # OSCClient (studio --osc-out HOST:PORT)
     plot = None                       # PlotRunner: the one job on the machine, with .id
@@ -248,7 +346,7 @@ class Handler(BaseHTTPRequestHandler):
     def _desktop_or_none(self, cmd: str, req: dict):
         try:
             return self._desktop_command(cmd, req)
-        except SketchFileError as exc:
+        except (SketchFileError, backups.BackupError, project.ProjectError) as exc:
             return {"error": str(exc)}
 
     def _desktop_command(self, cmd: str, req: dict):
@@ -307,6 +405,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.sketches.trash_restore(req.get("id", ""))
         if cmd == "trash_empty":
             return self.sketches.trash_empty()
+        if cmd == "sketch_cancel":
+            return {"cancelled": self.worker.cancel()}
+        if cmd == "backup_put":
+            return backups.put(self.sketches.dir, req, req.get("session", ""))
+        if cmd == "backup_list":
+            return {"items": backups.entries(self.sketches.dir), "dir": str(backups.folder_of(self.sketches.dir))}
+        if cmd == "backup_load":
+            return backups.load(self.sketches.dir, str(req.get("id") or ""))
+        if cmd == "settings_load":
+            return {"settings": settings.load(self.sketches.dir)}
+        if cmd == "settings_save":
+            return {"settings": settings.save(self.sketches.dir, req.get("settings"))}
+        if cmd in ("project_pack", "project_install"):
+            return bridge.dispatch(cmd, {**req, "asset_dirs": [str(self.sketches.dir)]})
         if cmd == "palettes_load":
             from .sketch import palettes
             return {"palettes": palettes.load(self.sketches.dir)}
@@ -360,8 +472,6 @@ class Handler(BaseHTTPRequestHandler):
             fmt = req.get("format", "mp4")
             if fmt not in EXTENSIONS:
                 return {"error": f"Unbekanntes Format {fmt!r}"}
-            if any(j.state == "running" for j in self.jobs.values()):
-                return {"error": "Es läuft bereits ein Export – bitte warten oder abbrechen."}
             stem = f"{_safe_stem(req.get('name'))}_{int(req.get('seed') or 1)}"
             if fmt == "series":
                 seeds = [int(s) for s in (req.get("seeds") or [])][:1000]
@@ -372,15 +482,19 @@ class Handler(BaseHTTPRequestHandler):
             elif fmt == "pdf":
                 stem += "_druck"
                 req = {**req, "frames": 0}
+            elif fmt == "bild":
+                req = {**req, "frames": 1}
             elif fmt == "tiles":
                 stem += f"_grossformat_{_safe_stem(req.get('paper') or 'A4')}"
                 req = {**req, "frames": 0}
             OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
             req = {**req, "out_path": str((OUTPUT_DIR / f"{stem}.{EXTENSIONS[fmt]}").resolve()),
                    "asset_dirs": [str(self.sketches.dir)]}
-            job = ExportJob(req)
-            self.jobs[job.id] = job
-            return job.status()
+            return self.exports.add(req).status()
+        if cmd == "export_list":
+            if req.get("forget"):
+                self.exports.forget(None if req["forget"] is True else str(req["forget"]))
+            return {"jobs": [j.status() for j in list(self.exports.jobs.values())], "dir": str(OUTPUT_DIR.resolve())}
         if cmd.startswith("plot_") and cmd != "plot_options":
             from .machines import MachineError
             try:
@@ -388,7 +502,7 @@ class Handler(BaseHTTPRequestHandler):
             except MachineError as exc:
                 return {"error": str(exc)}
         if cmd in ("export_status", "export_cancel"):
-            job = self.jobs.get(req.get("id", ""))
+            job = self.exports.jobs.get(req.get("id", ""))
             if job is None:
                 return {"error": "Unbekannter Export"}
             if cmd == "export_cancel":
@@ -414,7 +528,7 @@ class Handler(BaseHTTPRequestHandler):
         if cmd == "plot_prepare":
             options = req.get("options") or {}
             machine = machine_for(options, files=False)
-            out = self.worker.call("sketch_plot", {**req, "format": "drawing", "asset_dirs": [str(self.sketches.dir)]})
+            out = (self.helpers or self.worker).call("sketch_plot", {**req, "format": "drawing", "asset_dirs": [str(self.sketches.dir)]})
             if "drawing" not in out:
                 return out
             job = job_for(drawing_from_json(out["drawing"]), out["settings"], machine, options,
@@ -524,7 +638,8 @@ class Handler(BaseHTTPRequestHandler):
                     req["osc"] = self.osc_in.snapshot()
                 link_error = resolve_tempo(req) if cmd == "anim_live" else None
                 peers = ((req.get("input") or {}).get("tempo") or {}).get("peers")
-                out = self.worker.call(cmd, req)
+                worker = self.worker if cmd in FRONT_COMMANDS or self.helpers is None else self.helpers
+                out = worker.call(cmd, req)
                 if link_error:
                     out["link_error"] = link_error
                 elif peers is not None and isinstance(out.get("tempo"), dict):
@@ -535,7 +650,8 @@ class Handler(BaseHTTPRequestHandler):
                             self.osc_out.send(address, *values)
                         except OSError:
                             pass
-                self._json(out, 500 if "error" in out else 200)
+                # a cancelled run is no fault of the server
+                self._json(out, 500 if "error" in out and out["error"] != CANCELLED else 200)
             elif cmd in bridge.COMMANDS:
                 self._json(bridge.dispatch(cmd, req))
             else:
@@ -585,7 +701,8 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
         h, _, pt = osc_out.rpartition(":")
         Handler.osc_out = OSCClient(h or "127.0.0.1", int(pt))
         print(f"OSC: sende osc_send()-Nachrichten an {h or '127.0.0.1'}:{pt}")
-    Handler.worker = SketchWorker(timeout=timeout)
+    Handler.worker = SketchWorker(timeout=timeout, spare=True)
+    Handler.helpers = WorkerPool(timeout=timeout)
     Handler.sketches = SketchFolder(sketch_dir)
     Handler.token = None if host in LOCAL_HOSTS else secrets.token_urlsafe(12)
     httpd = ThreadingHTTPServer((host, port), Handler)
@@ -617,5 +734,5 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
             Handler.plot.close()
             Handler.plot = None
         Handler.worker.close()
-        for job in Handler.jobs.values():
-            job.cancel()
+        Handler.helpers.close()
+        Handler.exports.close()

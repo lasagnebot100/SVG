@@ -190,15 +190,18 @@ def _first_beat(ns: dict, sk: Sketch, source: str):
         fn(0) if takes_arg else fn()
 
 
-def execute(source: str, params: dict | None = None, seed: int = 1) -> tuple[Sketch, str, dict | None, float]:
+def execute(source: str, params: dict | None = None, seed: int = 1, trace=None) -> tuple[Sketch, str, dict | None, float]:
     """Run a sketch once (setup + first draw). Returns (sketch, output, error or None, ms).
 
     For animated sketches this is the first frame; see animation.Animation for all frames.
+    `trace(sk, ns)` may change the namespace before the code runs (codeedit.Tracer).
     """
     sk = Sketch(seed, params)
     sk.apply_keys(1)
     ns = build_namespace(sk)
     sk.ns = ns
+    if trace is not None:
+        trace(sk, ns)
     _seed_libraries(sk.seed, source)
     buf = io.StringIO()
     err = None
@@ -233,9 +236,18 @@ def execute(source: str, params: dict | None = None, seed: int = 1) -> tuple[Ske
     return sk, log, err, (time.perf_counter() - t0) * 1000
 
 
-def run_sketch(source: str, params: dict | None = None, seed: int = 1) -> dict:
-    """Run a sketch and return everything the editor needs (JSON-serialisable)."""
-    sk, log, err, ms = execute(source, params, seed)
+def run_sketch(source: str, params: dict | None = None, seed: int = 1, inspect_calls: bool = False) -> dict:
+    """Run a sketch and return everything the editor needs (JSON-serialisable).
+
+    inspect_calls=True also says which line of the code drew which shape: "calls", in the SVG data-c="…"."""
+    tracer = None
+
+    def trace(sk, ns):
+        nonlocal tracer
+        from .codeedit import Tracer
+        tracer = Tracer(sk, source, SKETCH_FILE)
+        tracer.wrap(ns)
+    sk, log, err, ms = execute(source, params, seed, trace if inspect_calls else None)
     meta = {"seed": sk.seed, "params": {p.name: (params or {}).get(p.name, p.default) for p in sk.param_specs}}
     if sk._param_keys:
         meta["keyframes"] = sk._param_keys
@@ -244,7 +256,8 @@ def run_sketch(source: str, params: dict | None = None, seed: int = 1) -> dict:
     if sk.features:
         meta["features"] = dict(sk.features)
     return {
-        "svg": render_svg(sk, meta) if not err else None,
+        **({"calls": tracer.result()} if tracer else {}),
+        "svg": render_svg(sk, meta, marks=tracer.marks if tracer else None) if not err else None,
         "params": [p.to_json() for p in sk.param_specs],
         "handles": list(sk.handles_used.values()),
         "layers": sk.layer_info(),
