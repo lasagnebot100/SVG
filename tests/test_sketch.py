@@ -85,7 +85,7 @@ text("Hallo", 10, 90)
         r = run_sketch("x = 1\n\nprint(1 / 0)\n")
         self.assertIsNone(r["svg"])
         self.assertEqual(r["error"]["line"], 3)
-        self.assertIn("ZeroDivisionError", r["error"]["message"])
+        self.assertIn("Division durch 0", r["error"]["message"])
         r = run_sketch("circle(1, 2\n")
         self.assertIn("Syntaxfehler", r["error"]["message"])
 

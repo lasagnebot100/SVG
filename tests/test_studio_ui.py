@@ -15,7 +15,7 @@ from plotart import web
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "plotart" / "static"
-PAGES = ("studio.html", "generators.html", "nodes.js", "ui.js", "machines.js")
+PAGES = ("studio.html", "generators.html", "nodes.js", "ui.js", "machines.js", "extras.js", "inputs.js", "course.js")
 
 
 def text(name):
@@ -78,7 +78,8 @@ class Consistency(unittest.TestCase):
         html = text("studio.html")
         ids = re.findall(r'\bid="([\w-]+)"', html)
         self.assertEqual(len(ids), len(set(ids)), "doppelte id")
-        used = set(re.findall(r'(?<![\w.])\$\("([\w-]+)"\)', html + text("machines.js")))
+        used = set(re.findall(r'(?<![\w.])\$\("([\w-]+)"\)', html + "".join(
+            text(n) for n in ("machines.js", "extras.js", "inputs.js", "course.js"))))
         self.assertEqual(used - set(ids), set())
 
     def test_machines_start_only_after_a_confirmation(self):
@@ -110,7 +111,8 @@ class WebBuild(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "site"
             build_web.build(out, "https://example.invalid/")
-            for name in ("studio.css", "ui.js", "machines.js", "icons.svg", "LIZENZEN.txt", "thumbs/01_erste_schritte.webp"):
+            for name in ("studio.css", "ui.js", "machines.js", "extras.js", "extras.css", "inputs.js", "course.js",
+                         "icons.svg", "LIZENZEN.txt", "thumbs/01_erste_schritte.webp"):
                 self.assertTrue((out / name).is_file(), name)
             self.assertEqual(len(list((out / "fonts").glob("*.woff2"))), 3)
 

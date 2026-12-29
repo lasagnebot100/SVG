@@ -16,6 +16,7 @@
     document.documentElement.dataset.theme = t !== "auto" ? t : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })();
 </script>
 <link rel="stylesheet" href="nodes.css">
+<link rel="stylesheet" href="extras.css">
 </head>
 <body data-lang="python">
 <header class="top">
@@ -29,7 +30,7 @@
   <button class="btn ghost" id="help" title="Alle Funktionen und Tastenkürzel (F1)"><svg class="ic"><use href="icons.svg#circle-help"/></svg><span class="lbl">Hilfe</span></button>
   <button class="btn ghost icon" id="themeBtn" title="Aussehen: hell, dunkel oder wie das System" aria-haspopup="menu"><svg class="ic"><use href="icons.svg#contrast"/></svg></button>
   <button class="btn strong" id="goExport" title="Bild, Video, Plotter, 3D und mehr"><svg class="ic"><use href="icons.svg#download"/></svg><span class="lbl">Exportieren</span></button>
-  <input type="file" id="fileIn" accept=".py,.pde,.js,.R,.r,.kt,text/x-python,text/javascript,text/plain" hidden>
+  <input type="file" id="fileIn" accept=".py,.pde,.js,.R,.r,.kt,.png,.svg,text/x-python,text/javascript,text/plain" hidden>
 </header>
 <main>
   <section class="col editor-col" aria-label="Editor">
@@ -106,6 +107,9 @@
     <div class="split x" id="splitSide" aria-label="Breite der Einstellungen"></div>
     <div class="panel" id="panel-params">
       <div class="panelhead"><h2>Regler</h2>
+        <button class="btn ghost icon" id="undoBtn" title="Regler, Seed oder Keyframe rückgängig (Strg/⌘ + Z)"><svg class="ic"><use href="icons.svg#undo-2"/></svg></button>
+        <button class="btn ghost icon" id="redoBtn" title="Wiederholen (Strg/⌘ + Umschalt + Z)"><svg class="ic"><use href="icons.svg#redo-2"/></svg></button>
+        <button class="btn ghost icon py-only" id="compareBtn" title="Zwei Regler als Raster vergleichen (R)"><svg class="ic"><use href="icons.svg#grid-3x3"/></svg></button>
         <button class="btn ghost icon" id="midiBtn" title="MIDI-Controller: einschalten, Regler anklicken, am Controller drehen (MIDI-Learn)"><svg class="ic"><use href="icons.svg#piano"/></svg></button>
         <button class="btn ghost icon" id="shuffleParams" title="Alle Regler würfeln"><svg class="ic"><use href="icons.svg#dices"/></svg></button>
         <button class="btn ghost icon" id="resetParams" title="Alle Regler auf den Standard zurücksetzen"><svg class="ic"><use href="icons.svg#rotate-ccw"/></svg></button></div>
@@ -124,6 +128,53 @@
       <div class="panelhead"><h2>Favoriten</h2></div>
       <div class="favs" id="favs"></div>
       <p class="empty" id="favEmpty">Noch keine Favoriten für diese Skizze. „Merken“ unter dem Bild (Taste F) hält Seed und Regler fest; ein Klick auf den Favoriten holt sie zurück.</p>
+      <h3 id="trailHead">Letzte Bilder</h3>
+      <div class="favs" id="trail"></div>
+      <p class="empty" id="trailEmpty">Hier sammeln sich die letzten 40 Bilder, samt Code, Seed und Reglern. Ein Klick holt eines zurück. Beim Schließen des Studios wird die Liste geleert.</p>
+    </div>
+
+    <div class="panel" id="panel-colors">
+      <div class="panelhead"><h2>Farben</h2><button class="btn small" id="palNew"><svg class="ic"><use href="icons.svg#plus"/></svg>Neue Palette</button></div>
+      <div id="palEdit" hidden>
+        <div class="field"><label for="palName"><span>Name</span></label><input type="text" id="palName" maxlength="40"></div>
+        <div class="palcols" id="palColors"></div>
+        <div class="acts"><button class="btn small" id="palSort" title="Von dunkel nach hell ordnen">Ordnen</button><button class="btn small" id="palFlip" title="Reihenfolge umdrehen">Umdrehen</button><span class="grow"></span>
+          <button class="btn small" id="palCancel">Abbrechen</button><button class="btn small primary" id="palSave">Speichern</button></div>
+      </div>
+      <h3>Aus einem Bild</h3>
+      <div class="row2"><button class="btn" id="palPhoto" title="Die wichtigsten Farben eines Fotos finden"><svg class="ic"><use href="icons.svg#image"/></svg>Foto wählen</button><button class="btn" id="palPicture" title="Farben des Bildes, das gerade zu sehen ist"><svg class="ic"><use href="icons.svg#crop"/></svg>Dieses Bild</button></div>
+      <div class="field" style="margin-top:10px"><label for="palCount"><span>Anzahl der Farben</span></label><select id="palCount"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>12</option></select></div>
+      <input type="file" id="palIn" accept="image/*" hidden>
+      <h3>Eigene Paletten</h3>
+      <div id="palOwn"></div>
+      <p class="empty" id="palEmpty">Noch keine. Eigene Paletten benutzt du im Code wie die eingebauten: <code>palette("Name")</code></p>
+      <h3>Eingebaut</h3>
+      <div id="palBuiltin"></div>
+    </div>
+
+    <div class="panel" id="panel-inputs">
+      <div class="panelhead"><h2>Eingänge</h2></div>
+      <h3>Webcam <button class="switch" id="camOn" role="switch" aria-checked="false">Kamera</button></h3>
+      <div id="camBox" hidden>
+        <video id="camView" autoplay playsinline muted></video>
+        <div class="field"><select id="camDevice" aria-label="Kamera auswählen" hidden></select></div>
+        <div class="meter" title="Bewegung vor der Kamera: webcam_motion()"><span>Bewegung</span><b><i id="camMotion"></i></b></div>
+      </div>
+      <p class="empty">Das Bild bleibt auf deinem Gerät. In der Skizze: <button class="snip" data-snip="bild = webcam()">webcam()</button> <button class="snip" data-snip="x, y, menge = webcam_motion()">webcam_motion()</button></p>
+      <h3>Sensoren</h3>
+      <div class="row2"><button class="btn" id="serOpen"><svg class="ic"><use href="icons.svg#plug"/></svg>Board verbinden</button><select id="serBaud" title="Geschwindigkeit wie in Serial.begin(…) am Board" aria-label="Baudrate">
+        <option>9600</option><option>19200</option><option>57600</option><option selected>115200</option></select></div>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="senTest"> Testwerte ohne Board</label>
+      <div id="senList"></div>
+      <p class="empty" id="senHint">Jedes Board, das Zeilen wie <code>licht:512, drehung:0.4</code> sendet (Arduino, ESP32, Raspberry Pi Pico). In der Skizze: <button class="snip" data-snip='sensor("licht", low=0, high=1023)'>sensor("licht")</button></p>
+      <h3>Aufnahme</h3>
+      <button class="btn wide" id="camRec" title="Nimmt auf, was die Leinwand im Interaktiv-Modus zeigt (WebM)"><svg class="ic"><use href="icons.svg#circle"/></svg><span>Leinwand aufnehmen</span></button>
+      <p class="empty">Kamera und Sensoren wirken laufend im Modus „Interaktiv“ unter dem Bild. Sonst gilt der Stand beim Ausführen.</p>
+    </div>
+
+    <div class="panel" id="panel-course">
+      <div class="panelhead"><h2 id="courseHead">Kurs</h2><button class="btn small" id="courseList" hidden><svg class="ic"><use href="icons.svg#chevron-left"/></svg>Alle Lektionen</button></div>
+      <div id="courseBody"></div>
     </div>
 
     <div class="panel" id="panel-data">
@@ -143,6 +194,7 @@
         <div class="field py-only"><label for="pngScale"><span>PNG-Auflösung</span></label><select id="pngScale"></select></div>
         <button class="btn primary wide" id="expPng" title="PNG in der eingestellten Auflösung">PNG speichern</button>
         <button class="btn wide py-only" id="expSvg" style="margin-top:8px" title="Farb-SVG herunterladen (bei Animationen: aktuelles Bild)">SVG speichern</button>
+        <label class="check" style="margin:14px 0 0" title="Zieh das Bild später ins Studio, um weiterzuarbeiten. Wer das Bild bekommt, kann auch den Code lesen."><input type="checkbox" id="expRecipe"> Code, Seed und Regler ins Bild</label>
         <button class="btn wide p5-only" id="p5Rec" style="margin-top:8px" title="Video aufnehmen (WebM) – nochmals klicken beendet die Aufnahme"><svg class="ic"><use href="icons.svg#circle"/></svg><span>Video aufnehmen</span></button></div></details>
 
       <div id="vidSection" class="py-only" hidden><details class="exp" name="export" id="exVideo"><summary><svg class="ic"><use href="icons.svg#film"/></svg><b>Animation</b><small>Video, GIF oder Einzelbilder</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
@@ -211,6 +263,23 @@
         <button class="btn primary wide" id="stlSave">STL speichern</button>
         <div class="vidmsg" id="stlMsg"></div></div></details>
 
+      <details class="exp desktop-only py-only" name="export" id="exPdf"><summary><svg class="ic"><use href="icons.svg#crop"/></svg><b>Druck-PDF</b><small>Für die Druckerei, mit Beschnitt</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
+        <div class="row2">
+          <div class="field"><label for="pdfWidth"><span>Breite (mm)</span></label><input type="number" id="pdfWidth" min="5" max="5000" step="any" placeholder="1:1"></div>
+          <div class="field"><label for="pdfHeight"><span>Höhe (mm)</span></label><input type="number" id="pdfHeight" min="5" max="5000" step="any" placeholder="1:1"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="pdfBleed"><span>Beschnitt (mm)</span></label><input type="number" id="pdfBleed" min="0" max="30" step="0.5" value="3"></div>
+          <div class="field"><label for="pdfDpi"><span>Auflösung</span></label><select id="pdfDpi">
+            <option value="150">150 dpi</option><option value="300" selected>300 dpi</option><option value="600">600 dpi</option></select></div>
+        </div>
+        <div class="field"><label for="pdfEdge"><span>Beschnitt füllen</span></label><select id="pdfEdge">
+          <option value="zoom">Motiv leicht vergrößern</option><option value="mirror">Rand spiegeln</option></select></div>
+        <label class="check"><input type="checkbox" id="pdfMarks" checked> Schnittmarken</label>
+        <div class="help" id="pdfInfo" style="margin:0 0 12px"></div>
+        <button class="btn primary wide" id="pdfStart">PDF speichern</button>
+        <div class="vidmsg" id="pdfResult"></div></div></details>
+
       <details class="exp desktop-only py-only" name="export" id="exTiles"><summary><svg class="ic"><use href="icons.svg#printer"/></svg><b>Großformat</b><small>Auf mehrere Blätter verteilt</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
         <div class="row2">
           <div class="field"><label for="tilePaper"><span>Papier</span></label><select id="tilePaper">
@@ -265,8 +334,12 @@
     <button class="phone-only" id="railCode"><svg class="ic"><use href="icons.svg#code-xml"/></svg>Code</button>
     <button data-panel="params"><svg class="ic"><use href="icons.svg#sliders-horizontal"/></svg>Regler</button>
     <button data-panel="favs" class="py-only"><svg class="ic"><use href="icons.svg#star"/></svg>Favoriten<span class="badge" id="favCount"></span></button>
+    <button data-panel="colors" class="py-only"><svg class="ic"><use href="icons.svg#palette"/></svg>Farben</button>
+    <button data-panel="inputs" class="py-only"><svg class="ic"><use href="icons.svg#camera"/></svg>Eingänge</button>
     <button data-panel="data" class="desktop-only py-only"><svg class="ic"><use href="icons.svg#database"/></svg>Daten</button>
     <button data-panel="export"><svg class="ic"><use href="icons.svg#download"/></svg>Export</button>
+    <span class="grow"></span>
+    <button data-panel="course" class="py-only"><svg class="ic"><use href="icons.svg#graduation-cap"/></svg>Kurs</button>
   </nav>
 </main>
 <footer class="status" id="status"></footer>
@@ -285,6 +358,26 @@
     <a class="btn ghost" href="generatoren.html" title="Fertige Generatoren mit Reglern, ganz ohne Code">Generatoren</a>
     <button class="btn icon" id="galClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
   <div class="gal"><nav class="galcats" id="galCats" aria-label="Rubriken"></nav><div class="vgrid" id="galGrid"></div></div>
+</div>
+<div class="overlay" id="shelf" role="dialog" aria-label="Meine Skizzen">
+  <header><h2>Meine Skizzen</h2><input type="search" id="shelfSearch" placeholder="Name suchen" aria-label="Skizzen durchsuchen">
+    <select id="shelfSort" aria-label="Reihenfolge"><option value="time">Neueste zuerst</option><option value="name">Nach Namen</option></select><span class="grow"></span>
+    <button class="btn" id="shelfThumbs" title="Führt die Skizzen ohne Vorschaubild einmal aus" hidden><svg class="ic"><use href="icons.svg#image"/></svg><span>Vorschaubilder erzeugen</span></button>
+    <button class="btn" id="shelfNew"><svg class="ic"><use href="icons.svg#plus"/></svg>Neuer Ordner</button>
+    <button class="btn" id="shelfDel" title="Nur leere Ordner lassen sich löschen" hidden><svg class="ic"><use href="icons.svg#trash-2"/></svg>Ordner löschen</button>
+    <button class="btn" id="shelfEmpty" hidden><svg class="ic"><use href="icons.svg#trash-2"/></svg>Papierkorb leeren</button>
+    <button class="btn icon" id="shelfClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
+  <div class="gal"><nav class="galcats" id="shelfCats" aria-label="Ordner"></nav><div class="vgrid" id="shelfGrid"></div></div>
+  <footer class="status" id="shelfPath"></footer>
+</div>
+<div class="overlay" id="compare" role="dialog" aria-label="Regler vergleichen">
+  <header><h2>Regler vergleichen</h2>
+    <div class="axis"><label for="cmpX">Nach rechts</label><select id="cmpX"></select><input type="number" id="cmpXFrom" aria-label="Von"><input type="number" id="cmpXTo" aria-label="Bis"></div>
+    <div class="axis"><label for="cmpY">Nach unten</label><select id="cmpY"></select><input type="number" id="cmpYFrom" aria-label="Von"><input type="number" id="cmpYTo" aria-label="Bis"></div>
+    <select id="cmpN" aria-label="Anzahl der Schritte"><option value="3">3 Schritte</option><option value="4" selected>4 Schritte</option><option value="5">5 Schritte</option><option value="7">7 Schritte</option></select><span class="grow"></span>
+    <button class="btn" id="cmpSave"><svg class="ic"><use href="icons.svg#download"/></svg>Als Bild speichern</button>
+    <button class="btn icon" id="cmpClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
+  <div id="cmpGrid"></div>
 </div>
 <div class="overlay" id="plotOverlay" role="dialog" aria-label="Zeichnen und lasern">
   <header><h2 id="plotTitle">Zeichnen</h2><span class="grow"></span>
@@ -354,6 +447,9 @@
 <script src="backend.js"></script>
 <script src="ui.js"></script>
 <script src="nodes.js"></script>
+<script src="extras.js"></script>
+<script src="inputs.js"></script>
+<script src="course.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const TOKEN = (() => {
@@ -385,6 +481,7 @@ function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } 
 function persist() {
   try {
     state.sources[state.lang] = getCode();
+    Extras.noteState();
     localStorage.setItem(STORE, JSON.stringify({ source: state.sources.python ?? getCode(), seed: state.seed,
       params: state.params, live: state.live, file: state.file, keys: state.keys,
       lang: state.lang, sources: state.sources }));
@@ -402,7 +499,8 @@ function setCode(src) {
   silent = true;
   if (cm) { cm.setValue(src); cm.clearHistory(); } else $("code").value = src;
   silent = false;
-  NodeEditor.codeLoaded(src);          // building blocks stored in the sketch? → node view
+  // building blocks stored in the sketch? → node view; another sketch → its own undo
+  if (!NodeEditor.codeLoaded(src)) Extras.resetUndo();
 }
 
 function initEditor() {
@@ -510,7 +608,7 @@ async function runNow() {
     if (res.sketch_error) { markErrorLine(res.sketch_error.line); stopAnimation(false); return; }
     buildParams(res.params);
     showFeatures(res.features);
-    setTimeout(updateTileInfo, 0);                 // state.width/unit are set just below
+    setTimeout(() => { updateTileInfo(); Extras.pdfInfo(); }, 0);                 // state.width/unit are set just below
     Object.assign(state, { svg: res.svg, width: res.width, height: res.height, unit: res.unit, animated: res.animated });
     $("exp3d").hidden = !res.has3d;
     if (res.has3d && !state.hiddenTouched) $("hiddenLines").checked = true;   // 3D plots need it almost always
@@ -532,6 +630,7 @@ async function runNow() {
       toOutput({ type: "still", svg: res.svg });
     }
     fitSheet();
+    Extras.pictured();
     const dims = `${fmtNum(res.width)} × ${fmtNum(res.height)} ${res.unit}`;
     $("status").innerHTML = `<span>Leinwand <b>${dims}</b></span><span>Formen <b>${res.items.toLocaleString("de-AT")}</b></span>` +
       `<span>Zeit <b>${fmtNum(res.ms)} ms</b>${res.animated ? " (1. Bild)" : ""}</span><span>Seed <b>${res.seed}</b></span>` +
@@ -933,13 +1032,14 @@ function fillScaleSelect(sel, kind, defIndex) {
 function updatePngScales() { fillScaleSelect($("pngScale"), "png", 1); }
 
 function fileStem() {
-  if (state.file) return state.file.replace(/\.py$/, "");
+  if (state.file) return state.file.split("/").pop().replace(/\.py$/, "");
   const first = getCode().split("\n")[0].replace(/^["'#\s]+|["'\s]+$/g, "");
   return first.toLowerCase().replace(/[^a-z0-9äöüß]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "skizze";
 }
 function fileName(ext) { return `${fileStem()}_${state.seed}.${ext}`; }
 
-async function deliver(blob, name) {
+async function deliver(blob, name, recipe = false) {
+  if (recipe) blob = await Extras.sign(blob);          // code, seed and sliders travel inside the picture
   // iPad & co: share sheet ("In Dateien sichern"); desktop: normal download
   const file = new File([blob], name, { type: blob.type });
   if (backend.standalone && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -958,19 +1058,19 @@ $("expSvg").onclick = () => {
   const svg = currentSvg();
   if (!svg) return;
   if (state.animated) toast("SVG enthält nur das aktuelle Bild – für Spuren-Effekte lieber PNG nutzen");
-  deliver(new Blob([svg], { type: "image/svg+xml" }), fileName("svg"));
+  deliver(new Blob([svg], { type: "image/svg+xml" }), fileName("svg"), true);
 };
 
 $("expPng").onclick = () => {
   if (state.lang === "p5") { p5Post({ type: "png" }); return; }   // the iframe sends its canvas back
   if (state.animated) {          // snapshot of what is on screen (includes accumulated trails)
-    canvas.toBlob(b => b && deliver(b, `${fileStem()}_${state.seed}_bild${anim.cur + 1}.png`), "image/png");
+    canvas.toBlob(b => b && deliver(b, `${fileStem()}_${state.seed}_bild${anim.cur + 1}.png`, true), "image/png");
     return;
   }
   if (!state.svg) return;
   if (["processing", "r", "kotlin"].includes(state.lang)) {   // Processing, R and Kotlin render the PNG themselves
     const png = pdeFramePng();
-    if (png) deliver(new Blob([png], { type: "image/png" }), `${fileStem()}_${state.seed}.png`);
+    if (png) deliver(new Blob([png], { type: "image/png" }), `${fileStem()}_${state.seed}.png`, true);
     return;
   }
   const s = parseFloat($("pngScale").value) || 1;
@@ -980,7 +1080,7 @@ $("expPng").onclick = () => {
   img.onload = () => {
     const c = document.createElement("canvas"); c.width = w; c.height = h;
     c.getContext("2d").drawImage(img, 0, 0, w, h);
-    try { c.toBlob((b) => b ? deliver(b, fileName("png")) : toast("PNG konnte nicht erzeugt werden"), "image/png"); }
+    try { c.toBlob((b) => b ? deliver(b, fileName("png"), true) : toast("PNG konnte nicht erzeugt werden"), "image/png"); }
     catch (e) { toast("PNG-Export blockiert: " + e.message); }
   };
   img.onerror = () => toast("SVG konnte nicht gerastert werden");
@@ -1532,6 +1632,7 @@ async function openFile(name) {
     state.params = {}; state.specSig = null; state.keys = {};
     setCode(r.source); updateFileLabel(); persist(); run(0);
     loadFavorites(); refreshHistory();
+    return true;
   } catch (e) { toast(e.message); }
 }
 
@@ -1549,6 +1650,7 @@ async function save(saveAs) {
   if (saveAs || !name) {
     name = await ask({ title: "Skizze speichern", text: "Dateiname im Skizzen-Ordner", ok: "Speichern", input: state.file || fileStem() + ".py" });
     if (!name) return;
+    name = name.replace(/\\/g, "/");
     if (!name.endsWith(".py")) name += ".py";
   }
   const source = getCode();
@@ -1558,7 +1660,7 @@ async function save(saveAs) {
     const r = await backend.call("sketch_file_save", { name, source, overwrite: true });
     state.file = r.name; state.fileMtime = r.mtime; state.savedSource = source;
     const firstSave = !state.favoritesFile && state.favorites.length && !files.includes(name);
-    updateFileLabel(); persist(); refreshFiles(); refreshHistory();
+    updateFileLabel(); persist(); refreshFiles(); refreshHistory(); Extras.saved(r.name);
     if (firstSave) storeFavorites();          // favourites of an unsaved sketch move into the file's data
     toast("Gespeichert: " + r.name);
   } catch (e) { toast("Speichern fehlgeschlagen: " + e.message); }
@@ -1591,9 +1693,10 @@ async function fileMenu() {
     disabled: !state.versions?.length, fn: historyMenu });
   items.push({ label: "Vom Gerät öffnen …", icon: "folder-open", fn: () => $("fileIn").click() });
   if (DESKTOP) {
-    items.push("-", { head: "Meine Skizzen" });
-    for (const f of state.files || []) items.push({ label: f, icon: "file", sel: f === state.file, fn: () => openFile(f) });
+    items.push("-", { head: "Zuletzt geändert" });
+    for (const f of (state.files || []).slice(0, 8)) items.push({ label: f, icon: "file", sel: f === state.file, fn: () => openFile(f) });
     if (!(state.files || []).length) items.push({ label: "Noch keine gespeicherten Skizzen", disabled: true });
+    items.push({ label: "Alle Skizzen ansehen …", icon: "layout-grid", kbd: "M", fn: Extras.openShelf });
   }
   UI.menu($("fileBtn"), items);
 }
@@ -1627,6 +1730,11 @@ setInterval(async () => {
 $("savePy").onclick = (e) => save(e.shiftKey);
 $("fileIn").onchange = async () => {
   const f = $("fileIn").files[0]; if (!f) return;
+  if (Extras.isPicture(f)) {
+    $("fileIn").value = "";
+    if (!await Extras.openPicture(f, false)) toast(`In „${f.name}“ steckt keine Skizze. Vielleicht wurde sie beim Hochladen oder Bearbeiten entfernt.`, 5000);
+    return;
+  }
   const text = await f.text();
   if (!await confirmDiscard()) { $("fileIn").value = ""; return; }
   const fname = f.name.toLowerCase();
@@ -1703,7 +1811,8 @@ const THEMES = [["auto", "Wie das System", "monitor"], ["light", "Hell", "sun"],
 $("themeBtn").onclick = () => UI.menu($("themeBtn"), THEMES.map(([k, label, ic]) => ({ label, icon: ic, sel: UI.theme() === k,
   info: UI.theme() === k ? "aktiv" : "", fn: () => UI.setTheme(k) })));
 const KEYS = [["Strg/⌘ + K", "Befehle, Beispiele und Skizzen suchen"], ["Strg/⌘ + Enter", "Ausführen"], ["Strg/⌘ + ⇧ + Enter", "Neuer Seed"], ["Alt + ← / →", "Vorheriger oder nächster Seed"],
-  ["V", "Varianten"], ["F", "Als Favorit merken"], ["B", "Beispiele"], ["Strg/⌘ + S", "Speichern (mit ⇧: unter neuem Namen)"], ["Strg/⌘ + O", "Datei-Menü"],
+  ["Strg/⌘ + Z", "Regler oder Seed rückgängig (im Editor: Code)"], ["Strg/⌘ + ⇧ + Z", "Wiederholen"],
+  ["V", "Varianten"], ["R", "Regler vergleichen"], ["M", "Meine Skizzen"], ["F", "Als Favorit merken"], ["B", "Beispiele"], ["Strg/⌘ + S", "Speichern (mit ⇧: unter neuem Namen)"], ["Strg/⌘ + O", "Datei-Menü"],
   ["Leertaste", "Animation abspielen oder anhalten"], ["← / →", "Ein Bild zurück oder weiter"], ["Pos1", "Zum Anfang der Animation"], ["I", "Interaktiv-Modus"], ["T", "Takt klopfen (Interaktiv-Modus)"],
   ["0", "Ganzes Bild zeigen"], ["+ / −", "Zoomen (auch mit dem Mausrad)"], ["Strg/⌘ + B", "Editor aus- und einblenden"],
   ["Strg/⌘ + /", "Zeile auskommentieren"], ["Strg + Leertaste", "Code vervollständigen"], ["F1", "Hilfe"], ["Esc", "Fenster schließen"]];
@@ -1734,10 +1843,12 @@ function openPalette() {
     py && { label: "Für den 3D-Druck speichern", icon: "cuboid", fn: () => openExport("exPrint"), words: "export stl relief lithophanie" },
     py && { label: "In eine Website einbetten", icon: "globe", fn: () => openExport("exWeb"), words: "export iframe react" },
     py && DESKTOP && { label: "Serie exportieren", icon: "images", fn: () => openExport("exSeries"), words: "edition viele" },
+    py && DESKTOP && { label: "Druck-PDF für die Druckerei", icon: "crop", fn: () => openExport("exPdf"), words: "export beschnitt schnittmarken poster druck" },
     py && DESKTOP && { label: "Großformat drucken", icon: "printer", fn: () => openExport("exTiles"), words: "export kacheln poster a4" },
     py && { label: "Als Web-Seite teilen", icon: "globe", fn: () => openExport("exWeb"), words: "export html" },
     py && DESKTOP && { label: "Nach Blender exportieren", icon: "cuboid", fn: () => openExport("exBlender"), words: "3d" },
     py && !$("exp3d").hidden && { label: "3D-Modell exportieren", icon: "box", fn: () => openExport("ex3d"), words: "gltf obj" },
+    ...Extras.commands(),
     { label: "Nur das Bild zeigen", icon: "maximize", fn: UI.soloImage, words: "editor ausblenden vollbild fokus" },
     { label: "Ganzes Bild einpassen", icon: "maximize", kbd: "0", fn: zoomFit, words: "zoom" },
     ...THEMES.map(([k, label, ic]) => ({ label: "Aussehen: " + label.toLowerCase(), icon: ic, fn: () => UI.setTheme(k), words: "theme farbschema dark light" })),
@@ -2009,7 +2120,7 @@ $("serStart").onclick = async () => {
   try {
     job = await backend.call("export_start", { source: getCode(), params: paramsWithKeys(), seed: from, format: "series",
       seeds, formats, scale: parseFloat($("pngScale").value) || 1, pen_width: parseFloat($("penWidth").value) || 0.45,
-      hidden_lines: $("hiddenLines").checked, artist: $("serArtist").value.trim(),
+      hidden_lines: $("hiddenLines").checked, recipe: Extras.recipeOn(), artist: $("serArtist").value.trim(),
       name: fileStem() });
   } catch (e) { $("serResult").className = "vidmsg err"; $("serResult").textContent = e.message; return; }
   try { localStorage.setItem("plotart-artist", $("serArtist").value.trim()); } catch (e) {}
@@ -2432,7 +2543,7 @@ window.addEventListener("message", (e) => {
       (m.looping || m.frame > 1 ? `<span>Bild <b>${m.frame}</b>${m.looping ? "" : " (angehalten)"}</span>` : "<span>Standbild</span>") +
       `<span>Seed <b>${state.seed}</b></span>`;
   } else if (m.type === "png") {
-    fetch(m.url).then(r => r.blob()).then(b => deliver(b, `${fileStem()}_${state.seed}.png`));
+    fetch(m.url).then(r => r.blob()).then(b => deliver(b, `${fileStem()}_${state.seed}.png`, true));
   } else if (m.type === "video") {
     deliver(m.blob, `${fileStem()}_${state.seed}.webm`);
     toast(`Video aufgenommen (${fmtBytes(m.blob.size)})`);
@@ -2580,7 +2691,7 @@ async function uploadAssets(files) {
 }
 $("assetUp").onclick = () => $("assetIn").click();
 $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetIn").value = ""; };
-if (DESKTOP) {
+{
   const stage = $("stage");
   stage.addEventListener("dragover", (e) => { e.preventDefault(); stage.classList.add("drop"); });
   stage.addEventListener("dragleave", () => stage.classList.remove("drop"));
@@ -2589,7 +2700,10 @@ if (DESKTOP) {
     const files = [...e.dataTransfer.files];
     if (files.length === 1 && files[0].name.endsWith(".py")) {          // a sketch → open it
       files[0].text().then(async t => { if (await confirmDiscard()) { setCode(t); state.file = null; state.savedSource = null; updateFileLabel(); run(0); } });
-    } else if (files.length) uploadAssets(files);
+    } else if (files.length) (async () => {
+      if (files.length === 1 && Extras.isPicture(files[0]) && await Extras.openPicture(files[0], DESKTOP)) return;
+      if (DESKTOP) uploadAssets(files); else toast("Bilder als Datenquelle gibt es in der Desktop-Version. Im Browser öffnest du hier Skizzen und Bilder mit Code.", 5000);
+    })();
   });
 }
 
@@ -2611,6 +2725,7 @@ if (DESKTOP) {
       else $("busyMsg").textContent = msg;       // e.g. "Loading numpy"
     };
   }
+  const palettes = Extras.init();                   // own palettes, camera, sensors: go along with every run
   try {
     const [ex, ref] = await Promise.all([backend.call("sketch_examples", {}), backend.call("sketch_reference", {})]);
     state.examples = ex.examples;
@@ -2619,6 +2734,8 @@ if (DESKTOP) {
     state.rExamples = ex.r || [];
     state.kotlinExamples = ex.kotlin || [];
     state.reference = ref.reference;
+    Extras.setBuiltin(ref.palettes);
+    await palettes;
   } catch (e) {
     $("loadingMsg").textContent = "Fehler beim Laden: " + e.message;
     $("console").innerHTML = `<span class="err">${esc(e.message)}</span>`;

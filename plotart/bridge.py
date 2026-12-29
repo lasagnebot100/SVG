@@ -175,7 +175,8 @@ def sketch_examples(req: dict) -> dict:
 
 def sketch_reference(req: dict) -> dict:
     from .sketch import api_reference
-    return {"reference": api_reference()}
+    from .sketch.color import PALETTES
+    return {"reference": api_reference(), "palettes": PALETTES}
 
 
 # The running animation is kept between calls, so the editor can stream frames chunk by
@@ -368,7 +369,23 @@ def export_capabilities(req: dict) -> dict:
     return {"formats": FORMATS, "available": capabilities()}
 
 
+def course_lessons(req: dict) -> dict:
+    from .course import lessons
+    return {"lessons": lessons()}
+
+
+def course_check(req: dict) -> dict:
+    """Run the sketch of a lesson and say which goals it reaches."""
+    from .course import check
+    sk, _log, err, _ms = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    return check(str(req.get("key")), req.get("source", ""), sk)
+
+
 COMMANDS = {
+    "course_lessons": course_lessons,
+    "course_check": course_check,
     "schema": lambda req: schema(),
     "render": render_response,
     "random": random_response,
@@ -396,15 +413,29 @@ COMMANDS = {
     "sketch_stl": sketch_stl,
 }
 # commands that execute user code (the server runs them in a separate process)
-USER_CODE_COMMANDS = {"sketch_run", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
+USER_CODE_COMMANDS = {"sketch_run", "course_check", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
                       "anim_live", "audio_data", "edition_features", "embed_package",
                       "sketch_plot", "sketch_laser", "sketch_stl"}
+
+
+def apply_context(req: dict):
+    """What a sketch may use besides its code: own palettes, camera picture, sensor values (sent by the Studio)."""
+    if "palettes" in req:
+        from .sketch.palettes import set_user
+        set_user(req["palettes"])
+    if "camera" in req:
+        from .sketch.live_inputs import set_camera
+        set_camera(req["camera"])
+    if "sensors" in req:
+        from .sketch.live_inputs import set_sensors
+        set_sensors(req["sensors"])
 
 
 def dispatch(cmd: str, req: dict) -> dict:
     fn = COMMANDS.get(cmd)
     if fn is None:
         return {"error": f"unbekannter Befehl {cmd!r}"}
+    apply_context(req)
     if "asset_dirs" in req:            # where load_image("foto.jpg") & co. look for files
         from .sketch import data
         data.ASSET_DIRS[:] = [str(d) for d in req["asset_dirs"]]

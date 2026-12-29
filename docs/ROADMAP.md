@@ -253,11 +253,11 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Syphon (macOS) – fehlt noch, ohne Mac nicht testbar
 - ⬜ Spout unter Python 3.14 – sobald es SpoutGL-Pakete dafür gibt
 
-## ⬜ F – Neue Eingaben
+## 🔄 F – Neue Eingaben (Version 1.30.0, Beispiele 163–166)
 
-- ⬜ Webcam als Bildquelle, auch live
+- ✅ Webcam als Bildquelle, live, mit Bewegungserkennung
 - ⬜ Körper- und Hand-Tracking
-- ⬜ Sensoren über Arduino (seriell)
+- ✅ Sensoren über Arduino & Co. (Web Serial im Browser, `docs/sensoren.md`); ⬜ Test mit echtem Board
 - ⬜ Live-Daten: Wetter, Uhrzeit, APIs
 
 ## 🔄 G – Weitere Ausgabemaschinen (Version 1.28.0, Beispiele 183–185)
@@ -267,9 +267,9 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ CNC (G-Code)
 - ✅ 3D-Druck (STL aus 3D-Formen, Reliefs und Lithophanien)
 
-## ⬜ H – Lernen im Studio
+## ✅ H – Lernen im Studio (Version 1.30.0, Modul `plotart/course.py`)
 
-- ⬜ Eingebauter Kurs: 15 bis 20 Lektionen mit Aufgaben, vom ersten Kreis bis zum Shader
+- ✅ Eingebauter Kurs: 15 Lektionen mit Aufgaben, die das Studio überprüft
 
 ## ✅ XXII – Neue Studio-Oberfläche (Version 1.29.0)
 
@@ -278,6 +278,15 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Beispiel-Galerie mit Vorschaubildern und Suche, Befehlssuche (Strg/⌘ + K)
 - ✅ Zoomen und Verschieben, Lineale, Regler-Werte eintippen, Fehler über dem Bild
 - ⬜ Test auf dem Rechner und dem iPad des Nutzers
+
+## ✅ XXIII – Alltag im Studio (Version 1.30.0, Beispiele 163–169)
+
+- ✅ Rückgängig für Regler und Seed, Verlauf der letzten Bilder
+- ✅ PNG und SVG mit Code, Seed und Reglern wieder öffnen (abschaltbar)
+- ✅ Eigene Farbpaletten, auch aus einem Foto
+- ✅ Verständliche Fehler auf Deutsch mit „Meinst du …?“
+- ✅ Skizzen-Übersicht mit Ordnern und Papierkorb
+- ✅ Regler-Vergleich, Druck-PDF mit Beschnitt und Schnittmarken
 
 ## ⬜ Stufe 9 – Desktop-App
 

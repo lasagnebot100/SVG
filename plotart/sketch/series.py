@@ -12,7 +12,11 @@ from ..viewer import sketch_doc
 from .data import DataError
 from .edition import write_edition
 from .export import render_png, to_plotter
+from .color import USER_PALETTES
 from .fonts import find_font
+from .palettes import used_in
+from .recipe import into_png, into_svg
+from .recipe import make as make_recipe
 from .render_svg import render_svg
 from .runner import execute
 
@@ -56,11 +60,13 @@ def export_series(source: str, out_dir: str | Path, seeds: list[int], params: di
                   hidden_lines: bool = False,
                   stem: str = "skizze", progress: Callable[[int, int], None] | None = None,
                   should_stop: Callable[[], bool] | None = None, zip_path: str | Path | None = None,
-                  title: str | None = None, description: str | None = None, artist: str = "") -> dict:
+                  title: str | None = None, description: str | None = None, artist: str = "",
+                  recipe: bool = True) -> dict:
     """Render every seed into out_dir (PNG/SVG/plotter-SVG), plus kontaktbogen.png and serie.json.
 
     As an edition also metadata/<seed>.json, edition.json (traits and rarities from feature()) and
     galerie.html; title and description default to the sketch's concept (docstring).
+    recipe=True puts code, seed and sliders into every PNG and SVG (see recipe.py).
     """
     from PIL import Image
     out = Path(out_dir)
@@ -81,12 +87,13 @@ def export_series(source: str, out_dir: str | Path, seeds: list[int], params: di
             png = None
             if "png" in formats or sheet:
                 png = render_png(sk, scale=scale)
+            book = make_recipe(source, seed, params, palettes=used_in(source, params, USER_PALETTES)) if recipe else None
             if "png" in formats:
-                base.with_suffix(".png").write_bytes(png)
+                base.with_suffix(".png").write_bytes(into_png(png, book) if book else png)
                 entry["files"].append(base.with_suffix(".png").name)
             if "svg" in formats:
-                base.with_suffix(".svg").write_text(render_svg(sk, {"seed": seed, "params": entry["params"]}),
-                                                    encoding="utf-8")
+                svg = render_svg(sk, {"seed": seed, "params": entry["params"]})
+                base.with_suffix(".svg").write_text(into_svg(svg, book) if book else svg, encoding="utf-8")
                 entry["files"].append(base.with_suffix(".svg").name)
             if "plotter" in formats:
                 p = out / f"{stem}_{seed}_plotter.svg"

@@ -85,9 +85,12 @@ def _parse_sets(items: list[str]) -> dict:
 
 def _load_sketch_source(name: str) -> tuple[str, str]:
     """Returns (source, stem) for a file path or an example name/prefix."""
-    from .sketch import data, list_examples
+    from .sketch import data, list_examples, palettes
     if os.path.isfile(name):
-        data.ASSET_DIRS[:] = [os.path.dirname(os.path.abspath(name))]
+        data.ASSET_DIRS[:] = data.near(name)
+        palettes.set_user(palettes.load_near(name))
+        if name.lower().endswith((".png", ".svg")):
+            sys.exit("Bilder mit eingebettetem Code öffnet nur `plotart sketch bild.png`.")
         with open(name, encoding="utf-8") as f:
             return f.read(), os.path.splitext(os.path.basename(name))[0]
     matches = [e for e in list_examples() if e["name"] == name or e["name"].startswith(name)]
@@ -144,12 +147,38 @@ def _make_blend_cli(source, params, seed, args) -> int:
     return 0
 
 
+def _load_recipe(name: str) -> dict:
+    """Code, seed, sliders and palettes stored in a picture (see sketch/recipe.py)."""
+    from .sketch import data, palettes, recipe
+    r = recipe.read_file(name)
+    if not r:
+        sys.exit(f"In {name} steckt kein plotart-Code. Vielleicht wurde er beim Speichern oder Hochladen entfernt.")
+    if r["lang"] != "python":
+        sys.exit(f"In {name} steckt Code in einer anderen Sprache ({r['lang']}). Bitte im Studio öffnen.")
+    data.ASSET_DIRS[:] = data.near(name)
+    palettes.set_user({**palettes.load_near(name), **r["palettes"]})
+    return r
+
+
 def _run_sketch_cmd(args) -> int:
     from .sketch import execute, render_png, render_svg, to_plotter
+    from .sketch.color import USER_PALETTES
+    from .sketch.palettes import used_in
+    from .sketch.recipe import into_png, into_svg
+    from .sketch.recipe import make as make_recipe
     from .svg import to_svg
 
-    source, stem = _load_sketch_source(args.file)
-    params = _parse_sets(args.param)
+    if args.file.lower().endswith((".png", ".svg")) and os.path.isfile(args.file):
+        r = _load_recipe(args.file)
+        source, stem = r["source"], os.path.splitext(os.path.basename(args.file))[0]
+        params = {**r["params"], **_parse_sets(args.param)}
+        if r["keys"]:
+            params["__keys__"] = r["keys"]
+        args.seed = r["seed"] if args.seed is None else args.seed
+    else:
+        source, stem = _load_sketch_source(args.file)
+        params = _parse_sets(args.param)
+        args.seed = 1 if args.seed is None else args.seed
     status = 0
     animated_out = args.mp4 or args.webm or args.gif or args.png_seq
     if args.sheet:
@@ -163,7 +192,7 @@ def _run_sketch_cmd(args) -> int:
                 print(f"\r  Variante {i}/{n}", end="", flush=True)
         res = export_series(source, out_dir, seeds, params, formats=formats, scale=args.scale, stem=stem,
                             pen_width=args.pen, hidden_lines=args.hidden_lines, progress=progress,
-                            artist=args.artist)
+                            artist=args.artist, recipe=not args.no_recipe)
         if sys.stdout.isatty():
             print()
         print(f"✓ {res['dir']}  –  {res['count']} Varianten" + (f", {res['errors']} mit Fehler" if res["errors"] else "")
@@ -187,7 +216,7 @@ def _run_sketch_cmd(args) -> int:
             print(f"✗ {where}{err['message']}", file=sys.stderr)
             status = 1
             continue
-        unknown = set(params) - {p.name for p in sk.param_specs}
+        unknown = {n for n in params if not n.startswith("__")} - {p.name for p in sk.param_specs}
         if unknown:
             print(f"Hinweis: unbekannte Parameter {', '.join(sorted(unknown))}", file=sys.stderr)
         out = args.out
@@ -207,16 +236,30 @@ def _run_sketch_cmd(args) -> int:
             from .viewer import sketch_doc
             try:
                 res = export_tiles(sk, f"{base}_grossformat_{args.tiles}", args.tiles, None, args.print_width,
-                                   args.overlap, dpi=args.dpi, title=sketch_doc(source)[0])
+                                   args.overlap, dpi=args.dpi or 200, title=sketch_doc(source)[0])
             except TileError as exc:
                 print(f"✗ {exc}", file=sys.stderr)
                 status = 1
             else:
                 w, h = res["size_mm"]
                 written.append(f"{res['dir']} ({res['sheets']} Blätter {args.tiles}, {w / 10:g} × {h / 10:g} cm)")
+        book = None if args.no_recipe else make_recipe(source, seed, params, palettes=used_in(source, params, USER_PALETTES))
+        if args.pdf:
+            from .sketch.printpdf import PrintError, export_print_pdf
+            from .viewer import sketch_doc
+            try:
+                res = export_print_pdf(sk, base + "_druck.pdf", args.print_width, args.bleed, not args.no_marks,
+                                       args.dpi or 300, "mirror" if args.mirror_edge else "zoom", sketch_doc(source)[0])
+            except PrintError as exc:
+                print(f"✗ {exc}", file=sys.stderr)
+                status = 1
+            else:
+                w, h = res["size_mm"]
+                written.append(f"{res['path']} ({w:g} × {h:g} mm, Beschnitt {res['bleed']:g} mm, {res['dpi']} dpi)")
         if want_svg:
+            svg = render_svg(sk, meta)
             with open(base + ".svg", "w", encoding="utf-8") as f:
-                f.write(render_svg(sk, meta))
+                f.write(into_svg(svg, book) if book else svg)
             written.append(base + ".svg")
         if want_png:
             try:
@@ -226,7 +269,7 @@ def _run_sketch_cmd(args) -> int:
                 status = 1
             else:
                 with open(base + ".png", "wb") as f:
-                    f.write(png)
+                    f.write(into_png(png, book) if book else png)
                 written.append(base + ".png")
         if args.plotter:
             d = to_plotter(sk, pen_width=args.pen, hidden_lines=args.hidden_lines)
@@ -404,8 +447,9 @@ def main(argv=None):
     w.add_argument("--osc-out", metavar="HOST:PORT", help="osc_send() aus Skizzen dorthin senden (z. B. 127.0.0.1:9001)")
 
     sk = sub.add_parser("sketch", help="Skizze (.py) ausführen und exportieren")
-    sk.add_argument("file", help="Skizzen-Datei oder Name eines Beispiels (z. B. 03)")
-    sk.add_argument("-s", "--seed", type=int, default=1)
+    sk.add_argument("file", help="Skizzen-Datei, Name eines Beispiels (z. B. 03) oder ein Bild mit eingebettetem Code")
+    sk.add_argument("-s", "--seed", type=int, help="Standard: 1, bei einem Bild dessen Seed")
+    sk.add_argument("--no-recipe", action="store_true", help="Code, Seed und Regler nicht in PNG und SVG speichern")
     sk.add_argument("-p", "--param", action="append", metavar="NAME=WERT", help="Regler-Wert setzen")
     sk.add_argument("-n", "--count", type=int, default=1, help="mehrere Seeds (seed, seed+1, …)")
     sk.add_argument("-o", "--out", default="output", help="Ausgabeordner oder Datei (.svg / .png)")
@@ -430,7 +474,13 @@ def main(argv=None):
     big.add_argument("--tiles", metavar="PAPIER", help="Blätter erzeugen, z. B. A4 oder A3")
     big.add_argument("--print-width", type=float, metavar="MM", help="Druckbreite in mm (bei Skizzen in Pixeln nötig)")
     big.add_argument("--overlap", type=float, default=10.0, metavar="MM", help="Überlappung zum Kleben (Standard 10)")
-    big.add_argument("--dpi", type=int, default=200, help="Auflösung der Blätter (Standard 200)")
+    big.add_argument("--dpi", type=int, help="Auflösung (Standard: Blätter 200, Druck-PDF 300)")
+    pdf = sk.add_argument_group("Druck-PDF für die Druckerei (braucht Pillow; Größe mit --print-width)")
+    pdf.add_argument("--pdf", action="store_true", help="ein Blatt mit Beschnitt und Schnittmarken als PDF")
+    pdf.add_argument("--bleed", "--beschnitt", dest="bleed", type=float, default=3.0, metavar="MM",
+                     help="Beschnitt pro Seite (Standard 3)")
+    pdf.add_argument("--no-marks", action="store_true", help="keine Schnittmarken")
+    pdf.add_argument("--mirror-edge", action="store_true", help="Beschnitt durch Spiegeln des Randes statt Vergrößern")
     anim = sk.add_argument_group("Animation (Skizzen mit draw())")
     anim.add_argument("--mp4", action="store_true", help="als MP4-Video exportieren (braucht ffmpeg)")
     anim.add_argument("--webm", action="store_true", help="als WebM-Video exportieren (braucht ffmpeg)")
