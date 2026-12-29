@@ -83,6 +83,21 @@ class Consistency(unittest.TestCase):
         made = re.findall(r'(?:\bid=|\.id = )"([\w-]+)"', "".join(map(text, SCRIPTS)))      # built by the scripts themselves
         self.assertEqual(used - set(ids) - set(made), set())
 
+    def test_areas_and_hints_fit_the_page(self):
+        html, frame, hints = text("studio.html"), text("rahmen.js"), text("hinttexts.js")
+        names = dict(re.findall(r'(\w+): (?:"(\w+)"|null)', re.search(r"const NAMES = \{(.*?)\};", frame)[1]))
+        for target in re.findall(r'data-go="([\w-]+)', html):
+            self.assertIn(target, names)
+        for box in filter(None, names.values()):
+            self.assertIn(f'class="area" id="{box}"', html)
+        ids, texts = set(re.findall(r'\bid="([\w-]+)"', html)), re.findall(r"""^\s*(?:"([^"]+)"|'([^']+)'): "((?:[^"\\]|\\.)*)",""", hints, re.M)
+        self.assertGreater(len(texts), 150)
+        for key, other, line in texts:
+            for name in re.findall(r"#([\w-]+)", key + other):
+                self.assertIn(name, ids, "Erklärung für etwas, das es nicht gibt")
+            self.assertRegex(line, r"^.{1,48}?: .{8,}")          # „Name: Erklärung“
+        self.assertEqual(len(texts), len({k + o for k, o, _ in texts}))
+
     def test_no_function_is_defined_twice(self):
         """Classic scripts share one namespace: a second definition silently replaces the first."""
         names = re.findall(r"^(?:async )?function (\w+)", "\n".join(map(text, ("studio.html", *SCRIPTS))), re.M)

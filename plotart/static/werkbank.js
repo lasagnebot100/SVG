@@ -184,8 +184,8 @@ window.Werkbank = (() => {
   }
   function fileItems() {
     return [
-      { label: "Automatische Sicherungen …", icon: "history", fn: () => setTimeout(backupMenu, 0) }, "-",
-      { label: "Als Projekt speichern", icon: "package", info: "mit Bildern", fn: saveProject },
+      { label: "Automatische Sicherungen …", icon: "history", hint: "plotart sichert laufend mit, auch ohne Speichern. Hier holst du einen Stand zurück.", fn: () => setTimeout(backupMenu, 0) }, "-",
+      { label: "Als Projekt speichern", icon: "package", info: "mit Bildern", hint: "Eine einzige Datei mit Code, Bildern, Schriften und Favoriten, zum Weitergeben oder Archivieren.", fn: saveProject },
     ];
   }
 

@@ -11,10 +11,12 @@ const Hints = (() => {
   /** Der Text eines Elements oder des nächsten, das einen hat */
   function textOf(start, event) {
     for (const fn of sources) { const t = fn(start, event); if (t) return t; }
+    const box = start.closest("label"), field = box && (box.control || box.querySelector("input, select"));
+    if (field && !box.dataset.hint && field.id && TEXTS["#" + field.id]) return TEXTS["#" + field.id];      // Beschriftung zählt wie ihr Feld
     for (let el = start; el && el !== document.body; el = el.parentElement) {
       if (el.dataset?.hint) return el.dataset.hint;
       if (el.id && TEXTS["#" + el.id]) return TEXTS["#" + el.id];
-      for (const key in TEXTS) if (key[0] !== "#" && el.matches(key)) return TEXTS[key];
+      for (const key in TEXTS) if (/[ .[]/.test(key) && el.matches(key)) return TEXTS[key];
       const tip = el.dataset?.tip || el.title;
       if (tip) { const name = label(el), text = tip.split("\n")[0]; return name && !text.startsWith(name) && name !== text ? `${name}: ${text}` : text; }
       if (el.matches("label") && el.querySelector("input, select")) return label(el);
@@ -25,7 +27,7 @@ const Hints = (() => {
     if (!line || text === shown) return;
     shown = text; line.textContent = "";
     const cut = text.indexOf(": ");
-    if (cut > 0 && cut < 48) { const b = document.createElement("b"); b.textContent = text.slice(0, cut); line.append(b, text.slice(cut + 1)); }
+    if (cut > 0 && cut < 70) { const b = document.createElement("b"); b.textContent = text.slice(0, cut); line.append(b, text.slice(cut + 1)); }
     else line.textContent = text;
     line.parentElement.classList.toggle("hinting", !!text);
   }

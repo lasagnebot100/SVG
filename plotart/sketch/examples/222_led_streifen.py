@@ -1,7 +1,7 @@
 """Verbinden: LED-Streifen und Sensoren, für Arduino und ESP32
 Ein Glutband läuft über 60 LEDs. Oben siehst du, was der Streifen zeigt, darunter die letzten Sekunden als Teppich: Jede Zeile ist ein Augenblick. Ein Lichtsensor am Board macht das Feuer ruhiger oder wilder.
 """
-# Rechts „Verbinden“ > „Arduino, ESP32, LED-Streifen“ öffnen und den Anschluss eintragen (usb:COM5 oder wled:Adresse).
+# Zahnrad > „Verbindungen“ > „Arduino, ESP32, LED-Streifen“ öffnen und den Anschluss eintragen (usb:COM5 oder wled:Adresse).
 size(960, 720)
 animation(frames=360, fps=30)
 

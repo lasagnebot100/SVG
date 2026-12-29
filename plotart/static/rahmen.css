@@ -10,6 +10,7 @@ body[data-area]:not([data-area="arbeiten"]) .work-only { display: none; }
 body[data-area]:not([data-area="arbeiten"], [data-area="plotter"]) :is(#fileBtn, .areas + .sep) { display: none; }
 @media (max-width: 1420px) { #help .lbl { display: none; } #help { width: 32px; padding: 0; } #fileBtn { max-width: 190px; } #palBtn { width: 150px; } }
 @media (max-width: 1240px) { .areas .btn .ic, #galleryBtn .lbl, #goExport .lbl { display: none; } #galleryBtn, #goExport { width: 34px; padding: 0; } #palBtn { width: 128px; } }
+@media (max-width: 960px) { #palBtn { width: 34px; padding: 0 9px; overflow: hidden; color: transparent; } #palBtn .ic { color: var(--muted); flex: none; } }
 
 /* Bereiche */
 .area { position: fixed; inset: 48px 0 26px; z-index: 20; overflow: auto; background: var(--bg); animation: fade .16s; }
@@ -57,9 +58,16 @@ body[data-area]:not([data-area="arbeiten"], [data-area="plotter"]) :is(#fileBtn,
 #hintline { flex: 1 1 50%; min-width: 0; padding: 0 12px; line-height: 25px; font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hintline b { font-weight: 600; margin-right: 6px; } .overlay { bottom: 26px; } .statusbar .status { flex: 0 1 auto; max-width: 50%; } body[data-area]:not([data-area="arbeiten"]) .statusbar .status { display: none; }
 
-@media (max-width: 900px) { .ways, .way:not(.learn) { grid-template-columns: 1fr; } .waypic { min-height: 240px; } }
+@media (max-width: 900px) { .ways, .way:not(.learn) { grid-template-columns: minmax(0, 1fr); } .waypic { min-height: 240px; } }
 @media (max-width: 760px) {
   .area { inset: 48px 0 0; } .overlay { bottom: 0; } .areas .btn { width: 36px; padding: 0; } .areas .btn span, .top > .sep, .brand { display: none; } .areas .btn .ic { display: block; }
-  .startpage { padding: 16px; } #setMain { padding: 16px; } #areaEinstellungen { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .startpage { padding: 16px; } #setMain { padding: 16px; } #areaEinstellungen { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .toast { left: 16px; right: 16px; width: fit-content; margin: 0 auto; transform: translateY(10px); } .toast.on { transform: none; }
   #setNav { display: flex; overflow-x: auto; border: 0; border-bottom: 1px solid var(--line); padding: 8px; } #setNav .item { width: auto; flex: none; } .setrow { flex-wrap: wrap; gap: 10px; }
 }
+
+/* Verbindungen: in den Einstellungen breit und mit Erklärung, rechts nur Stand und Verweise */
+.connectset .exp { margin: 0; } .connectset .exp > summary { padding: 13px 4px; } .connectset .exp > div { padding: 0 4px 20px 35px; max-width: 640px; }
+.connectset .exp > div > .btn { margin: 0 8px 6px 0; } .connectset .setrow input[type=text] { width: 260px; }
+.why { margin: 0 0 12px; line-height: 1.55; } .setlinks { margin: 4px -10px 10px; } #panel-connect h3 { margin-top: 20px; }
+.how { margin: 0 0 8px; } .how summary { cursor: pointer; font-weight: 600; width: fit-content; } .how p { margin: 8px 0; max-width: 66ch; line-height: 1.55; }

@@ -188,6 +188,8 @@ Settings.add({ id: "speichern", label: "Speichern", icon: "save", order: 30, tex
 
 Settings.add({ id: "tasten", label: "Tastenkürzel", icon: "keyboard", order: 40, text: "Jede Funktion kann eine andere Taste bekommen.", build() {}, show(el) { Werkbank.tuneInto(el, "keys"); } });
 Settings.add({ id: "codebausteine", label: "Codebausteine", icon: "braces", order: 45, text: "Eigene Textstücke, die du beim Schreiben mit Strg + J einfügst.", build() {}, show(el) { Werkbank.tuneInto(el, "snips"); } });
+if (DESKTOP) Settings.add({ id: "verbindungen", label: "Verbindungen", icon: "arrow-left-right", order: 50, text: "plotart mit anderen Programmen und Geräten verbinden.",
+  build(el) { el.append(Connect.setup); }, show() { Connect.refresh(); } });
 Settings.add({ id: "ueber", label: "Über plotart", icon: "info", order: 90, text: "Version, Neuerungen und Lizenzen.", build(el) {
   el.append(
     Settings.row("Version", $("version").textContent.replace("Version ", "") || "–", Settings.button("Was ist neu?", () => openNews())),

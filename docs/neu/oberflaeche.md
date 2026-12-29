@@ -7,6 +7,7 @@
 - **p5.js nach Python übersetzen:** Einfache p5.js-Werke lassen sich beim Wechsel der Sprache übertragen. Was sich nicht übersetzen lässt, steht als Hinweis im Code.
 
 ### Verbessert
+- **Verbindungen:** Jedes Programm wird einmal in den Einstellungen eingerichtet. Dort steht, wofür die Verbindung gut ist, was du brauchst und wie es geht. Rechts neben dem Bild bleibt, was das offene Werk betrifft.
 - **Sprache wechseln:** Vor dem Wechsel sagt das Studio, ob sich das Werk übersetzen lässt, und bietet das letzte Werk in dieser Sprache, eine Vorlage oder Beispiele an. Regler, Seed und Datei sind beim Zurückwechseln wieder da.
 
 ### Behoben

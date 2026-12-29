@@ -1,46 +1,49 @@
-/* plotart Studio – Bereich „Verbinden“, zweiter Teil: Zeichenprogramme, Figma, Musik, Spiele, VS Code, LEDs.
-   Füllt das leere #connectApps von connect.js. Befehle: app_… (siehe plotart/apps/commands.py). */
+/* plotart Studio – Verbindungen, zweiter Teil: Zeichenprogramme, Figma, Musik, Spiele, VS Code, LEDs.
+   Füllt #connectWork (rechts, das offene Werk) und die Gruppen von Connect.setup (Einstellungen). Befehle: app_… (siehe plotart/apps/commands.py). */
 const Apps = (() => {
   const nothing = { onVector() {}, onFile() {}, commands: () => [] };
-  const box = document.getElementById("connectApps");
-  if (!DESKTOP || !box) return nothing;
-  const icon = (name, cls = "ic") => `<svg class="${cls}"><use href="icons.svg#${name}"/></svg>`;
-  const part = (key, ic, title, sub, body) => `<details class="exp" name="connect" data-part="${key}"><summary>${icon(ic)}<b>${title}</b><small>${sub}</small>${icon("chevron-down", "ic chev")}</summary><div>${body}</div></details>`;
-  const kit = (key, label) => `<button class="btn wide" data-kit="${key}">${label}</button><div class="vidmsg" data-out="${key}" role="status"></div>`;
+  if (!DESKTOP) return nothing;
+  const { part, setup, work } = Connect;
+  const kit = (key, label) => `<button class="btn" data-kit="${key}">${label}</button><div class="vidmsg" data-out="${key}" role="status"></div>`;
   const KEEP = "plotart-verbinden";                 // Ports und Ziele, gelten beim nächsten Start wieder
   let status = null, kits = {};
 
-  box.innerHTML = `
-    ${part("vector", "pen-tool", "Inkscape, Illustrator, Affinity", "Zeichnung bearbeiten und zurückholen", `
+  work.innerHTML = part("vector", "pen-tool", "Im Zeichenprogramm bearbeiten", "Inkscape, Illustrator, Affinity", `
       <ol class="steps"><li>Die Zeichnung öffnen. Jede Farbe oder benannte Ebene ist dort eine eigene Ebene.</li>
         <li>Formen verschieben, umfärben, löschen, dazuzeichnen und als SVG am selben Ort speichern.</li>
         <li>Die Änderungen erscheinen hier von selbst, die Regler funktionieren weiter.</li></ol>
       <div class="appbtns" data-out="programs"></div>
-      <button class="btn wide" data-do="reveal">Nur die Datei anlegen und zeigen</button>
+      <button class="btn wide" data-do="reveal" data-hint="Nur die Datei anlegen: Speichert die Zeichnung als SVG mit Ebenen und zeigt sie im Ordner. Für Programme, die hier nicht stehen.">Nur die Datei anlegen und zeigen</button>
       <div class="vidmsg" data-out="vector" role="status"></div>
-      <div class="appbtns"><button class="btn small" data-do="fetch">Änderungen jetzt holen</button><button class="btn small" data-do="reset">Änderungen verwerfen</button></div>`)}
-    ${part("figma", "shapes", "Figma", "Vektoren einsetzen, Änderungen zurück", `
-      <button class="btn primary wide" data-do="copy">Zeichnung als Vektoren kopieren</button>
-      <p class="empty">In Figma mit Strg+V einfügen. Mit dem Plugin geht mehr: Regler in Figma, Aktualisieren an derselben Stelle, Änderungen zurückschicken.</p>
-      ${kit("figma", "Plugin für Figma anlegen")}`)}
-    ${part("music", "piano", "Ableton Live und Max", "Musik steuert Bild und umgekehrt", `
-      ${kit("ableton", "Skript für Ableton Live anlegen")}${kit("max", "Patch für Max anlegen")}
-      <div class="field"><label><span>Empfangen auf Port (OSC)</span><input type="number" min="1024" max="65535" data-in="in" placeholder="aus" aria-label="Port zum Empfangen"></label></div>
-      <div class="field"><label><span>Senden an (OSC)</span></label><input type="text" data-in="out" placeholder="127.0.0.1:9001, 127.0.0.1:9002" aria-label="Ziele zum Senden"></div>
-      <button class="btn wide" data-do="osc">Übernehmen</button>
+      <div class="appbtns"><button class="btn small" data-do="fetch" data-hint="Änderungen jetzt holen: Liest die gespeicherte Datei aus dem Zeichenprogramm. Meistens passiert das von selbst.">Änderungen jetzt holen</button>
+        <button class="btn small" data-do="reset" data-hint="Änderungen verwerfen: Die Zeichnung ist dann wieder so, wie der Code sie berechnet.">Änderungen verwerfen</button></div>`, "Öffnet dieses Werk als Vektorzeichnung in einem anderen Programm und holt zurück, was du dort änderst.") +
+    `<button class="btn wide" data-do="copy" data-hint="Als Vektoren kopieren: Legt die Zeichnung in die Zwischenablage. In Figma mit Strg + V einfügen.">Als Vektoren kopieren (für Figma)</button>`;
+  const groups = {
+    music: part("music", "piano", "Ableton Live und Max", "Pegel, Tempo und Makros in beide Richtungen", `
+      ${kit("ableton", "Skript für Ableton Live anlegen")}${kit("max", "Patch für Max anlegen")}`, "Die Lautstärke bewegt Regler, der Takt löst Formen aus, das Bild steuert Clips. Du brauchst Ableton Live oder Max auf diesem Computer.") +
+    part("osc", "arrow-left-right", "Werte empfangen und senden (OSC)", "Für TouchOSC, Pure Data und alles andere mit OSC", `
+      <div class="field"><label><span>Empfangen auf Port</span><input type="number" min="1024" max="65535" data-in="in" placeholder="aus" aria-label="Port zum Empfangen" data-hint="Empfangen auf Port: Hier hört plotart zu. Dieselbe Zahl trägst du im anderen Programm als Ziel-Port ein. Leer heißt aus."></label></div>
+      <div class="field"><label><span>Senden an</span></label><input type="text" data-in="out" placeholder="127.0.0.1:9001, 127.0.0.1:9002" aria-label="Ziele zum Senden" data-hint="Senden an: Adresse und Port des anderen Programms. 127.0.0.1 ist dieser Computer. Mehrere Ziele trennt ein Beistrich."></div>
+      <button class="btn" data-do="osc">Übernehmen</button>
       <div class="vidmsg" data-out="osc" role="status"></div>
-      <p class="empty">Gilt auch für Pure Data, TouchOSC und alles andere mit OSC. <code>/regler/Name</code> mit einem Wert von 0 bis 1 bewegt einen Regler, jeder andere Wert ist in der Skizze mit <code>osc("/adresse")</code> lesbar.</p>`)}
-    ${part("games", "gamepad-2", "Unity, Unreal, Godot", "Bild und 3D-Körper für Spiele", `
-      ${kit("unity", "Ordner für Unity anlegen")}${kit("unreal", "Skript für Unreal anlegen")}${kit("godot", "Projekt für Godot anlegen")}`)}
-    ${part("vscode", "code-xml", "VS Code", "Dort schreiben, Vorschau daneben", kit("vscode", "Erweiterung für VS Code anlegen"))}
-    ${part("leds", "lightbulb", "Arduino, ESP32, LED-Streifen", "Licht und Sensoren", `
+      <p class="empty"><code>/regler/Name</code> mit einem Wert von 0 bis 1 bewegt den Regler mit diesem Namen. Jeden anderen Wert liest das Werk mit <code>osc("/adresse")</code>.</p>`, "OSC schickt einzelne Werte zwischen Programmen, etwa vom Handy oder von einem Musikprogramm. Die Skripte für Ableton und Max stellen die Ports von selbst ein."),
+    design: part("figma", "shapes", "Figma", "Regler in Figma, Änderungen zurück", kit("figma", "Plugin für Figma anlegen"),
+      "Zum Einfügen allein genügt rechts bei „Verbinden“ der Knopf „Als Vektoren kopieren“. Mit dem Plugin geht mehr: Regler in Figma bewegen, an derselben Stelle aktualisieren, Änderungen zurückschicken. Du brauchst die Desktop-App von Figma."),
+    games: part("games", "gamepad-2", "Unity, Unreal, Godot", "Bild, 3D-Körper und Regler live in der Szene", `
+      ${kit("unity", "Ordner für Unity anlegen")}${kit("unreal", "Skript für Unreal anlegen")}${kit("godot", "Projekt für Godot anlegen")}`, "Das Werk wird zur Oberfläche oder zum Körper in einer Spielwelt. Such dir die Engine aus, die du verwendest."),
+    code: part("vscode", "code-xml", "VS Code", "Dort schreiben, Vorschau und Regler daneben", kit("vscode", "Erweiterung für VS Code anlegen"), "Für alle, die ihren Editor schon haben. Ohne Erweiterung geht es auch: Speichert ein anderes Programm die Datei, lädt plotart sie neu."),
+    light: part("leds", "lightbulb", "Arduino, ESP32, LED-Streifen", "Über USB oder WLAN", `
       ${kit("arduino", "Programme für das Board anlegen")}
-      <div class="field"><label><span>LED-Streifen</span></label><input type="text" data-in="leds" list="ledPorts" placeholder="usb:COM5 oder wled:192.168.1.50" aria-label="Ziel für leds()"><datalist id="ledPorts"></datalist></div>
-      <button class="btn wide" data-do="leds">Verbinden</button>
+      <div class="field"><label><span>LED-Streifen</span></label><input type="text" data-in="leds" list="ledPorts" placeholder="usb:COM5 oder wled:192.168.1.50" aria-label="Ziel für leds()" data-hint="LED-Streifen: usb: und der Anschluss des Boards, oder wled: und die Adresse eines WLED-Geräts im WLAN."><datalist id="ledPorts"></datalist></div>
+      <button class="btn" data-do="leds">Verbinden</button>
       <div class="vidmsg" data-out="leds" role="status"></div>
-      <p class="empty">In der Skizze zeigt <code>leds([...])</code> eine Liste von Farben. Sensoren über WLAN brauchen den OSC-Empfang auf Port 9000 (oben bei Musik), in der Skizze liest sie <code>sensor("licht")</code>.</p>`)}`;
+      <p class="empty">Im Code zeigt <code>leds([...])</code> eine Liste von Farben. Sensoren über WLAN brauchen den OSC-Empfang auf Port 9000 (oben bei Musik), im Code liest sie <code>sensor("licht")</code>.</p>`, "Ein kleines Board macht aus Farben Licht und aus Bewegung Werte. Du brauchst ein Arduino oder ESP32 oder ein fertiges WLED-Gerät."),
+  };
+  for (const [id, html] of Object.entries(groups)) setup.querySelector(`[data-group="${id}"]`).innerHTML = html;
 
-  const out = (name) => box.querySelector(`[data-out="${name}"]`), field = (name) => box.querySelector(`[data-in="${name}"]`);
+  /** Rechts oder in den Einstellungen */
+  const find = (css) => work.querySelector(css) || setup.querySelector(css), all = (css) => [...work.querySelectorAll(css), ...Object.keys(groups).flatMap((id) => [...setup.querySelector(`[data-group="${id}"]`).querySelectorAll(css)])];
+  const out = (name) => find(`[data-out="${name}"]`), field = (name) => find(`[data-in="${name}"]`);
   const say = (name, text, err = false) => { const o = out(name); o.className = "vidmsg" + (err ? " err" : ""); o.textContent = text; };
   const remembered = () => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch (e) { return {}; } };
   const remember = (x) => { try { localStorage.setItem(KEEP, JSON.stringify({ ...remembered(), ...x })); } catch (e) { /* privater Modus */ } };
@@ -174,16 +177,16 @@ const Apps = (() => {
     catch (e) { say("leds", e.message, true); }
   }
 
-  const click = (name, fn) => { box.querySelector(`[data-do="${name}"]`).onclick = fn; };
+  const click = (name, fn) => { find(`[data-do="${name}"]`).onclick = fn; };
   click("reveal", (e) => openIn("", e.currentTarget)); click("fetch", fetchNow); click("reset", forget); click("copy", copy);
   click("osc", () => setOsc(field("in").value, field("out").value).catch((e) => say("osc", e.message, true)));
   click("leds", setLeds);
-  for (const b of box.querySelectorAll("[data-kit]")) b.onclick = () => makeKit(b);
-  for (const d of box.querySelectorAll("details")) d.addEventListener("toggle", () => {
+  for (const b of all("[data-kit]")) b.onclick = () => makeKit(b);
+  for (const d of all("details")) d.addEventListener("toggle", () => {
     if (!d.open) return;
     refresh();
     if (d.dataset.part === "leds") backend.call("app_ports", {}).then((r) => {
-      box.querySelector("#ledPorts").replaceChildren(...r.ports.map((p) => new Option(p.name || p.port, "usb:" + p.port)));
+      find("#ledPorts").replaceChildren(...r.ports.map((p) => new Option(p.name || p.port, "usb:" + p.port)));
     }).catch(() => {});                               // ohne pyserial: von Hand eintragen
   });
   start();
@@ -196,6 +199,7 @@ const Apps = (() => {
       { label: "Zeichnung als Vektoren kopieren", icon: "copy", fn: copy, words: "figma svg zwischenablage" },
       { label: "Mit Figma verbinden", icon: "arrow-left-right", fn: go("figma"), words: "plugin vektor" },
       { label: "Mit Ableton Live oder Max verbinden", icon: "arrow-left-right", fn: go("music"), words: "musik osc midi pegel makro" },
+      { label: "Werte über OSC empfangen und senden", icon: "arrow-left-right", fn: go("osc"), words: "touchosc pure data port" },
       { label: "Mit Unity, Unreal oder Godot verbinden", icon: "arrow-left-right", fn: go("games"), words: "spiele engine 3d textur" },
       { label: "In VS Code schreiben", icon: "code-xml", fn: go("vscode"), words: "erweiterung editor" },
       { label: "Mit Arduino, ESP32 oder LED-Streifen verbinden", icon: "lightbulb", fn: go("leds"), words: "wled neopixel sensor usb" },

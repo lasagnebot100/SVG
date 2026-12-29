@@ -49,6 +49,7 @@ pip install -e ".[full]"                    # Pillow, numpy, imageio-ffmpeg, sha
 plotart                                     # Studio auf http://localhost:8765
 plotart sketch 44 --png                     # Beispiel rendern → output/
 python -m unittest discover -s tests        # alle Tests (Blender-Tests nur mit bpy)
+PLOTART_TEST_BROWSER=1 python -m unittest tests.test_studio_browser   # Bedienprobe mit Playwright
 python tools/build_web.py --out site        # Browser-Version (Pyodide)
 ```
 
@@ -71,6 +72,9 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `ui.js` (`window.UI`): Menü, Dialog `ask()`, Hinweise, Suche (Strg+K), Beispiel-Galerie, Lineale, Trennlinien
   - `plotter.js` (`Plotter`) und `plotter.css`: Bereich „Plotter“ in `#areaPlotter`, Einstellungen als Tabelle `FIELDS` (neue Einstellung = eine Zeile dort und in `options()`), angemeldet mit `Areas.register`, von außen `Plotter.show(art)`; `plot_start` nur hier und nur nach dem Bestätigungsdialog. Ein Lauf geht weiter, wenn der Bereich geschlossen wird, Stopp bleibt in der Pille `#plotPill`
   - `machines.js` (`Machines`): Laser-, STL- und Einbett-Exporte
+  - `rahmen.js` und `rahmen.css`: Bereiche und Einstellungen. `Areas.go("plotter")` wechselt, `Areas.register(id, { open(sub), close() })` meldet eine Seite an (Behälter `#area…`), `Settings.add({ id, label, icon, text, order, build(el), show(el) })` einen Abschnitt. „Arbeiten“ bleibt darunter immer aufgebaut. Alles, was plotart und nicht das Werk betrifft, gehört in die Einstellungen, nie ins Datei-Menü
+  - `start.js` (`Start`): Startseite. `werke.js` (`Werke`): Wechsel des Werks (`fresh()`), Bausteine-Knopf, Sprachwechsel mit Rückfrage; `setCode(text, true)`, wenn es dasselbe Werk bleibt
+  - `hints.js` (`Hints`, ohne Abhängigkeiten) und `hinttexts.js`: Erklärzeile. Jedes neue Bedienelement bekommt `data-hint="Name: was es ist und macht"`
   - `extras.js` (`Extras`): Rückgängig, Verlauf, Rezept im Bild, Paletten, Skizzen-Übersicht, Regler-Vergleich; `druck.js` (`Druck`): Fenster „Kunstdruck“ mit `druck.css`; `inputs.js` (`Inputs`): Webcam, Sensoren (Web Serial), Leinwand-Aufnahme; `course.js` (`Course`): Kurs; Aussehen in `extras.css`
   - `icons.svg`: Symbole (Lucide), Verwendung `<svg class="ic"><use href="icons.svg#name"/></svg>`, keine Emojis in der Oberfläche
   - `thumbs/`: Vorschaubilder der Beispiele, erzeugt mit `python tools/build_thumbs.py`
@@ -81,7 +85,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **Dateien für Maschinen:** `sketch/fills.py`, `sketch/strokefont.py` + `hershey.json` (Lizenzhinweis muss dabei bleiben), `sketch/laser.py`, `sketch/stl.py`.
 - **Stifte:** `sketch/pens.py` (Sets: Breite, ungefähre Farben). Auftrags-Optionen `light_first`, `marks`, `repeat`, `first_line` in `machines/job.py`; Stifte behalten ihre Nummer (`Layer.number`), auch wenn sich die Reihenfolge ändert.
 - **Alltag im Studio:** `sketch/recipe.py` (Code im PNG/SVG), `sketch/palettes.py` (eigene Paletten, `.plotart/` im Skizzen-Ordner), `sketch/errors.py` (deutsche Fehler), `sketch/live_inputs.py` (letzter Stand von Kamera und Sensoren), `sketch/printpdf.py`, `course.py` (Lektionen; jede braucht Startcode, der nicht besteht, und eine Lösung, die besteht). Paletten, Kamera und Sensoren reisen bei jedem Befehl mit: `bridge.apply_context()`.
-- **Werkbank im Studio:** `static/werkbank.js` (`Werkbank`) und `werkbank.css`: Zwischenspeicher, Sicherungen, Projektdatei, Zahlen ziehen, Bearbeiten im Bild, Ebenen, A/B-Vergleich, Warteschlange, Fenster „Anpassen“ (neue Kürzel in `ACTIONS` eintragen). Python-Seite:
+- **Werkbank im Studio:** `static/werkbank.js` (`Werkbank`) und `werkbank.css`: Zwischenspeicher, Sicherungen, Projektdatei, Zahlen ziehen, Bearbeiten im Bild, Ebenen, A/B-Vergleich, Warteschlange, Kürzel, Bausteine und Arbeitsbereiche für die Einstellungen (`tuneInto()`, neue Kürzel in `ACTIONS` eintragen). Python-Seite:
   - `sketch/layers.py` (Ebenen; Einstellungen reisen als `params["__layers__"]`), `sketch/codeedit.py` (`Tracer` merkt sich, welcher Aufruf welche Form zeichnet, `edit()` ändert Zahlen im Code)
   - `backups.py`, `settings.py`, `project.py`; alles in `.plotart/` im Skizzen-Ordner
   - `sketch/worker.py`: `SketchWorker` mit Ersatz-Prozess (sofortiger Abbruch), `WorkerPool` für Vorschaubilder. `FRONT_COMMANDS` in `web.py` laufen im Haupt-Prozess und lassen sich abbrechen, `sketch_view` rechnet ein zweites Bild daneben
@@ -96,7 +100,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `plotart/cables/ops/`: acht Ops für cables 0.9.0. Kern-Ops in den Patches (`CORE_OPS` in `kit.py`) müssen in der veröffentlichten Version existieren
   - `plotart/touchdesigner/`: `td_core.py` (Logik) und `td_build.py` (baut den Baustein „plotart“), getestet nur an `tests/td_mock.py`; dazu der Script-TOP-Renderer
   - `plotart/apps/`: andere Programme, nutzt die Live-Verbindung mit. `vector.py` (Austausch mit Zeichenprogrammen), `leds.py`, `commands.py` (Befehle `app_…` im Server), `kits.py` + `templates/<programm>/` (Dateien für die Programme; von Nutzern geänderte nie überschreiben). Dazu `sketch/layered.py` (SVG mit Ebenen, jede Form heißt `form<Nummer>`) und `sketch/edits.py` (Änderungen vergleichen, zusammenführen, anwenden). Origin „null“ (Figma) nur mit dem Schlüssel aus `.plotart/verbindung.key`. Oberfläche: `static/apps.js` (`Apps`)
-  - `plotart/static/connect.js` (`Connect`): Bereich „Verbinden“ im Studio
+  - `plotart/static/connect.js` (`Connect`): Bereich „Verbinden“ und Abschnitt „Verbindungen“ in den Einstellungen (`Connect.setup`)
   - `plotart/osc.py`: OSC über UDP
   - `plotart/tempo.py`: Ableton Link (im Server-Prozess); `plotart/videoout.py`: NDI/Spout (im Worker)
   - `plotart/static/ausgabe.html`: Ausgabefenster, bekommt die Bilder per BroadcastChannel vom Studio

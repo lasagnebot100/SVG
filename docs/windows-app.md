@@ -43,8 +43,8 @@ Automatisch geprüft sind Installation, Start, Bild, Video-Export, zweites Fenst
 | 2 | Shader | Beispiel 33 öffnen | Farbiges Plasma statt Fehlermeldung |
 | 3 | Kotlin | Oben „Python“ auf „Kotlin“ stellen, Beispiel ausführen. Braucht Java ab Version 21, der erste Start lädt rund 75 MB | Ein Bild erscheint |
 | 4 | Webcam | Beispiele, „Webcam“; Zugriff erlauben | Das Kamerabild steuert die Skizze |
-| 5 | TouchDesigner | „Verbinden“, TouchDesigner, die angezeigte Zeile dort einfügen | Bild und Regler erscheinen. Sonst: Zeilen mit „Nicht geklappt“ aus dem Textport kopieren |
-| 6 | Andere Programme | „Verbinden“; nur die, die du hast: Illustrator, Affinity, Figma, Ableton, Max, Unity, Unreal | Siehe [programme.md](programme.md) |
+| 5 | TouchDesigner | Zahnrad, „Verbindungen“, TouchDesigner, die angezeigte Zeile dort einfügen | Bild und Regler erscheinen. Sonst: Zeilen mit „Nicht geklappt“ aus dem Textport kopieren |
+| 6 | Andere Programme | Zahnrad, „Verbindungen“; nur die, die du hast: Illustrator, Affinity, Figma, Ableton, Max, Unity, Unreal | Siehe [programme.md](programme.md) |
 | 7 | Arduino, ESP32, LED-Streifen | „Eingänge“, „Board verbinden“ | Messwerte bewegen das Bild |
 | 8 | Plotter oder Laser | Erst simulieren, dann Export, Plotter | Der Rahmen stimmt, bevor der Stift aufsetzt |
 
