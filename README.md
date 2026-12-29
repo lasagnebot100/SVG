@@ -903,6 +903,46 @@ fill_lines(circle_shape(100, 100, 60), "spirale", 1.5)             # schraffur, 
 | `stroke_text_paths(…)` · `stroke_fonts()` | nur die Linien · Namen der zehn Schriften |
 | `fill_lines(form, style, spacing, angle, inset)` | Form mit Strichen füllen, Löcher bleiben frei; „konturen“ braucht shapely |
 
+**Linienstile:** Alle Funktionen geben Punktlisten zurück, eine je Strich, zum Zeichnen mit `polyline()`.
+
+| Funktion | Was |
+|---|---|
+| `line_band(weg, breite, linien, closed)` | Band aus parallelen Linien, das sich in jeder Kehre um einen Punkt dreht |
+| `loop_path(spalten, zeilen)` | geschlossener Zufallsweg durch alle Felder eines Rasters, z. B. für `line_band()` |
+| `cloth_lines(w, h, lines, depth, size, drift)` | Faltenwurf; gleicher `seed` und je Stift etwas mehr `drift` lassen den Stoff schillern |
+| `bow_hatch(form, (oben, unten), bend, angle)` | gebogene Schraffur, zu einem Zickzack verbunden; `form` ist eine Punktliste oder eine Funktion, etwa die Helligkeit eines Bilds |
+| `multi_truchet(spalten, zeilen, cell, levels, lines, split, caps)` | Truchet-Bögen in mehreren Größen mit gleichem Linienabstand |
+| `nest_polygon(form, abstand, spiral)` | Vieleck, das sich nach innen wiederholt, auf Wunsch in einem Strich |
+| `clip_lines(linien, form, "innen")` | Linien an einer Form abschneiden, `"aussen"` spart die Form aus |
+| `pen_colors("stabilo-88", 6)` · `pen_sets()` | ungefähre Farben eines Stift-Sets · Namen der Sets |
+
+```python
+size("A5")
+no_fill()
+blend_mode(MULTIPLY)                                               # Farben mischen sich wie Tinte
+for i, farbe in enumerate(["#33bfc9", "#a04cc0", "#2f2aa0"]):
+    stroke(farbe)
+    for linie in cloth_lines(width, height, 120, 1.2, 0.2, seed=7, drift=i * 0.04):
+        polyline(linie)
+```
+
+**Beispiele:** 180–182 und 250–260. Mehrstufige Truchet-Muster stammen von [Christopher Carlson (Bridges 2018)](https://archive.bridgesmathart.org/2018/bridges2018-39.html), hier mit eigener Geometrie aus Viertelkreisen.
+
+**Für echte Stifte:** im Studio im Fenster „Zeichnen“ oder auf der Kommandozeile:
+
+```bash
+python3 -m plotart plot --stiftsets                                          # bekannte Stifte
+python3 -m plotart plot 259 --stiftset stabilo-88 --vorschau karte.html      # Mischkarte für deine Stifte
+python3 -m plotart plot 252 --stiftset stabilo-88 --hell-zuerst --passkreuze
+python3 -m plotart plot 252 --stifte 2,3 --ab-linie 120                      # nach einem Stopp weiterzeichnen
+```
+
+- **`--hell-zuerst`** beginnt mit dem hellsten Stift, damit keine Spitze dunkle Tinte aufnimmt.
+- **`--passkreuze`** zeichnet mit jedem Stift Kreuze in die Ecken. Liegen sie übereinander, sitzt der Stift richtig.
+- **`--durchgaenge 2`** zeichnet jede Linie hin und zurück. Das deckt bei Gelstiften gleichmäßiger ([Evil Mad Scientist](https://wiki.evilmadscientist.com/Pens_for_AxiDraw)).
+- **Papier-Warnung:** Liegen an einer Stelle mehr als drei volle Schichten Tinte, sagt plotart, wo. Die Grenze ist ein Erfahrungswert, kein Messwert.
+- **Stiftbreiten:** [STABILO point 88](https://www.stabilo.com/uk/products/writing/fineliners-felt-tip-pens/stabilo-point-88) · [Pigma Micron](https://www.jetpens.com/blog/Sakura-Pigma-Micron-Pens-A-Comprehensive-Guide/pt/932) · [Pilot G2 und POSCA](https://www.austingallery.org/blog/best-pens-for-pen-plotters-2026). Die Farben der Sets sind nach Augenmaß gewählt.
+
 Die Schriften beruhen auf den **Hershey Fonts** (A. V. Hershey, U.S. National Bureau of Standards; Format von James Hurt, Cognition, Inc.).
 
 **Dateien für andere Maschinen:**

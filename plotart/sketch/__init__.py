@@ -4,6 +4,7 @@
 """
 from .color import PALETTES, Color, Gradient
 from .core import Sketch
+from . import pens  # noqa: F401  (registers pen_sets, pen_colors)
 from .export import render_png, to_plotter
 from .render_svg import render_svg
 from .runner import api_reference, execute, list_examples, run_sketch

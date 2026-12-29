@@ -62,11 +62,13 @@ def sketch_plotter(req: dict) -> dict:
 
 
 def plot_options(req: dict) -> dict:
-    """Everything a dialog for machines offers: devices, fill styles, single-line fonts."""
+    """Everything a dialog for machines offers: devices, fill styles, single-line fonts, sets of pens."""
     from .machines.profiles import MACHINES
     from .sketch.fills import STYLES
+    from .sketch.pens import PEN_SETS
     from .sketch.strokefont import fonts
-    return {"machines": [m.to_json() for m in MACHINES.values()], "fills": STYLES, "fonts": fonts()}
+    return {"machines": [m.to_json() for m in MACHINES.values()], "fills": STYLES, "fonts": fonts(),
+            "pen_sets": [p.to_json() for p in PEN_SETS.values()]}
 
 
 def sketch_plot(req: dict) -> dict:

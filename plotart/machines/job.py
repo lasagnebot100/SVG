@@ -22,6 +22,8 @@ class Layer:
     power: float | None = None       # laser: percent, None = value of the machine
     speed: float | None = None       # mm/s, None = value of the machine
     passes: int | None = None
+    number: int = 0                  # number of the pen in the drawing, whatever the order
+    first: int = 0                   # strokes left out at the start, because they are already on the paper
     draw_mm: float = 0.0
     travel_mm: float = 0.0
     seconds: float = 0.0
@@ -35,6 +37,8 @@ class Job:
     layers: list[Layer]
     title: str = "plotart"
     rotated: bool = False
+    pen_width: float = 0.45
+    paper: str = "#ffffff"
     warnings: list[str] = field(default_factory=list)
 
     # ------------------------------------------------------------- figures
@@ -59,9 +63,10 @@ class Job:
     def summary(self) -> dict:
         return {"machine": self.machine.key, "machine_title": self.machine.title, "tool": self.machine.tool,
                 "width": round(self.width, 2), "height": round(self.height, 2), "rotated": self.rotated,
+                "pen_width": self.pen_width, "paper": self.paper,
                 "seconds": round(self.seconds, 1), "time": clock(self.seconds), "warnings": list(self.warnings),
                 "bounds": [round(v, 2) for v in self.bounds()],
-                "layers": [{"name": la.name, "color": la.color, "paths": len(la.paths),
+                "layers": [{"name": la.name, "number": la.number, "color": la.color, "paths": len(la.paths),
                             "draw_mm": round(la.draw_mm, 1), "travel_mm": round(la.travel_mm, 1),
                             "seconds": round(la.seconds, 1), "time": clock(la.seconds),
                             **({"power": self.power(la), "speed": self.speed(la), "passes": self.passes(la)}
@@ -140,16 +145,66 @@ def clock(seconds: float) -> str:
     return f"{s // 3600} h {s % 3600 // 60:02d} min"
 
 
+def _again(path, times: int) -> list:
+    """The same line several times without lifting the pen: rings go round again, open lines there and back."""
+    out, way = list(path), list(path)
+    for _ in range(times - 1):
+        way = way if math.dist(path[0], path[-1]) < 1e-6 else way[::-1]
+        out += way[1:]
+    return out
+
+
 def _rotate(paths, height):
     """90° clockwise: a portrait sheet lies on a landscape machine."""
     return [[(height - y, x) for x, y in p] for p in paths]
 
 
+def light(color: str) -> float:
+    """Brightness of a colour "#rrggbb", 0 … 1."""
+    return sum(w * int(color[i:i + 2], 16) for w, i in ((0.2126, 1), (0.7152, 3), (0.0722, 5))) / 255
+
+
+def _crosses(w: float, h: float, box) -> list:
+    """Registration crosses in the four corners of the drawing, just outside of it where the sheet allows."""
+    x0, y0, x1, y1 = box
+    r, gap = 2.0, 4.0
+    left, right = max(r + 1, x0 - gap), min(w - r - 1, x1 + gap)
+    top, bottom = max(r + 1, y0 - gap), min(h - r - 1, y1 + gap)
+    return [line for x, y in ((left, top), (right, top), (right, bottom), (left, bottom))
+            for line in ([(x - r, y), (x + r, y)], [(x, y - r), (x, y + r)])]
+
+
+SOAK_CELL, SOAK_LIMIT = 2.0, 3.0      # mm; how many full coats of ink the paper takes in one place
+
+
+def _soaked(layers, pen_width: float) -> tuple[float, float, float] | None:
+    """The place with the most ink, if it is too much for ordinary paper: (coats, x, y)."""
+    ink: dict[tuple[int, int], float] = {}
+    for la in layers:
+        for path in la.paths:
+            for a, b in zip(path, path[1:]):
+                d = math.dist(a, b)
+                n = max(1, math.ceil(d / (SOAK_CELL / 2)))
+                for k in range(n):
+                    t = (k + 0.5) / n
+                    cell = (int((a[0] + (b[0] - a[0]) * t) // SOAK_CELL), int((a[1] + (b[1] - a[1]) * t) // SOAK_CELL))
+                    ink[cell] = ink.get(cell, 0.0) + d / n
+    if not ink:
+        return None
+    cell, most = max(ink.items(), key=lambda kv: kv[1])
+    coats = most * pen_width / SOAK_CELL ** 2
+    return (coats, (cell[0] + 0.5) * SOAK_CELL, (cell[1] + 0.5) * SOAK_CELL) if coats > SOAK_LIMIT else None
+
+
 def build_job(d: Drawing, machine: Machine, rotate: bool | None = None, offset=(0.0, 0.0), only=None,
-              settings: dict | None = None, title: str = "plotart") -> Job:
+              settings: dict | None = None, title: str = "plotart", light_first: bool = False, marks: bool = False,
+              repeat: int = 1, first_line: int = 1) -> Job:
     """Drawing (mm) → Job. rotate: None = only if the sheet does not fit otherwise; offset: sheet on the table.
 
     only: numbers of the pens to draw (1 = first). settings: {layer number: {"power", "speed", "passes"}}.
+    light_first: begin with the brightest pen, so that its tip never picks up dark ink. marks: every pen draws
+    registration crosses in the corners. repeat: every line there and back again (covers better with gel pens).
+    first_line: go on at this line of the first pen, e.g. after a stop; the lines before are left out.
     Raises MachineError if anything would lie outside the work area – nothing is cut off silently.
     """
     numbers = [n for n in sorted(d.layers) if d.layers[n]]
@@ -159,6 +214,13 @@ def build_job(d: Drawing, machine: Machine, rotate: bool | None = None, offset=(
             raise MachineError(f"Stift {', '.join(map(str, missing))} gibt es nicht. Vorhanden: "
                                + (", ".join(map(str, numbers)) or "keiner"))
         numbers = [n for n in numbers if n in only]
+    pen = machine.tool == "stift"
+    if isinstance(repeat, bool) or not isinstance(repeat, int) or not 1 <= repeat <= 5:
+        raise MachineError("Die Durchgänge je Linie müssen eine ganze Zahl von 1 bis 5 sein")
+    if isinstance(first_line, bool) or not isinstance(first_line, int) or first_line < 1:
+        raise MachineError("„Ab Linie“ muss eine ganze Zahl ab 1 sein")
+    if light_first and pen:
+        numbers.sort(key=lambda n: -light(d.colors.get(n, "#000000")))
     layers = []
     for n in numbers:
         paths = []
@@ -173,11 +235,25 @@ def build_job(d: Drawing, machine: Machine, rotate: bool | None = None, offset=(
         if paths:
             s = dict((settings or {}).get(n) or {})
             name = s.pop("name", None) or f"{'Vorgang' if machine.tool == 'laser' else 'Stift'} {n}"
-            layers.append(Layer(name, d.colors.get(n, "#000000"), paths, **s))
+            layers.append(Layer(name, d.colors.get(n, "#000000"), paths, number=n, **s))
     if not layers:
         raise MachineError("Es gibt keine Linien zum Zeichnen. Bilder und Shader haben keine Linien; "
                            "Flächen brauchen einen Umriss oder eine Füllung")
     w, h = d.width, d.height
+    if pen and marks:
+        # around everything, not only the chosen pens: a second run must meet the crosses of the first
+        pts = [q for n in d.layers for p in d.layers[n] for q in p]
+        cross = _crosses(w, h, (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)))
+        for la in layers:
+            la.paths = [list(p) for p in cross] + la.paths
+    if pen and first_line > 1:
+        la = layers[0]
+        if first_line > len(la.paths):
+            raise MachineError(f"{la.name} hat nur {len(la.paths)} Linien, ab Linie {first_line} ist nichts mehr zu zeichnen")
+        la.paths, la.first = la.paths[first_line - 1:], first_line - 1
+    if pen and repeat > 1:
+        for la in layers:
+            la.paths = [_again(p, repeat) for p in la.paths]
     if rotate is None:
         fits = w <= machine.width + EPS and h <= machine.height + EPS
         rotate = not fits and h <= machine.width + EPS and w <= machine.height + EPS
@@ -193,8 +269,13 @@ def build_job(d: Drawing, machine: Machine, rotate: bool | None = None, offset=(
     if dx or dy:
         for la in layers:
             la.paths = [[(x + dx, y + dy) for x, y in p] for p in la.paths]
-    job = Job(machine, w, h, layers, title, bool(rotate))
+    job = Job(machine, w, h, layers, title, bool(rotate), d.pen_width, d.meta.get("paper") or "#ffffff")
     _check(job)
+    soaked = _soaked(layers, d.pen_width) if pen else None
+    if soaked:
+        job.warnings.append(f"Viel Tinte: Bei ({soaked[1]:.0f}, {soaked[2]:.0f}) mm liegen etwa {soaked[0]:.0f} Schichten "
+                            "übereinander. Dünnes Papier kann dort aufrauen oder reißen. Festeres Papier nehmen, "
+                            "mehr Linienabstand oder einen feineren Stift.")
     job.measure()
     return job
 

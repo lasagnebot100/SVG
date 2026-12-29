@@ -93,7 +93,9 @@ def _load_sketch_source(name: str) -> tuple[str, str]:
             sys.exit("Bilder mit eingebettetem Code öffnet nur `plotart sketch bild.png`.")
         with open(name, encoding="utf-8") as f:
             return f.read(), os.path.splitext(os.path.basename(name))[0]
-    matches = [e for e in list_examples() if e["name"] == name or e["name"].startswith(name)]
+    # Eine reine Zahl meint genau diese Nummer: 25 ist nicht 250.
+    start = f"{int(name):02d}_" if name.isdecimal() else name
+    matches = [e for e in list_examples() if e["name"].startswith(start)]
     if len(matches) == 1:
         return matches[0]["source"], matches[0]["name"]
     names = ", ".join(e["name"] for e in list_examples())
