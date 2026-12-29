@@ -288,6 +288,16 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Skizzen-Übersicht mit Ordnern und Papierkorb
 - ✅ Regler-Vergleich, Druck-PDF mit Beschnitt und Schnittmarken
 
+## 🔄 XXIV – Live-Verbindung mit cables und TouchDesigner (Paket `plotart/live`, Beispiele 170–175)
+
+- ✅ Verbindung über WebSocket in beide Richtungen: Bild, Regler, Werte, Linien, 3D-Körper
+- ✅ cables: acht Bausteine, fünf fertige Patches, mit cables 0.9.0 getestet
+- ✅ TouchDesigner: Skript baut den Baustein „plotart“, an einer Nachbildung getestet
+- ⬜ TouchDesigner: Test im echten Programm auf dem Rechner des Nutzers
+- ✅ Bereich „Verbinden“ im Studio, `live_image()`, `plotart live`
+- ✅ Anleitungen von null: `docs/cables.md`, `docs/touchdesigner.md`
+- ⬜ cables im Browser (cables.gl): eingebaut, aber nicht getestet
+
 ## ⬜ Stufe 9 – Desktop-App
 
 - ⬜ Eigenes Programmfenster
