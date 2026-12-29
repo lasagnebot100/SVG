@@ -110,7 +110,8 @@ def main():
         def studio():
             browser = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{CDP}")
             page = next(p for c in browser.contexts for p in c.pages if p.url.startswith("http://localhost:") and "ausgabe" not in p.url)
-            page.wait_for_selector("#svgView svg", timeout=20000)
+            page.wait_for_function("() => document.body.dataset.area && document.querySelector('#svgView svg')", timeout=20000)
+            page.evaluate("() => Areas.go('arbeiten')")                              # das Programm beginnt mit der Startseite
             return page
 
         def call(page, cmd, body=None):

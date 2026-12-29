@@ -366,7 +366,7 @@ public:
     if (!add.length) { toast("Steht schon im Code"); return; }
     const head = /^(?:[ \t]*(?:\/\/[^\n]*)?\n|\/\*[\s\S]*?\*\/[ \t]*\n)*/.exec(code)[0];
     const at = /^[ \t]*import\b/m.test(code) ? code.search(/^[ \t]*import\b/m) : head.length;
-    setCode(code.slice(0, at) + add.join("\n") + "\n" + (at === head.length && !/^[ \t]*import\b/m.test(code) ? "\n" : "") + code.slice(at)); persist();
+    setCode(code.slice(0, at) + add.join("\n") + "\n" + (at === head.length && !/^[ \t]*import\b/m.test(code) ? "\n" : "") + code.slice(at), true); persist();
     toast("Eingefügt: " + add.join(" "));
   }
   async function install(entry) {

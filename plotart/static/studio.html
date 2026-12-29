@@ -19,22 +19,25 @@
 <link rel="stylesheet" href="extras.css">
 <link rel="stylesheet" href="werkbank.css">
 <link rel="stylesheet" href="druck.css">
+<link rel="stylesheet" href="rahmen.css">
 </head>
 <body data-lang="python">
 <header class="top">
+  <button class="btn ghost icon" id="gearBtn" data-go="einstellungen" aria-label="Einstellungen" data-hint="Einstellungen: Aussehen, Speichern, Tastenkürzel und Verbindungen. Hat nichts mit dem offenen Werk zu tun."><svg class="ic"><use href="icons.svg#settings"/></svg></button>
   <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#ffcf33"/><path d="M5 16.5c2.4 0 2.4-9 4.7-9s2.3 9 4.6 9 2.3-9 4.7-9" fill="none" stroke="#241d00" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl">plotart</span></div>
+  <nav class="areas" aria-label="Bereiche"><button class="btn ghost" data-go="start" data-hint="Start: Hier wählst du, ob du lernen oder arbeiten willst, und findest deine letzten Werke."><svg class="ic"><use href="icons.svg#house"/></svg><span>Start</span></button><button class="btn ghost" data-go="kurse" data-hint="Kurse: Schritt für Schritt lernen, mit Code zum Ausprobieren."><svg class="ic"><use href="icons.svg#graduation-cap"/></svg><span>Kurse</span></button><button class="btn ghost" data-go="arbeiten" data-hint="Arbeiten: Code oder Bausteine links, das Bild in der Mitte, Werkzeuge rechts."><svg class="ic"><use href="icons.svg#pencil-ruler"/></svg><span>Arbeiten</span></button><button class="btn ghost" data-go="plotter" data-hint="Plotter: Gerät, Papier und Stifte einrichten, die Zeichnung prüfen und zeichnen lassen."><svg class="ic"><use href="icons.svg#pen-tool"/></svg><span>Plotter</span></button></nav>
+  <span class="sep"></span>
   <button class="btn ghost" id="fileBtn" title="Datei: neu, öffnen, speichern (Strg/⌘ + O)" aria-haspopup="menu"><svg class="ic"><use href="icons.svg#file"/></svg><span class="filename" id="fileName">Datei</span><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></button>
-  <button class="btn ghost icon" id="savePy" title="Speichern (Strg/⌘ + S) – mit Umschalt: Speichern unter"><svg class="ic"><use href="icons.svg#save"/></svg></button>
-  <button class="btn" id="galleryBtn" title="Alle Beispiele mit Vorschaubildern (B)"><svg class="ic"><use href="icons.svg#layout-grid"/></svg><span class="lbl">Beispiele</span></button>
+  <button class="btn ghost icon work-only" id="savePy" title="Speichern (Strg/⌘ + S) – mit Umschalt: Speichern unter"><svg class="ic"><use href="icons.svg#save"/></svg></button>
+  <button class="btn work-only" id="galleryBtn" title="Alle Beispiele mit Vorschaubildern (B)"><svg class="ic"><use href="icons.svg#layout-grid"/></svg><span class="lbl">Beispiele</span></button>
   <span class="grow"></span>
   <button class="btn" id="palBtn" title="Befehle, Beispiele und Skizzen suchen"><svg class="ic"><use href="icons.svg#search"/></svg>Suchen … <kbd>Strg K</kbd></button>
   <span class="grow"></span>
   <button class="btn ghost" id="help" title="Alle Funktionen und Tastenkürzel (F1)"><svg class="ic"><use href="icons.svg#circle-help"/></svg><span class="lbl">Hilfe</span></button>
-  <button class="btn ghost icon" id="themeBtn" title="Aussehen, Arbeitsbereiche und Tastenkürzel" aria-haspopup="menu"><svg class="ic"><use href="icons.svg#contrast"/></svg></button>
-  <button class="btn strong" id="goExport" title="Bild, Video, Plotter, 3D und mehr"><svg class="ic"><use href="icons.svg#download"/></svg><span class="lbl">Exportieren</span></button>
+  <button class="btn strong work-only" id="goExport" title="Bild, Video, Plotter, 3D und mehr"><svg class="ic"><use href="icons.svg#download"/></svg><span class="lbl">Exportieren</span></button>
   <input type="file" id="fileIn" accept=".plotart,.py,.pde,.js,.R,.r,.kt,.png,.svg,text/x-python,text/javascript,text/plain" hidden>
 </header>
-<main>
+<main id="areaArbeiten">
   <section class="col editor-col" aria-label="Editor">
     <div class="bar">
       <div class="seg py-only"><button class="btn" id="codeBtn" aria-pressed="true" title="Skizze als Code schreiben"><svg class="ic"><use href="icons.svg#code-xml"/></svg>Code</button><button class="btn" id="nodesBtn" aria-pressed="false" title="Bild aus Bausteinen zusammenstecken statt Code schreiben"><svg class="ic"><use href="icons.svg#workflow"/></svg>Bausteine</button></div>
@@ -352,7 +355,40 @@
     <button data-panel="course" class="py-only"><svg class="ic"><use href="icons.svg#graduation-cap"/></svg>Kurs</button>
   </nav>
 </main>
-<footer class="statusbar"><div class="status" id="status"></div><button id="version" title="Was ist neu?" hidden></button></footer>
+<section class="area" id="areaStart" aria-label="Start" hidden>
+  <div class="startpage">
+    <div class="ways">
+      <article class="way">
+        <div class="waypic" id="startPic"></div>
+        <div class="waytext"><h1>Arbeiten</h1>
+          <p class="now"><b id="startTitle"></b><small id="startInfo"></small></p>
+          <button class="btn primary big" id="startWork" data-hint="Weiterarbeiten: Öffnet das Werk, das zuletzt offen war, genau so, wie du es verlassen hast.">Weiterarbeiten</button>
+          <div class="waymore">
+            <button class="item" id="startNew" data-hint="Neues Werk: Beginnt mit wenigen Zeilen Python, die ein stehendes Bild zeichnen."><svg class="ic"><use href="icons.svg#file-plus"/></svg><span>Neues Werk</span></button>
+            <button class="item" id="startAnim" data-hint="Neue Animation: Beginnt mit einer kurzen Vorlage, die sich bewegt."><svg class="ic"><use href="icons.svg#film"/></svg><span>Neue Animation</span></button>
+            <button class="item" id="startNodes" data-hint="Neu aus Bausteinen: Kästchen verbinden statt Code schreiben."><svg class="ic"><use href="icons.svg#workflow"/></svg><span>Neu aus Bausteinen</span></button>
+            <button class="item" id="startGallery" data-hint="Beispiele: Alle fertigen Werke mit Nummer und Bild. Jedes lässt sich öffnen und verändern."><svg class="ic"><use href="icons.svg#layout-grid"/></svg><span>Von einem Beispiel ausgehen</span></button>
+            <button class="item" id="startOpen" data-hint="Datei öffnen: Eine Skizze, ein Projekt oder ein Bild, in dem der Code steckt."><svg class="ic"><use href="icons.svg#folder-open"/></svg><span>Datei öffnen</span></button></div></div>
+      </article>
+      <article class="way learn">
+        <div class="lernbild" id="startSpiral" aria-hidden="true"></div>
+        <div class="waytext"><h1>Lernen</h1>
+          <p>Kurze Lektionen mit Code zum Ausprobieren, von der ersten Form bis zum eigenen Werk. Vorkenntnisse brauchst du keine.</p>
+          <button class="btn strong big" id="startCourse" data-hint="Kurse: Schritt für Schritt lernen. Dein Fortschritt bleibt gespeichert.">Kurs beginnen</button></div>
+      </article>
+    </div>
+    <div id="startSetup" hidden></div>
+    <section id="startRecentBox" hidden><div class="startline"><h2>Deine letzten Werke</h2><button class="btn small" id="startAll" data-hint="Alle Werke: Deine gespeicherten Skizzen mit Bild, Ordnern und Suche.">Alle ansehen</button></div>
+      <div class="vgrid" id="startRecent"></div></section>
+    <label class="check startcheck"><input type="checkbox" id="startAlways"> Beim Öffnen hier beginnen</label>
+  </div>
+</section>
+<section class="area" id="areaKurse" aria-label="Kurse" hidden></section>
+<section class="area" id="areaPlotter" aria-label="Plotter" hidden></section>
+<section class="area" id="areaEinstellungen" aria-label="Einstellungen" hidden>
+  <nav id="setNav" aria-label="Abschnitte"></nav><div id="setMain" tabindex="-1"></div>
+</section>
+<footer class="statusbar"><div id="hintline"></div><div class="status" id="status"></div><button id="version" title="Was ist neu?" hidden></button></footer>
 <div class="overlay" id="vOverlay" role="dialog" aria-label="Varianten">
   <header>
     <h2>Varianten</h2><span class="grow"></span>
@@ -503,11 +539,6 @@
   </div>
 </div>
 <div class="plotpill" id="plotPill" hidden><button class="btn ghost" id="pillOpen"></button><button class="btn stop" id="pillStop">Stoppen</button></div>
-<div class="overlay" id="tune" role="dialog" aria-label="Anpassen">
-  <header><h2>Anpassen</h2><div class="seg" id="tuneTabs"><button class="btn" data-tab="keys">Tastenkürzel</button><button class="btn" data-tab="snips">Codebausteine</button><button class="btn" data-tab="spaces">Arbeitsbereiche</button></div><span class="grow"></span>
-    <button class="btn icon" id="tuneClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
-  <div id="tuneBody"></div>
-</div>
 <div class="drawer" id="drawer" role="dialog" aria-label="Hilfe">
   <header><h2>Hilfe</h2><input type="search" id="refSearch" placeholder="Funktion suchen" aria-label="Funktion suchen">
     <button class="btn ghost icon" id="closeHelp" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
@@ -525,6 +556,7 @@
 <script src="vendor/codemirror.js"></script>
 <script src="backend.js"></script>
 <script src="ui.js"></script>
+<script src="hints.js"></script>
 <script src="langs.js"></script>
 <script src="tslang.js"></script>
 <script src="nodes.js"></script>
@@ -588,7 +620,7 @@ function persist() {
     Extras.noteState();
     localStorage.setItem(STORE, JSON.stringify({ source: state.sources.python ?? getCode(), seed: state.seed,
       params: state.params, live: state.live, file: state.file, keys: state.keys,
-      lang: state.lang, sources: state.sources, time: Date.now() }));
+      lang: state.lang, sources: state.sources, works: state.works, time: Date.now() }));
   } catch (e) {}
   Werkbank.noteState();
 }
@@ -600,12 +632,16 @@ const { toast, ask, icon, setIcon } = UI;
 // ================================================================== editor
 let cm = null, silent = false;
 function getCode() { return cm ? cm.getValue() : $("code").value; }
-function setCode(src) {
+// keep: dasselbe Werk mit geändertem Text (extern gespeichert, Zeile eingefügt); sonst ist es ein anderes Werk
+function setCode(src, keep = false) {
   silent = true;
+  clearErrorLine();                                      // vor dem Austausch, sonst bleibt die rote Zeile am neuen Text hängen
   if (cm) { cm.setValue(src); cm.clearHistory(); } else $("code").value = src;
   silent = false;
   // building blocks stored in the sketch? → node view; another sketch → its own undo
-  if (!NodeEditor.codeLoaded(src)) Extras.resetUndo();
+  const same = NodeEditor.codeLoaded(src) || keep;
+  if (!same) Extras.resetUndo();
+  Werke.fresh(src, same);
 }
 
 function initEditor() {
@@ -652,6 +688,7 @@ function onCodeChange() {
   clearErrorLine();
   persist();
   updateFileLabel();
+  Werke.nodes();
   liveCodeChanged();
   if (Werkbank.scrubbing()) { if (!live.on) runSoon(); else live.source = getCode(); }       // Zahl wird gerade gezogen
   else if (state.live) { clearTimeout(codeTimer); codeTimer = setTimeout(() => run(0), 550); }
@@ -733,6 +770,7 @@ async function runNow() {
     state.shown = id;
     showLog(res);
     // on errors keep the previous sliders (params after the error line were never declared)
+    Werke.done(res.sketch_error);
     if (res.sketch_error) { markErrorLine(res.sketch_error.line); stopAnimation(false); return; }
     buildParams(res.params);
     showFeatures(res.features);
@@ -744,7 +782,7 @@ async function runNow() {
     updatePngScales();
     loadAudio(res.audio);
     updateConcept(getCode());
-    Werkbank.ran(res);
+    Werkbank.ran(res); Start.pictured();
     if (res.animated && !Werkbank.editing()) {
       startAnimation(res);
       if (live.on) { stopAnimation(false); setPlaying(false); if (!live.hot) live.restart = true; }
@@ -1017,7 +1055,7 @@ function tick(now) {
 }
 requestAnimationFrame(tick);
 
-function setPlaying(on) { anim.playing = on; setIcon($("tlPlay"), on ? "pause" : "play"); }
+function setPlaying(on) { on = on && !Areas.waits(); anim.playing = on; setIcon($("tlPlay"), on ? "pause" : "play"); }
 function updateTimeline() {
   $("tlBuf").style.width = (100 * anim.frames.length / Math.max(1, anim.total)) + "%";
   if (document.activeElement !== $("tlScrub") || anim.playing) $("tlScrub").value = Math.max(0, anim.cur);
@@ -1747,10 +1785,10 @@ const TEMPLATES = {
 function isDirty() { return state.savedSource != null && getCode() !== state.savedSource; }
 function updateFileLabel() {
   const first = (/^\s*(?:"""|\'\'\'|\/\/|#)\s*(.*?)\s*(?:"""|\'\'\')?\s*$/m.exec(getCode().split("\n", 1)[0]) || [])[1];
-  const name = state.file || first || "Unbenannte Skizze";
-  const open = state.file ? isDirty() : DESKTOP && !allExamples().some(e => e.source === getCode());
-  $("fileName").innerHTML = esc(name) + (open ? '<span class="dirty"></span>' : "");
-  $("fileBtn").title = (state.file ? state.file + (open ? " – ungespeicherte Änderungen" : " – gespeichert") : name + (open ? " – noch nicht gespeichert" : "")) +
+  const name = state.file || first || "Unbenannte Skizze", nr = Werke.label();
+  const open = state.file ? isDirty() : DESKTOP && !untouched();
+  $("fileName").innerHTML = (/Nr\. \d+/.test(nr) ? `<i class="nr">${/Nr\. \d+/.exec(nr)[0]}</i>` : "") + esc(name) + (open ? '<span class="dirty"></span>' : "");
+  $("fileBtn").title = nr + "\n" + (state.file ? state.file + (open ? " – ungespeicherte Änderungen" : " – gespeichert") : name + (open ? " – noch nicht gespeichert" : "")) +
     "\nNeu, öffnen, speichern (Strg/⌘ + O)";
   delete $("fileBtn").dataset.tip;
 }
@@ -1759,13 +1797,17 @@ async function refreshFiles() {
   if (!DESKTOP) return;
   let r;
   try { r = await backend.call("sketch_files", {}); } catch (e) { return; }
-  state.files = r.files.map(f => f.name);
+  state.files = r.files.map(f => f.name); state.numbers = Object.fromEntries(r.files.map(f => [f.name, f.nr])); updateFileLabel();
   $("folders").innerHTML = `Skizzen: <code>${esc(r.dir)}</code><br>Exporte: <code>output/</code><br>` +
     `Tipp: Öffne die .py-Datei auch in deinem Editor (VS Code …) – Änderungen erscheinen hier automatisch.`;
 }
 
+// Beispiele und Vorlagen, an denen nichts verändert ist, darf man ohne Rückfrage verlassen
+function untouched(src = getCode()) {
+  return !src.trim() || src === starter(state.lang) || Object.values(TEMPLATES).includes(src) || allExamples().some(e => e.source === src);
+}
 async function confirmDiscard() {
-  return !isDirty() && (state.file || !getCode().trim() || allExamples().some(e => e.source === getCode()))
+  return !isDirty() && (state.file || untouched())
     || await ask({ title: "Ungespeicherte Änderungen verwerfen?", text: "Deine Änderungen an dieser Skizze gehen verloren.", ok: "Verwerfen" });
 }
 
@@ -1841,7 +1883,7 @@ async function fileMenu() {
   items.push({ label: "Vom Gerät öffnen …", icon: "folder-open", fn: () => $("fileIn").click() });
   if (DESKTOP) {
     items.push("-", { head: "Zuletzt geändert" });
-    for (const f of (state.files || []).slice(0, 8)) items.push({ label: f, icon: "file", sel: f === state.file, fn: () => openFile(f) });
+    for (const f of (state.files || []).slice(0, 8)) items.push({ label: f, icon: "file", info: state.numbers[f] ? "Nr. " + state.numbers[f] : undefined, sel: f === state.file, fn: () => openFile(f) });
     if (!(state.files || []).length) items.push({ label: "Noch keine gespeicherten Skizzen", disabled: true });
     items.push({ label: "Alle Skizzen ansehen …", icon: "layout-grid", kbd: "M", fn: Extras.openShelf }, ...Desktop.fileItems());
   }
@@ -1863,7 +1905,7 @@ setInterval(async () => {
         state.savedSource = r.source; state.fileMtime = r.mtime;
         if (r.source !== getCode()) {
           const pos = cm ? cm.getCursor() : null;
-          setCode(r.source);
+          setCode(r.source, true);
           if (cm && pos) cm.setCursor(pos);
           updateFileLabel(); run(0);
           toast("Neu geladen – Datei wurde extern geändert");
@@ -1896,7 +1938,6 @@ window.addEventListener("beforeunload", (e) => { if (DESKTOP && isDirty() && !De
 // ================================================================== toolbar & keys
 function newSeed() { state.seed = Math.floor(Math.random() * 999999) + 1; run(0); }
 $("run").onclick = () => { Werkbank.forget(); run(0); };
-$("nodesBtn").onclick = () => { if (!NodeEditor.isActive()) NodeEditor.toggle(); };
 $("codeBtn").onclick = () => { if (NodeEditor.isActive()) NodeEditor.toggle(); };
 $("dice").onclick = newSeed;
 $("seed").onchange = () => { state.seed = parseInt($("seed").value) || 1; run(0); };
@@ -1905,6 +1946,7 @@ function stepSeed(d) { state.seed = Math.max(1, state.seed + d); run(0); }
 $("seedPrev").onclick = () => stepSeed(-1);
 $("seedNext").onclick = () => stepSeed(1);
 document.addEventListener("keydown", (e) => {
+  if (Areas.blocks(e)) return;
   if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
     e.preventDefault(); stepSeed(e.key === "ArrowLeft" ? -1 : 1);
   }
@@ -1939,6 +1981,7 @@ async function loadExample(ex, lang = "python") {
   state.params = {}; state.specSig = null; state.keys = {};
   state.file = null; state.savedSource = null; view.scale = null;
   if (lang !== state.lang) setLang(lang, ex.source); else setCode(ex.source);
+  Werke.preview(ex, lang);
   updateFileLabel(); persist(); run(0); loadFavorites(); refreshHistory();
 }
 const exampleLists = () => ({ python: state.examples, p5: state.p5Examples, processing: state.pdeExamples, r: state.rExamples, kotlin: state.kotlinExamples, ...Langs.examples });
@@ -1956,8 +1999,6 @@ function openExport(id = state.animated && state.lang === "python" ? "exVideo" :
 }
 $("goExport").onclick = () => openExport();
 const THEMES = [["auto", "Wie das System", "monitor"], ["light", "Hell", "sun"], ["dark", "Dunkel", "moon"]];
-$("themeBtn").onclick = () => UI.menu($("themeBtn"), THEMES.map(([k, label, ic]) => ({ label, icon: ic, sel: UI.theme() === k,
-  info: UI.theme() === k ? "aktiv" : "", fn: () => UI.setTheme(k) })).concat(Werkbank.tuneItems()));
 const KEYS = [["Strg/⌘ + K", "Befehle, Beispiele und Skizzen suchen"], ["Strg/⌘ + Enter", "Ausführen"], ["Strg/⌘ + ⇧ + Enter", "Neuer Seed"], ["Alt + ← / →", "Vorheriger oder nächster Seed"],
   ["Strg/⌘ + Z", "Regler oder Seed rückgängig (im Editor: Code)"], ["Strg/⌘ + ⇧ + Z", "Wiederholen"],
   ["V", "Varianten"], ["R", "Regler vergleichen"], ["M", "Meine Skizzen"], ["F", "Als Favorit merken"], ["B", "Beispiele"], ["Strg/⌘ + S", "Speichern (mit ⇧: unter neuem Namen)"], ["Strg/⌘ + O", "Datei-Menü"],
@@ -2003,15 +2044,15 @@ function openPalette() {
     { label: "Nur das Bild zeigen", icon: "maximize", fn: UI.soloImage, words: "editor ausblenden vollbild fokus" },
     { label: "Ganzes Bild einpassen", icon: "maximize", kbd: "0", fn: zoomFit, words: "zoom" },
     ...THEMES.map(([k, label, ic]) => ({ label: "Aussehen: " + label.toLowerCase(), icon: ic, fn: () => UI.setTheme(k), words: "theme farbschema dark light" })),
-    ...Langs.commands(), ...Desktop.commands(),
+    ...Langs.commands(), ...Desktop.commands(), ...Settings.commands(),
     { label: "Hilfe und Tastenkürzel", icon: "circle-help", kbd: "F1", fn: () => $("help").click(), words: "funktionen shortcuts" },
     { label: "Was ist neu?", icon: "sparkles", fn: openNews, words: "version neuigkeiten changelog update" },
   ].filter(Boolean);
   const names = { python: "", p5: "p5.js", processing: "Processing", r: "R", kotlin: "Kotlin", ...Langs.names() };
   UI.palette([{ head: "Befehle", items: Werkbank.withKeys(cmds) },
-    { head: "Meine Skizzen", more: true, items: (state.files || []).map(f => ({ label: f, icon: "file", fn: () => openFile(f) })) },
+    { head: "Meine Skizzen", more: true, items: (state.files || []).map(f => ({ label: f, icon: "file", info: state.numbers[f] ? "Nr. " + state.numbers[f] : undefined, fn: () => openFile(f) })) },
     { head: "Beispiele", more: true, items: Object.entries(exampleLists()).flatMap(([l, list]) => (list || []).map(ex =>
-      ({ label: ex.title, icon: "image", info: names[l], fn: () => loadExample(ex, l), words: ex.name }))) },
+      ({ label: ex.title, icon: "image", info: [names[l], "Nr. " + UI.nr(ex)].filter(Boolean).join(" "), fn: () => loadExample(ex, l), words: ex.name }))) },
     { head: "Funktionen", more: true, items: py ? state.reference.flatMap(g => g.entries.map(e =>
       ({ label: e.name + e.sig, icon: "code-xml", fn: () => showReference(e.name) }))) : [] }]);
 }
@@ -2033,6 +2074,7 @@ $("stageErr").onclick = () => {
   if (cm && state.errorLine != null && !NodeEditor.isActive()) { cm.setCursor({ line: state.errorLine, ch: 0 }); cm.scrollIntoView(null, 120); cm.focus(); }
 };
 document.addEventListener("keydown", (e) => {
+  if (Areas.blocks(e)) return;
   const mod = e.ctrlKey || e.metaKey;
   const inEditor = cm ? cm.hasFocus() : document.activeElement === $("code");
   const typing = inEditor || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
@@ -2339,6 +2381,7 @@ void draw() {
   winkel += 0.05;
 }
 `;
+const starter = (lang) => Langs.template(lang) ?? { processing: PDE_TEMPLATE, p5: P5_TEMPLATE, r: R_TEMPLATE, kotlin: KOTLIN_TEMPLATE }[lang] ?? TEMPLATES.bild;
 function setLang(lang, code = null, silent = false) {
   if (!silent && lang === state.lang && code === null) return;
   if (!silent) state.sources[state.lang] = getCode();
@@ -2355,12 +2398,11 @@ function setLang(lang, code = null, silent = false) {
   }
   clearErrorLine();
   if (!Langs.framed(lang)) { $("p5View").hidden = true; $("p5View").srcdoc = ""; $("svgView").hidden = false; }
-  setCode(code ?? state.sources[lang] ?? Langs.template(lang) ?? (lang === "processing" ? PDE_TEMPLATE : lang === "p5" ? P5_TEMPLATE
-          : lang === "r" ? R_TEMPLATE : lang === "kotlin" ? KOTLIN_TEMPLATE : (state.examples[0] || {}).source || ""));
+  setCode(code ?? state.sources[lang] ?? starter(lang));
   persist();
   Langs.changed();
 }
-$("lang").onchange = () => { setLang($("lang").value); run(0); };
+// Auswahl in der Leiste: Werke.changeLang() fragt vorher, was mit dem Werk geschehen soll (werke.js)
 // Processing and R run outside the browser (desktop server); their frames come back as PNG in SVG
 async function runExternal({ label, cmd, payload, call }) {
   const id = ++state.req;
@@ -2557,17 +2599,6 @@ function webRSpecs(raw) {               // same as _parse_specs() in plotart/lan
     return spec;
   });
 }
-
-$("convertPde").onclick = async () => {
-  let r;
-  try { r = await backend.call("pde_convert", { source: getCode(), title: "" }); }   // title: first comment line
-  catch (e) { toast("Übertragung fehlgeschlagen: " + e.message); return; }
-  state.sources.processing = getCode();
-  setLang("python", r.source);
-  state.params = {}; state.specSig = null;
-  run(0);
-  toast(r.warnings.length ? `Übertragen – ${r.warnings.length} Hinweise stehen oben im Code` : "Nach plotart übertragen", 4000);
-};
 
 // ================================================================== other languages: p5.js (runs in a sandboxed iframe)
 const P5_TEMPLATE = `// p5.js-Sketch – läuft direkt im Browser, auch am iPad.
@@ -2926,6 +2957,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
     state.reference = ref.reference;
     Extras.setBuiltin(ref.palettes);
     await palettes;
+    if (document.readyState === "loading") await new Promise(ok => document.addEventListener("DOMContentLoaded", ok, { once: true }));    // alle Teile der Oberfläche sind da
   } catch (e) {
     $("loadingMsg").textContent = "Fehler beim Laden: " + e.message;
     $("console").innerHTML = `<span class="err">${esc(e.message)}</span>`;
@@ -2944,21 +2976,25 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
       if (!saved.source || !saved.source.trim()) src = r.source;
     } catch (e) { state.file = null; }
   }
-  state.sources = saved.sources || {};
+  state.sources = saved.sources || {}; state.works = saved.works || {};
   if (["processing", "p5", "r", "kotlin"].includes(saved.lang) || Langs.has(saved.lang)) { state.sources.python = src; setLang(saved.lang, null, true); }
   else setCode(src);
   updateFileLabel();
   run(0);
   loadFavorites();
   if (DESKTOP) { refreshAssets(); refreshHistory(); }
+  Areas.begin(saved);
   Werkbank.started(saved);
   if (DESKTOP) Desktop.start();
 })();
 </script>
+<script src="werke.js"></script>
 <script src="machines.js"></script>
 <script src="connect.js"></script>
 <script src="apps.js"></script>
 <script src="druck.js"></script>
 <script src="desktop.js"></script>
+<script src="rahmen.js"></script>
+<script src="start.js"></script>
 </body>
 </html>
