@@ -46,7 +46,7 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ **React** – Version 1.27.0, `plotart/embed/`:
   - ✅ React-Komponente `<PlotartWerk>` mit Seed, Reglern, Pause und PNG (`plotart sketch … --embed`)
   - ✅ Startprojekt mit React Three Fiber (`plotart react`): generative 3D-Szene und 3D-Modell der Skizze
-  - ⬜ Knopf im Studio (Befehl `embed_package` in `bridge.py` ist fertig)
+  - ✅ Knöpfe im Studio unter Exportieren › Website (seit 1.29.0)
 
 ### ✅ II – Mathe-Kunst (Version 1.11.0, Modul `algorithms/mathart.py`, Beispiele 51–59)
 
@@ -225,7 +225,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 ## 🔄 A – Plotter zu Ende denken (Version 1.28.0, Paket `plotart/machines`, Beispiele 180–182)
 
 - ✅ Direkt plotten (AxiDraw, iDraw, GRBL) per Kommandozeile und Server-Befehl: Start mit Bestätigung, Pause, Fortsetzen, Sofortstopp, Stiftwechsel pro Farbe, Zeitschätzung pro Ebene
-- ⬜ Bedienung im Studio (Befehle `plot_prepare`, `plot_start`, `plot_pause`, `plot_resume`, `plot_stop`, `plot_home`, `plot_status`, `plot_ports`, `plot_options` sind fertig)
+- ✅ Bedienung im Studio (seit 1.29.0, `static/machines.js`): Simulation, Probelauf ohne Gerät, Start nur mit Bestätigung, Stopp jederzeit
 - ⬜ Test an echten Geräten (bisher nur simuliert)
 - ✅ Plot-Simulation: Vorschau Strich für Strich, inklusive Leerfahrten (`--vorschau`)
 - ✅ Flächen automatisch füllen: Schraffur, Kreuzschraffur, Spirale, Konturen, Punkte (pro Farbe einstellbar), `fill_lines()`

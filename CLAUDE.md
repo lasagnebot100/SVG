@@ -54,13 +54,14 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
   - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, emergence.py, databend.py, rigid.py, lettering.py, compose.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–162`, `180–185` (frei: 118, 119, 125–129, 163–179): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–162`, `180–185` (frei: 118, 119, 125–129, 163–179; davon 170–175 für cables und TouchDesigner vorgemerkt): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/`** – das Studio:
   - `studio.html`: Aufbau und Logik, mit CodeMirror 5
   - `studio.css`: das gesamte Aussehen (Farben als Variablen für hell und dunkel; Gelb nur für Hauptaktion und aktiven Zustand)
   - `ui.js` (`window.UI`): Menü, Dialog `ask()`, Hinweise, Suche (Strg+K), Beispiel-Galerie, Lineale, Trennlinien
+  - `machines.js` (`Machines`): Fenster „Zeichnen/Lasern“, Laser-, STL- und Einbett-Exporte; `plot_start` nur nach dem Bestätigungsdialog
   - `icons.svg`: Symbole (Lucide), Verwendung `<svg class="ic"><use href="icons.svg#name"/></svg>`, keine Emojis in der Oberfläche
   - `thumbs/`: Vorschaubilder der Beispiele, erzeugt mit `python tools/build_thumbs.py`
   - Neue Bereiche rechts: Knopf in `.rail` und `<section>` in `.side`; neue Exporte: `<details class="exp">` im Bereich Export; Befehle zusätzlich in `openPalette()`
@@ -123,7 +124,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - **XIX Polyeder, Kuppeln & Gitter:** Modul `meshes.py`, Beispiele 146–149
   - **XX Kolonien, Inseln & kaputte Daten:** Module `emergence.py`, `databend.py`, Beispiele 150–156
   - **XXI Körper, Schrift & Farbharmonien:** Module `rigid.py`, `lettering.py`, `compose.py`, Beispiele 157–162, Spickzettel `docs/von-processing.md`
-- **A & G Plotten, Laser, 3D-Druck** (28. Dezember 2026, 1.28.0): Paket `machines`, Beispiele 180–185, Selbstbau-Seite `docs/plotter-selbstbau.md`. Offen: Bedienung im Studio, Test an echten Geräten.
+- **A & G Plotten, Laser, 3D-Druck** (28. Dezember 2026, 1.28.0): Paket `machines`, Beispiele 180–185, Selbstbau-Seite `docs/plotter-selbstbau.md`. Bedienung im Studio seit 1.29.0. Offen: Test an echten Geräten.
 - **XXII Neue Studio-Oberfläche** (29. Dezember 2026, 1.29.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.29.0 führt auch Einbettung (1.27.0), neue Algorithmen und Plotten (beide 1.28.0) zusammen.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.

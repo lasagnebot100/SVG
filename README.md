@@ -781,7 +781,16 @@ def draw():
 
 ## Plotten, Laser & 3D-Druck
 
-> Die Geräte-Ansteuerung ist bisher **nur an simulierten Steuerungen getestet**, noch nicht an echten Geräten. Knöpfe im Studio folgen, derzeit läuft alles über die Kommandozeile.
+> Die Geräte-Ansteuerung ist bisher **nur an simulierten Steuerungen getestet**, noch nicht an echten Geräten.
+
+**Im Studio:** unter **„Exportieren“**:
+
+- **Plotter › Simulieren und zeichnen …** zeigt das fertige Blatt und spielt den Weg des Stifts ab, mit Zeit je Stift. Gerät, Füllung, Stifte und Lage stehen daneben. **Zeichnen …** startet erst nach deiner Bestätigung; Pause und **Sofort stoppen** sind immer sichtbar, auch bei geschlossenem Fenster.
+- **Laser und Schneideplotter** speichert die Datei oder steuert einen GRBL-Laser an. Leistung, Tempo und Durchgänge wählst du selbst; zum Starten tippst du „laser“ ein.
+- **3D-Druck** speichert 3D-Formen, Reliefs und Lithophanien als STL.
+- Ohne Gerät gibt es den **Probelauf**. Für echte Geräte einmalig `pip install pyserial` ausführen.
+
+**Auf der Kommandozeile** geht alles ebenso:
 
 **Direkt plotten** (AxiDraw, iDraw, Geräte mit GRBL 1.1):
 
@@ -1228,7 +1237,7 @@ Ein Plotter zeichnet jede Linie, auch verdeckte. Mit **„Verdeckte Linien entfe
 python3 -m plotart sketch 44 --embed
 ```
 
-Das schreibt den Ordner `output/44_muster_truchet_1_einbetten/`. Öffne darin **`einbetten.html`**: Die Seite zeigt das Werk und fertige Schnipsel zum Kopieren.
+Das schreibt den Ordner `output/44_muster_truchet_1_einbetten/`. Im Studio geht dasselbe unter **„Exportieren › Website“** mit „Paket zum Einbetten speichern“ und „React-Projekt speichern“ (jeweils als ZIP). Öffne darin **`einbetten.html`**: Die Seite zeigt das Werk und fertige Schnipsel zum Kopieren.
 
 1. `werk.html` auf die eigene Website oder einen Webspace laden.
 2. Die Adresse der Datei in `einbetten.html` eintragen (oder gleich mit `--url https://…/werk.html` angeben).
@@ -1411,7 +1420,6 @@ docs/                  To-do-Liste (ROADMAP.md), TouchDesigner, Bibliotheken, Sp
 - ~~Stufe 10 – GPU-Shader~~ ✓ · ~~Algorithmen-Baukasten~~ ✓ · ~~Mathe-Kunst~~ ✓ · ~~Live & VJ~~ ✓ · ~~Editionen & Großformat~~ ✓
 - Alles Weitere steht in der **[To-do-Liste](docs/ROADMAP.md)**:
   - Website-Anbindung
-  - Plotter und Laser im Studio bedienen (Kommandozeile ✓)
   - KI-Assistent
   - neue Eingaben und Ausgabemaschinen
   - Kurs

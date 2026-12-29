@@ -15,7 +15,7 @@ from plotart import web
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "plotart" / "static"
-PAGES = ("studio.html", "generators.html", "nodes.js", "ui.js")
+PAGES = ("studio.html", "generators.html", "nodes.js", "ui.js", "machines.js")
 
 
 def text(name):
@@ -49,7 +49,8 @@ class Served(unittest.TestCase):
             status, got, body = self.get(path)
             self.assertEqual((status, got), (200, kind), path)
             self.assertTrue(body, path)
-        self.assertEqual(self.get("/ui.js")[0], 200)
+        for script in ("ui", "nodes", "machines"):
+            self.assertEqual(self.get(f"/{script}.js")[0], 200)
 
     def test_fonts_of_the_stylesheets(self):
         for name in ("studio.css", "generators.html"):
@@ -77,8 +78,13 @@ class Consistency(unittest.TestCase):
         html = text("studio.html")
         ids = re.findall(r'\bid="([\w-]+)"', html)
         self.assertEqual(len(ids), len(set(ids)), "doppelte id")
-        used = set(re.findall(r'(?<![\w.])\$\("([\w-]+)"\)', html))
+        used = set(re.findall(r'(?<![\w.])\$\("([\w-]+)"\)', html + text("machines.js")))
         self.assertEqual(used - set(ids), set())
+
+    def test_machines_start_only_after_a_confirmation(self):
+        js = text("machines.js")
+        self.assertEqual(js.count('"plot_start"'), 1)
+        self.assertLess(js.index("if (!yes)"), js.index('"plot_start"'))
 
     def test_thumbnails_match_the_examples(self):
         """No leftovers; a missing picture is fine, the gallery then renders it itself."""
@@ -104,7 +110,7 @@ class WebBuild(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "site"
             build_web.build(out, "https://example.invalid/")
-            for name in ("studio.css", "ui.js", "icons.svg", "LIZENZEN.txt", "thumbs/01_erste_schritte.webp"):
+            for name in ("studio.css", "ui.js", "machines.js", "icons.svg", "LIZENZEN.txt", "thumbs/01_erste_schritte.webp"):
                 self.assertTrue((out / name).is_file(), name)
             self.assertEqual(len(list((out / "fonts").glob("*.woff2"))), 3)
 
