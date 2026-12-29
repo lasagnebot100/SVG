@@ -276,6 +276,8 @@ class ExampleTests(unittest.TestCase):
         variants = {163: ("Form", ("punkte", "striche", "quadrate")), 164: ("Schwerkraft", (-0.2, 0.4)),
                     165: ("Blätter", (5, 34)), 166: ("Spuren", (1, 4)), 167: ("Streifen", (6, 90)),
                     168: ("Vielfaches", (2, 7.5)), 169: ("Raster", (2, 8))}
+        if Image is None:
+            del variants[163]                 # Bilder brauchen Pillow
         live_inputs.set_sensors({"licht": 900, "drehung": 0.2, "taste": 1})
         folder = Path(__file__).resolve().parent.parent / "plotart/sketch/examples"
         for n, (name, values) in variants.items():
