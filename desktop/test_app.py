@@ -15,6 +15,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 
 from PIL import ImageGrab
@@ -41,6 +42,11 @@ def until(what, fn, seconds=60):
             last = exc
         time.sleep(0.5)
     shot("fehler")
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{CDP}/json/list", timeout=5) as r:
+            print("Offene Seiten:", [(p["type"], p["url"][:120]) for p in json.load(r)])
+    except OSError as exc:
+        print("Keine Liste der offenen Seiten:", exc)
     for log in DATA.glob("plotart*.log"):
         print(f"--- {log.name}\n{log.read_text(encoding='utf-8', errors='replace')[-6000:]}")
     raise SystemExit(f"Nicht eingetreten: {what} ({last})")
@@ -143,7 +149,7 @@ def main():
         page.evaluate("(s) => { setCode(s); run(0); }", source)
         page.wait_for_function("() => state.animated", timeout=20000)
         page.evaluate("() => $('tlOut').click()")
-        until("Ausgabefenster", lambda: page.wait_for_timeout(100) or any("ausgabe.html" in p.url for p in page.context.pages))      # nur beim Warten erfährt Playwright von neuen Fenstern
+        until("Ausgabefenster meldet sich beim Studio", lambda: page.evaluate("() => out.viewers") > 0)
         time.sleep(2)
         shot("3-ausgabe")
 

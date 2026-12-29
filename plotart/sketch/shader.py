@@ -141,7 +141,8 @@ class _ModernGL:
             raise ShaderError("Für Shader am Computer wird moderngl gebraucht: pip install moderngl "
                               "(https://moderngl.readthedocs.io). Im Browser-Studio laufen Shader ohne Installation.")
         last = None
-        for kw in ({"require": 330}, {"require": 330, "backend": "egl"}):
+        ways = [{"require": 330}] + ([{"require": 330, "backend": "egl"}] if sys.platform == "linux" else [])      # EGL gibt es nur dort
+        for kw in ways:
             try:
                 self.ctx = moderngl.create_standalone_context(**kw)
                 break

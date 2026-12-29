@@ -63,6 +63,7 @@ namespace PlotartApp
             {
                 e.Handled = true;
                 if (!Own(e.Uri) && !e.Uri.StartsWith("blob:") && !e.Uri.StartsWith("about:")) { OpenOutside(e.Uri); return; }
+                Log.Write("Neues Fenster: " + e.Uri);
                 var wait = e.GetDeferral();
                 try
                 {
@@ -71,6 +72,7 @@ namespace PlotartApp
                     child.Show();
                     await child.Connect(Env);
                     e.NewWindow = child.Web;           // gleiche Sitzung: Die Fenster dürfen miteinander reden
+                    Log.Write("Neues Fenster bereit");
                 }
                 catch (Exception x) { Log.Write("Neues Fenster: " + x); }
                 finally { wait.Complete(); }
