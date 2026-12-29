@@ -90,7 +90,21 @@ git clone https://github.com/lasagnebot100/SVG.git && cd SVG
 python3 -m plotart
 ```
 
-Das **Studio** öffnet sich unter `http://localhost:8765`.
+Das **Studio** öffnet sich unter `http://localhost:8765` und beginnt mit der **Startseite**: lernen oder arbeiten. Oben stehen die Bereiche, der Rest bleibt beim Wechseln offen:
+
+| Bereich | Wofür |
+|---|---|
+| **Start** | Weiterarbeiten, neu beginnen, letzte Werke. Abschaltbar unter Einstellungen › Allgemein. |
+| **Kurse** | Schritt für Schritt lernen |
+| **Arbeiten** | Code oder Bausteine links, Bild in der Mitte, Werkzeuge rechts |
+| **Plotter** | Gerät, Papier und Stifte |
+| **Zahnrad** (ganz links) | Einstellungen: Aussehen, Speichern, Tastenkürzel, Codebausteine, Verbindungen. Sie gelten für plotart, nicht für das offene Werk. |
+
+- **Erklärzeile:** Ganz unten steht zu allem, worüber die Maus fährt, was es ist und was es macht, auch zu Funktionen im Code.
+- **Nummern:** Jedes Beispiel und jedes gespeicherte Werk hat eine Nummer, die beim Umbenennen und Verschieben gleich bleibt. Die Suche findet sie. Gemerkt wird sie in `skizzen/.plotart/.nummern.json`.
+- **Sprache wechseln:** Vor dem Wechsel sagt das Studio, ob sich das Werk übersetzen lässt (p5.js und Processing nach Python, p5.js nach TypeScript, OpenSCAD und Three.js als Modell).
+
+So geht es los:
 
 1. Oben **„Beispiele“** wählen (Taste B, mit Vorschaubildern) oder direkt im Editor losschreiben. Mit **Auto** aktualisiert sich das Bild bei jeder Änderung.
 2. **Würfeln** unter dem Bild nimmt einen neuen Seed, der Würfel über den Reglern würfelt alle Regler.
@@ -1021,7 +1035,7 @@ Die Schriften beruhen auf den **Hershey Fonts** (A. V. Hershey, U.S. National Bu
 
 ## Live-Verbindung: cables und TouchDesigner
 
-Im Studio rechts auf **Verbinden** klicken. plotart legt dort die Dateien für das andere Programm an und zeigt, wer gerade verbunden ist.
+Im Studio das **Zahnrad** öffnen, dann **Verbindungen**. plotart legt dort die Dateien für das andere Programm an und erklärt die Schritte. Der Bereich **Verbinden** rechts neben dem Bild zeigt, wer gerade verbunden ist.
 
 | Richtung | Was läuft |
 |---|---|
@@ -1047,7 +1061,7 @@ if bild:
 
 ## Andere Programme: Zeichnen, Musik, Spiele, VS Code, LEDs
 
-Im Studio rechts unter **Verbinden**. Anleitungen, Beispiele und der Stand der Prüfung für jedes Programm: [docs/programme.md](docs/programme.md).
+Einrichten im Studio unter **Zahnrad › Verbindungen**, das offene Werk bearbeiten rechts unter **Verbinden**. Anleitungen, Beispiele und der Stand der Prüfung für jedes Programm: [docs/programme.md](docs/programme.md).
 
 ```bash
 python3 -m plotart verbinden               # Liste der Programme

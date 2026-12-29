@@ -1,7 +1,7 @@
 """Verbinden: Eine Figur für Unity, Unreal und Godot
 Ein Wächter aus einfachen Körpern, bei jedem Seed ein anderer. Spiele-Programme bekommen die Körper selbst und nicht nur ein Bild: Dort lässt sich die Figur in die Szene stellen, beleuchten und mit den Reglern verändern.
 """
-# Rechts „Verbinden“ > „Unity, Unreal, Godot“ öffnen. Je kleiner „Feinheit“, desto schneller läuft das Spiel.
+# Zahnrad > „Verbindungen“ > „Unity, Unreal, Godot“ öffnen. Je kleiner „Feinheit“, desto schneller läuft das Spiel.
 size(900, 900)
 animation(frames=240, fps=24)
 

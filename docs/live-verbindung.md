@@ -17,7 +17,7 @@ Die erste Nachricht muss `hello` sein. Später darf sie wiederholt werden, um et
 
 - `want`: was plotart schicken soll. Fehlt es, kommt nur der Zustand.
 - `format`: `png`, `jpeg` oder `webp`
-- `token`: nur nötig, wenn plotart mit `--host 0.0.0.0` läuft. Es steht dann beim Start im Terminal und im Bereich „Verbinden“.
+- `token`: nur nötig, wenn plotart mit `--host 0.0.0.0` läuft. Es steht dann beim Start im Terminal und in den Einstellungen unter „Verbindungen“.
 
 ## An plotart
 

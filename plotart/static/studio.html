@@ -1866,21 +1866,21 @@ async function newFromNodes() {
   NodeEditor.startNew();
 }
 const NEW_ITEMS = [
-  { label: "Neue Skizze", icon: "image", fn: () => newSketch("bild"), words: "bild" },
-  { label: "Neue Animation", icon: "film", fn: () => newSketch("animation") },
-  { label: "Neu aus Bausteinen", icon: "workflow", fn: newFromNodes, words: "node" },
-  { label: "Neuer Shader (GPU)", icon: "zap", fn: () => newSketch("shader"), words: "glsl" },
+  { label: "Neue Skizze", icon: "image", hint: "Beginnt mit wenigen Zeilen Python, die ein stehendes Bild zeichnen.", fn: () => newSketch("bild"), words: "bild" },
+  { label: "Neue Animation", icon: "film", hint: "Beginnt mit einer kurzen Vorlage, die sich bewegt.", fn: () => newSketch("animation") },
+  { label: "Neu aus Bausteinen", icon: "workflow", hint: "Kästchen verbinden statt Code schreiben. Der Code entsteht von selbst.", fn: newFromNodes, words: "node" },
+  { label: "Neuer Shader (GPU)", icon: "zap", hint: "Jeder Bildpunkt wird von der Grafikkarte berechnet, geschrieben in GLSL. Für Fortgeschrittene.", fn: () => newSketch("shader"), words: "glsl" },
 ];
 const MOD = /Mac|iP/.test(navigator.platform) ? "⌘ " : "Strg ";
 async function fileMenu() {
   await refreshFiles();
   const items = [{ head: "Neu" }, ...NEW_ITEMS, "-",
-    { label: "Speichern", icon: "save", kbd: MOD + "S", fn: () => save(false) }];
-  if (DESKTOP) items.push({ label: "Speichern unter …", icon: "file-plus", kbd: "⇧ " + MOD + "S", fn: () => save(true) });
-  if (DESKTOP && state.file) items.push({ label: "Frühere Fassungen", icon: "history", info: state.versions?.length ? String(state.versions.length) : "keine",
+    { label: "Speichern", icon: "save", kbd: MOD + "S", hint: "Schreibt dieses Werk in deinen Skizzen-Ordner.", fn: () => save(false) }];
+  if (DESKTOP) items.push({ label: "Speichern unter …", icon: "file-plus", kbd: "⇧ " + MOD + "S", hint: "Legt eine Kopie unter neuem Namen an, die alte Datei bleibt.", fn: () => save(true) });
+  if (DESKTOP && state.file) items.push({ label: "Frühere Fassungen", icon: "history", hint: "Alles, was schon einmal gespeichert war. Damit holst du zurück, was verloren ging.", info: state.versions?.length ? String(state.versions.length) : "keine",
     disabled: !state.versions?.length, fn: historyMenu });
   items.push(...Werkbank.fileItems());
-  items.push({ label: "Vom Gerät öffnen …", icon: "folder-open", fn: () => $("fileIn").click() });
+  items.push({ label: "Vom Gerät öffnen …", icon: "folder-open", hint: "Eine Skizze, ein Projekt oder ein Bild, in dem der Code steckt.", fn: () => $("fileIn").click() });
   if (DESKTOP) {
     items.push("-", { head: "Zuletzt geändert" });
     for (const f of (state.files || []).slice(0, 8)) items.push({ label: f, icon: "file", info: state.numbers[f] ? "Nr. " + state.numbers[f] : undefined, sel: f === state.file, fn: () => openFile(f) });
@@ -2995,6 +2995,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
 <script src="druck.js"></script>
 <script src="desktop.js"></script>
 <script src="rahmen.js"></script>
+<script src="hinttexts.js"></script>
 <script src="start.js"></script>
 </body>
 </html>

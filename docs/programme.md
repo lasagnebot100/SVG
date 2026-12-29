@@ -1,6 +1,6 @@
 # plotart mit anderen Programmen verbinden
 
-Alles startet im Studio rechts unter **Verbinden**. Dort legt plotart die nötigen Dateien an und zeigt die Schritte. Ohne Studio geht es mit `python -m plotart verbinden <programm>`.
+Eingerichtet wird jedes Programm einmal: im Studio das **Zahnrad** öffnen, dann **Verbindungen**. Dort legt plotart die nötigen Dateien an und zeigt die Schritte. Der Bereich **Verbinden** rechts neben dem Bild führt auch dorthin. Ohne Studio geht es mit `python -m plotart verbinden <programm>`.
 
 | Programm | Was geht | Geprüft |
 |---|---|---|

@@ -141,6 +141,7 @@ window.UI = (() => {
     b.className = "item" + (it.sel ? " sel" : "");
     if (it.href) b.href = it.href; else b.type = "button";
     if (it.disabled) b.disabled = true;
+    if (it.hint) b.dataset.hint = `${it.label}: ${it.hint}`;                   // für die Erklärzeile
     b.innerHTML = (it.icon ? icon(it.icon) : "") + `<span>${esc(it.label)}</span>` + (it.info ? `<small>${esc(it.info)}</small>` : "") +
       (it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : "");
     return b;
@@ -275,9 +276,10 @@ window.UI = (() => {
   }
   function drawTiles() {
     const grid = $("galGrid"), q = $("galSearch").value.trim(); grid.innerHTML = ""; gal.queue = [];
-    const list = [...(gal.list[gal.lang] || [])].sort((a, b) => nr(a) - nr(b))
+    const asked = Number(q.replace(/^nr\.?\s*/i, "")) || 0;          // die gesuchte Nummer steht vor allen anderen Treffern
+    const list = [...(gal.list[gal.lang] || [])].sort((a, b) => (nr(b) === asked) - (nr(a) === asked) || nr(a) - nr(b))
       .filter(ex => (q || gal.cat === "Alle" || gal.lang !== "python" || category(ex) === gal.cat) &&
-                    (!q || nr(ex) === Number(q.replace(/^nr\.?\s*/i, "")) || matches(ex.title + " " + ex.name + " " + ex.source.slice(0, 700), q)));
+                    (!q || nr(ex) === asked || matches(ex.title + " " + ex.name + " " + ex.source.slice(0, 700), q)));
     for (const ex of list) {
       const b = document.createElement("button"); b.className = "tile"; b.type = "button";
       const m = /^([^:–]{2,24}):\s*(.+)$/.exec(ex.title), rest = m ? m[2] : ex.title;
