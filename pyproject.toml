@@ -32,6 +32,7 @@ include = ["plotart*"]
 [tool.setuptools.package-data]
 plotart = [
     "CHANGELOG.md",
+    "pypi_names.txt",
     "static/*.html",
     "static/*.js",
     "static/*.css",

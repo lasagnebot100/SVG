@@ -1,0 +1,34 @@
+/* Einrichtung und Python-Pakete (setup.js) */
+.su h3 { font-size: 13.5px; margin: 22px 0 8px; }
+.su-lead { margin: 0 0 6px; max-width: 68ch; }
+.su-small, .su-note, .su-row p, .su-parts small { color: var(--muted); font-size: 12.5px; }
+.su-list, .su-parts { list-style: none; margin: 0; padding: 0; }
+.su-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+.su-row > div:not(.su-acts) { flex: 1; min-width: 0; }
+.su-row p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.su-row .su-note { color: var(--ink); }
+.su-row.found { background: var(--accent-soft); }
+.su-state { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--raise); color: var(--muted); flex: none; }
+.su-row.ok .su-state { color: var(--ok); }
+.su-row.teil .su-state, .su-row.alt .su-state { background: var(--accent-soft); color: var(--ink); }
+.su-word { color: var(--muted); }
+.su-row.ok .su-word { color: var(--ok); }
+.su-acts { display: flex; gap: 6px; flex: none; align-items: center; }
+.su details { border-bottom: 1px solid var(--line); }
+.su summary { padding: 10px 6px; cursor: pointer; font-weight: 500; }
+.su details .su-row:last-child { border-bottom: 0; }
+.su-parts li { padding: 4px 6px; }
+.su-parts li.fehlt { color: var(--err); }
+.su-search { display: flex; align-items: center; gap: 8px; margin: 16px 0 4px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); }
+.su-search:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+.su-search input { flex: 1; min-width: 0; height: 36px; border: 0; background: none; color: inherit; font: inherit; outline: none; }
+.su-cmd { display: flex; gap: 8px; align-items: center; padding: 6px; }
+.su-cmd code { flex: 1; font: 12.5px var(--mono); user-select: all; }
+.su-start { display: flex; gap: 16px; align-items: center; }
+.su-start > div:first-child { flex: 1; }
+.su-start p { margin: 2px 0 0; color: var(--muted); }
+.su-dialog { width: min(720px, 94vw); height: min(760px, 88vh); padding: 0; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.su-dialog[open] { display: flex; flex-direction: column; }
+.su-dialog header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 10px 22px; border-bottom: 1px solid var(--line); }
+.su-dialog h2 { margin: 0; font-size: 16px; }
+.su-dialog > div { overflow: auto; padding: 16px 22px 24px; }

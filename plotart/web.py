@@ -397,6 +397,9 @@ class Handler(BaseHTTPRequestHandler):
         if cmd.startswith("desktop_"):             # only inside plotart.exe
             from .desktop import run_command
             return run_command(cmd, req, self)
+        if cmd.startswith("setup_"):
+            from .setup_check import run_command
+            return run_command(cmd, req, self.sketches.dir)
         from .languages import desktop
         if cmd in desktop.COMMANDS:
             return desktop.run_command(cmd, req, self.sketches.dir / "daten")

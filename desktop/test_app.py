@@ -18,8 +18,11 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from PIL import ImageGrab
 from playwright.sync_api import sync_playwright
+
+from plotart.setup_check import PROGRAMS
 
 SETUP, SHOTS = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
 LOCAL = Path(os.environ["LOCALAPPDATA"])
@@ -174,12 +177,33 @@ def main():
             page.click("dialog[open] .primary", timeout=1500)                      # öffnen, dann vielleicht „Änderungen verwerfen?“
         until("Projekt geöffnet", opened, 30)
 
-        step("Paket nachinstallieren")
-        page.evaluate("() => { window.fertig = null; }")
-        t = call(page, "desktop_package_add", {"name": "colorcet"})
-        t = until("Paket geladen", lambda: (s := call(page, "desktop_task"))["state"] != "running" and s, 120)
+        step("Einrichtung: prüfen und ein Programm über winget installieren")
+        s = call(page, "setup_status")
+        print([(p["key"], p["state"], p.get("found")) for p in s["programs"]], "winget:", s["winget"])
+        assert all(p["version"] for p in s["parts"]), s["parts"]
+        print(call(page, "setup_graphics"))
+        assert s["winget"], "winget fehlt auf dem Testrechner"
+        for key, p in PROGRAMS.items():
+            if p["winget"]:
+                r = subprocess.run(["winget", "show", "--id", p["winget"], "--exact", "--source", "winget", "--disable-interactivity"],
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+                assert r.returncode == 0, (p["winget"], r.stdout[-500:])
+        page.evaluate("() => Setup.open('einrichtung', 'openscad')")
+        page.wait_for_selector("#su-openscad.found", timeout=60000)
+        shot("4b-einrichtung")
+        call(page, "setup_install", {"key": "openscad"})
+        t = until("OpenSCAD installiert", lambda: (t := call(page, "setup_task"))["state"] != "running" and t, 300)
         assert t["state"] == "done", t
-        call(page, "desktop_packages_reload")
+        assert call(page, "setup_status", {"key": "openscad"})["program"]["state"] == "ok"
+        page.click(".su-dialog header button")
+
+        step("Paket suchen und hinzufügen")
+        page.evaluate("() => { setCode('import colorcet\\nsize(50, 50)'); Setup.open('pakete'); }")
+        page.click(".su-need [data-pack=colorcet]", timeout=30000)
+        page.click("dialog[open] .primary", timeout=30000)
+        page.wait_for_selector(".su-need", state="detached", timeout=120000)
+        shot("4c-pakete")
+        page.click(".su-dialog header button")
         r = call(page, "sketch_run", {"source": "import colorcet\nsize(50, 50)\nprint('PAKET', len(colorcet.fire))"})
         assert "PAKET 256" in str(r.get("log")), r
 

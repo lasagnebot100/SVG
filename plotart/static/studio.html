@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="extras.css">
 <link rel="stylesheet" href="werkbank.css">
 <link rel="stylesheet" href="druck.css">
+<link rel="stylesheet" href="setup.css">
 </head>
 <body data-lang="python">
 <header class="top">
@@ -2003,7 +2004,7 @@ function openPalette() {
     { label: "Nur das Bild zeigen", icon: "maximize", fn: UI.soloImage, words: "editor ausblenden vollbild fokus" },
     { label: "Ganzes Bild einpassen", icon: "maximize", kbd: "0", fn: zoomFit, words: "zoom" },
     ...THEMES.map(([k, label, ic]) => ({ label: "Aussehen: " + label.toLowerCase(), icon: ic, fn: () => UI.setTheme(k), words: "theme farbschema dark light" })),
-    ...Langs.commands(), ...Desktop.commands(),
+    ...Langs.commands(), ...Desktop.commands(), ...(DESKTOP ? Setup.commands() : []),
     { label: "Hilfe und Tastenkürzel", icon: "circle-help", kbd: "F1", fn: () => $("help").click(), words: "funktionen shortcuts" },
     { label: "Was ist neu?", icon: "sparkles", fn: openNews, words: "version neuigkeiten changelog update" },
   ].filter(Boolean);
@@ -2952,7 +2953,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
   loadFavorites();
   if (DESKTOP) { refreshAssets(); refreshHistory(); }
   Werkbank.started(saved);
-  if (DESKTOP) Desktop.start();
+  if (DESKTOP) Desktop.start().then(Setup.start);
 })();
 </script>
 <script src="machines.js"></script>
@@ -2960,5 +2961,6 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
 <script src="apps.js"></script>
 <script src="druck.js"></script>
 <script src="desktop.js"></script>
+<script src="setup.js"></script>
 </body>
 </html>

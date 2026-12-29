@@ -15,6 +15,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import importlib
+import importlib.metadata as metadata
 import json
 import os
 import re
@@ -46,7 +47,7 @@ def active() -> bool:
 def install_hint(*packages: str) -> str:
     """How to get a missing Python package: in the Windows program there is no command line."""
     if active():
-        return "im Datei-Menü unter „Python-Paket hinzufügen“ laden: " + ", ".join(packages)
+        return "in den Einstellungen unter „Python-Pakete“ laden: " + ", ".join(packages)
     return "pip install " + " ".join(packages)
 
 
@@ -205,23 +206,71 @@ def load_update() -> dict:
 
 
 # ------------------------------------------------------------------------- Python packages
+def bundled() -> list[str]:
+    """name==number of everything that came with plotart.exe."""
+    here = str(Path(__file__).resolve().parent.parent)
+    return sorted({f"{d.metadata['Name']}=={d.version}" for d in metadata.distributions(path=[here])
+                   if d.metadata["Name"] and d.metadata["Name"].lower() not in ("plotart", "pip", "setuptools", "wheel")})
+
+
+def _modules(name: str) -> list[str]:
+    """What a package in the user's folder is called in an import."""
+    wanted = re.sub(r"[-_.]+", "-", re.split(r"[\[=<>~!]", name)[0]).lower()
+    for d in metadata.distributions(path=[str(packages_dir())]):
+        if re.sub(r"[-_.]+", "-", d.metadata["Name"] or "").lower() == wanted:
+            found = {f.parts[0] for f in d.files or () if len(f.parts) == 2 and f.name == "__init__.py"}
+            found |= {f.name.split(".")[0] for f in d.files or () if len(f.parts) == 1 and f.suffix in (".py", ".pyd", ".so")}
+            return sorted(m for m in found if not m.startswith("_") and m not in ("tests", "test", "docs", "examples"))[:3]
+    return []
+
+
+def _try_import(name: str) -> str | None:
+    """Import it once in a process of its own; the message if that fails."""
+    modules = _modules(name)
+    if not modules:
+        return None
+    code = f"import sys, importlib; sys.path.append({str(packages_dir())!r}); [importlib.import_module(m) for m in {modules!r}]"
+    try:
+        p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           stdin=subprocess.DEVNULL, timeout=120)
+    except subprocess.TimeoutExpired:
+        return None                                # big ones need long the first time, that is no error
+    lines = [x for x in p.stderr.splitlines() if x.strip()]
+    return (lines[-1] if lines else "unbekannter Fehler") if p.returncode else None
+
+
 def add_package(name: str) -> dict:
-    """pip install into the user's own package folder."""
+    """pip install into the user's own package folder, with versions that go with the ones plotart brings along."""
     name = name.strip()
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9,._-]+\])?([=<>~!]=?[A-Za-z0-9.*]+)?", name):
         raise DesktopError("Bitte nur den Namen eines Pakets eingeben, zum Beispiel scipy")
     folder = packages_dir()
     folder.mkdir(parents=True, exist_ok=True)
+    fixed = folder / "mitgeliefert.txt"
+    fixed.write_text("\n".join(bundled()) + "\n", encoding="utf-8")
     # only finished packages (wheels): building from source would need a compiler
-    p = subprocess.run([sys.executable, "-m", "pip", "install", "--target", str(folder), "--upgrade", "--only-binary", ":all:",
-                        "--no-warn-script-location", "--disable-pip-version-check", "--no-input", name],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
-    if p.returncode:
-        lines = [x for x in (p.stderr or p.stdout).splitlines() if x.strip()]
+    p = subprocess.Popen([sys.executable, "-u", "-m", "pip", "install", "--target", str(folder), "--upgrade", "--only-binary", ":all:",
+                          "--constraint", str(fixed), "--no-warn-script-location", "--disable-pip-version-check", "--no-input",
+                          "--progress-bar", "off", name],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
+    lines = []
+    for line in p.stdout:
+        if not line.strip():
+            continue
+        lines.append(line.strip())
+        if m := re.match(r"Downloading (\S+?)-\d\S* \((.+?)\)", line.strip()):
+            TASK.set(text=f"{m[1].replace('_', '-')} wird geladen ({m[2].replace('.', ',')})")
+        elif line.startswith("Installing"):
+            TASK.set(text=f"„{name}“ wird installiert")
+    if p.wait():
+        if any("conflicting dependencies" in x or "ResolutionImpossible" in x for x in lines):
+            raise DesktopError(f"„{name}“ passt nicht zu den Paketen, die plotart mitbringt. Es wurde nichts verändert.")
         if any("No matching distribution" in x or "Could not find a version" in x for x in lines):
             raise DesktopError(f"„{name}“ gibt es auf pypi.org nicht oder nicht fertig für Windows.")
-        raise DesktopError("Das Paket ließ sich nicht installieren: " + (lines[-1] if lines else "unbekannter Fehler"))
-    return {"package": name}
+        errors = [x for x in lines if x.startswith("ERROR")] or lines
+        raise DesktopError("Das Paket ließ sich nicht installieren: " + (errors[-1] if errors else "unbekannter Fehler"))
+    TASK.set(text=f"„{name}“ wird ausprobiert")
+    return {"package": name, "modules": _modules(name), "problem": _try_import(name)}
 
 
 def use_packages():

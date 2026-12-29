@@ -30,8 +30,8 @@ Das Programm fragt beim Start und dann alle sechs Stunden bei GitHub nach der ne
 
 ## Was die App nicht mitbringt
 
-- **Eigene Programme** für Processing, R, Blender, OpenSCAD, openFrameworks und Java (Kotlin) müssen wie bisher installiert sein.
-- **NDI und Ableton Link** dürfen wegen ihrer Lizenzen nicht dabei sein. Nachladen: Datei-Menü, „Python-Paket hinzufügen“, `ndi-python` bzw. `LinkPython-extern`.
+- **Eigene Programme** für Processing, R, Blender, OpenSCAD, openFrameworks und Java (Kotlin). Der Abschnitt „Einrichtung“ zeigt, was fehlt, und installiert es auf Wunsch.
+- **NDI und Ableton Link** dürfen wegen ihrer Lizenzen nicht dabei sein. Nachladen: Einstellungen, „Python-Pakete“, `ndi-python` bzw. `LinkPython-extern`.
 
 ## Testliste
 
