@@ -260,6 +260,7 @@
         <p class="empty">Live-Verbindung: Skizze speichern und im Add-on (Seitenleiste › plotart) dieselbe Datei wählen.
           Mit „Automatisch neu laden“ aktualisiert jede Speicherung hier sofort Blender.</p></div></details>
     </div>
+    <div class="panel" id="panel-connect"></div>
   </aside>
   <nav class="rail" aria-label="Bereiche">
     <button class="phone-only" id="railCode"><svg class="ic"><use href="icons.svg#code-xml"/></svg>Code</button>
@@ -267,6 +268,7 @@
     <button data-panel="favs" class="py-only"><svg class="ic"><use href="icons.svg#star"/></svg>Favoriten<span class="badge" id="favCount"></span></button>
     <button data-panel="data" class="desktop-only py-only"><svg class="ic"><use href="icons.svg#database"/></svg>Daten</button>
     <button data-panel="export"><svg class="ic"><use href="icons.svg#download"/></svg>Export</button>
+    <button data-panel="connect" class="desktop-only py-only"><svg class="ic"><use href="icons.svg#arrow-left-right"/></svg>Verbinden<span class="badge" id="connectCount"></span></button>
   </nav>
 </main>
 <footer class="status" id="status"></footer>
@@ -1372,6 +1374,7 @@ function connectEvents() {
     else if (m.type === "play") setPlaying(true);
     else if (m.type === "pause") setPlaying(false);
     else if (m.type === "live") { if (!!m.value !== live.on) $("tlLive").click(); }
+    else if (m.type === "live_clients") Connect.refresh();
     else if (m.type === "hello" && m.osc) appendLog(`OSC: ${m.osc}\n`, "muted");
   };
 }
@@ -1738,6 +1741,8 @@ function openPalette() {
     py && { label: "Als Web-Seite teilen", icon: "globe", fn: () => openExport("exWeb"), words: "export html" },
     py && DESKTOP && { label: "Nach Blender exportieren", icon: "cuboid", fn: () => openExport("exBlender"), words: "3d" },
     py && !$("exp3d").hidden && { label: "3D-Modell exportieren", icon: "box", fn: () => openExport("ex3d"), words: "gltf obj" },
+    py && DESKTOP && { label: "Mit cables verbinden", icon: "arrow-left-right", fn: () => Connect.open("cables"), words: "live textur regler patch" },
+    py && DESKTOP && { label: "Mit TouchDesigner verbinden", icon: "arrow-left-right", fn: () => Connect.open("touchdesigner"), words: "live top chop regler" },
     { label: "Nur das Bild zeigen", icon: "maximize", fn: UI.soloImage, words: "editor ausblenden vollbild fokus" },
     { label: "Ganzes Bild einpassen", icon: "maximize", kbd: "0", fn: zoomFit, words: "zoom" },
     ...THEMES.map(([k, label, ic]) => ({ label: "Aussehen: " + label.toLowerCase(), icon: ic, fn: () => UI.setTheme(k), words: "theme farbschema dark light" })),
@@ -2646,5 +2651,6 @@ if (DESKTOP) {
 })();
 </script>
 <script src="machines.js"></script>
+<script src="connect.js"></script>
 </body>
 </html>

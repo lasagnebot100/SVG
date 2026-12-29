@@ -362,7 +362,7 @@ class Hub:
         if kind == "hello":
             self._configure(c, msg)
         elif kind == "param":
-            self._set_params(c, {msg.get("name"): msg.get("value")})
+            self._set_params(c, {str(msg.get("name")): msg.get("value")})
         elif kind == "params" and isinstance(msg.get("values"), dict):
             self._set_params(c, msg["values"])
         elif kind == "values" and isinstance(msg.get("values"), dict):

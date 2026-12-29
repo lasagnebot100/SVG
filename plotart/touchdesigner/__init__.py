@@ -143,3 +143,11 @@ def _err(err: dict | None) -> str | None:
 def callbacks_template() -> str:
     """Text of the Script TOP callbacks DAT (see script_top_callbacks.py)."""
     return (Path(__file__).parent / "script_top_callbacks.py").read_text(encoding="utf-8")
+
+
+def live_script(port: int = 8765) -> str:
+    """The script that builds the block "plotart" inside TouchDesigner (td_build.py with td_core.py inside)."""
+    here = Path(__file__).parent
+    core = (here / "td_core.py").read_text(encoding="utf-8")
+    build = (here / "td_build.py").read_text(encoding="utf-8")
+    return build.replace("PORT = 8765", f"PORT = {int(port)}", 1).replace('CORE = ""', f"CORE = {core!r}", 1)
