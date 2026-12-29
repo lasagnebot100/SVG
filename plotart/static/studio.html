@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="werkbank.css">
 <link rel="stylesheet" href="druck.css">
 <link rel="stylesheet" href="rahmen.css">
+<link rel="stylesheet" href="plotter.css">
 </head>
 <body data-lang="python">
 <header class="top">
@@ -252,11 +253,12 @@
         <div class="vidmsg" id="serResult"></div></div></details>
 
       <details class="exp py-only" name="export" id="exPlot"><summary><svg class="ic"><use href="icons.svg#pen-tool"/></svg><b>Plotter</b><small>Direkt zeichnen oder als Datei</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
+        <button class="btn primary wide" id="plotOpen" title="Papier, Stifte, Linien und Gerät einstellen, Vorschau ansehen und zeichnen">Zum Bereich „Plotter“</button>
+        <h3>Schnell als Datei</h3>
         <div class="field"><label for="penWidth"><span>Stiftbreite (mm)</span></label><input type="number" id="penWidth" min="0.05" max="3" step="0.05" value="0.45"></div>
         <label class="check" title="Linien, die von später gezeichneten Flächen verdeckt sind, werden nicht geplottet (3D, überlappende Formen)">
           <input type="checkbox" id="hiddenLines"> Verdeckte Linien entfernen</label>
-        <button class="btn primary wide" id="expPlot" title="Nur Linien, optimiert, eine Ebene pro Farbe">Plotter-SVG speichern</button>
-        <button class="btn wide" id="plotOpen" style="margin-top:8px" title="Simulation ansehen und mit AxiDraw, iDraw oder GRBL-Gerät zeichnen">Simulieren und zeichnen …</button></div></details>
+        <button class="btn wide" id="expPlot" title="Nur Linien, optimiert, eine Ebene pro Farbe, in der Größe des Werks">Plotter-SVG speichern</button></div></details>
 
       <details class="exp py-only" name="export" id="exLaser"><summary><svg class="ic"><use href="icons.svg#zap"/></svg><b>Laser und Schneideplotter</b><small>SVG in echter Größe</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
         <div class="field"><label for="cutKind"><span>Datei für</span></label><select id="cutKind">
@@ -424,68 +426,6 @@
     <button class="btn" id="cmpSave"><svg class="ic"><use href="icons.svg#download"/></svg>Als Bild speichern</button>
     <button class="btn icon" id="cmpClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
   <div id="cmpGrid"></div>
-</div>
-<div class="overlay" id="plotOverlay" role="dialog" aria-label="Zeichnen und lasern">
-  <header><h2 id="plotTitle">Zeichnen</h2><span class="grow"></span>
-    <button class="btn icon" id="plotClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
-  <div class="plot">
-    <div class="plotsim"><iframe id="plotSim" sandbox="allow-scripts" aria-label="Simulation"></iframe><div class="plotnote" id="plotNote" role="status"></div></div>
-    <div class="plotside">
-      <form class="plotform" id="plotForm" autocomplete="off">
-        <div class="field"><label for="plotDevice"><span>Gerät</span></label><select id="plotDevice"></select></div>
-        <div class="field desktop-only"><label for="plotPort"><span>Anschluss</span><button type="button" class="btn small" id="plotPorts">Neu suchen</button></label><select id="plotPort"></select>
-          <div class="help" id="plotPortHelp"></div></div>
-        <div id="plotPens">
-          <h3>Stifte</h3>
-          <div class="field"><label for="plotSet"><span>Stift</span></label><select id="plotSet"><option value="">Eigener, Breite eingeben</option></select><div class="help" id="plotSetHelp"></div></div>
-          <label class="check" id="plotSetRow" hidden><input type="checkbox" id="plotSetColors"> Nur Farben aus diesem Set</label>
-          <div class="row2">
-            <div class="field"><label for="plotFill"><span>Flächen füllen</span></label><select id="plotFill"><option value="">Nein, nur Umriss</option></select></div>
-            <div class="field"><label for="plotSpacing"><span>Abstand (mm)</span></label><input type="number" id="plotSpacing" min="0.2" max="50" step="0.1" placeholder="nach Farbe"></div>
-          </div>
-          <div class="row2">
-            <div class="field"><label for="plotPenWidth"><span>Stiftbreite (mm)</span></label><input type="number" id="plotPenWidth" min="0.05" max="3" step="0.05" value="0.45"></div>
-            <div class="field"><label for="plotMaxPens"><span>Höchstens Stifte</span></label><input type="number" id="plotMaxPens" min="1" max="50" placeholder="alle"></div>
-          </div>
-          <div class="field"><label for="plotFont"><span>Text in Einstrich-Schrift</span></label><select id="plotFont"><option value="">Text weglassen</option></select></div>
-          <label class="check"><input type="checkbox" id="plotHidden"> Verdeckte Linien entfernen</label>
-          <label class="check" title="So nimmt keine helle Spitze dunkle Tinte auf"><input type="checkbox" id="plotLight"> Helle Stifte zuerst</label>
-          <label class="check" title="Jeder Stift zeichnet Kreuze in die Ecken. Liegen sie übereinander, sitzt er richtig."><input type="checkbox" id="plotMarks"> Passkreuze in den Ecken</label>
-          <div class="row2">
-            <div class="field"><label for="plotRepeat"><span>Durchgänge je Linie</span></label><input type="number" id="plotRepeat" min="1" max="5" step="1" value="1"></div>
-            <div class="field"><label for="plotFrom"><span>Ab Linie</span></label><input type="number" id="plotFrom" min="1" step="1" value="1" title="Beim ersten Stift erst ab dieser Linie zeichnen, etwa nach einem Stopp"></div>
-          </div>
-        </div>
-        <div id="plotLaser">
-          <h3>Vorgänge</h3>
-          <div class="lasergrid" id="laserGrid"></div>
-          <label class="check"><input type="checkbox" id="laserCutAll"> Alle Linien schneiden</label>
-        </div>
-        <h3>Lage</h3>
-        <div class="field"><label for="plotRotate"><span>Drehen</span></label><select id="plotRotate"><option value="">Nur wenn es sonst nicht passt</option><option value="1">Um 90°</option><option value="0">Nie</option></select></div>
-        <div class="row2">
-          <div class="field"><label for="plotX"><span>Abstand links (mm)</span></label><input type="number" id="plotX" step="1" value="0"></div>
-          <div class="field"><label for="plotY"><span id="plotYLabel">Abstand oben (mm)</span></label><input type="number" id="plotY" step="1" value="0"></div>
-        </div>
-        <details class="keylist" id="plotMachine"><summary>Gerät anpassen</summary><div id="machineFields"></div></details>
-      </form>
-      <div class="plotinfo" id="plotInfo"></div>
-      <div class="plotrun" id="plotRun" hidden>
-        <b id="runState"></b><div class="progress"><i id="runBar"></i></div><div class="vidmsg" id="runMsg"></div>
-        <button class="btn wide" id="runPause">Pause</button>
-        <button class="btn primary wide" id="runResume" hidden>Weiter</button>
-        <button class="btn wide" id="runHome" hidden>Zum Nullpunkt zurückfahren</button>
-        <button class="btn wide" id="runAgain" hidden>Ab dieser Stelle neu vorbereiten</button>
-        <button class="btn wide" id="runDone" hidden>Fertig</button>
-      </div>
-      <div class="plotacts" id="plotActs">
-        <button class="btn primary wide desktop-only" id="plotStart">Zeichnen …</button>
-        <div class="row2"><button class="btn desktop-only" id="plotFrame" title="Fährt nur den Umriss ab, Stift oben bzw. Laser aus">Umriss abfahren …</button>
-        <button class="btn" id="plotGcode" title="G-Code für GRBL-Geräte und DrawCore">G-Code speichern</button></div>
-      </div>
-      <button class="btn stop wide" id="runStop" hidden>Sofort stoppen</button>
-    </div>
-  </div>
 </div>
 <div class="overlay" id="printOverlay" role="dialog" aria-label="Kunstdruck">
   <header><h2>Kunstdruck</h2>
@@ -2026,7 +1966,7 @@ function openPalette() {
     py && { label: "Als SVG speichern", icon: "image", fn: () => $("expSvg").click(), words: "export vektor" },
     state.animated && py && { label: "Animation exportieren", icon: "film", fn: () => openExport("exVideo"), words: "video mp4 gif" },
     py && { label: "Für den Plotter exportieren", icon: "pen-tool", fn: () => openExport("exPlot"), words: "stift linien" },
-    py && { label: "Simulieren und zeichnen", icon: "pen-tool", fn: () => Machines.open("stift"), words: "plotter axidraw idraw grbl gerät" },
+    py && { label: "Plotter: einstellen und zeichnen", icon: "pen-tool", fn: () => Machines.open("stift"), words: "plotter axidraw idraw grbl gerät papier stift simulieren testblatt" },
     py && { label: "Simulieren und lasern", icon: "zap", fn: () => Machines.open("laser"), words: "laser grbl gerät" },
     py && { label: "Für Laser oder Schneideplotter speichern", icon: "zap", fn: () => openExport("exLaser"), words: "export svg folie cricut" },
     py && { label: "Für den 3D-Druck speichern", icon: "cuboid", fn: () => openExport("exPrint"), words: "export stl relief lithophanie" },
@@ -2094,7 +2034,7 @@ document.addEventListener("keydown", (e) => {
   else if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(e.shiftKey); }
   else if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); fileMenu(); }
   else if (e.key === "F1") { e.preventDefault(); $("help").click(); }
-  else if (e.key === "Escape") { $("drawer").classList.remove("on"); Machines.close(); if ($("vOverlay").classList.contains("on")) $("vClose").click(); UI.closeGallery(); }
+  else if (e.key === "Escape") { $("drawer").classList.remove("on"); if ($("vOverlay").classList.contains("on")) $("vClose").click(); UI.closeGallery(); }
   else if (!typing && e.key.toLowerCase() === "v" && !mod && py) { e.preventDefault(); $("variants").click(); }
   else if (!typing && e.key.toLowerCase() === "f" && !mod && py) { e.preventDefault(); saveFavorite(null); }
   else if (!typing && state.animated) {
@@ -2995,6 +2935,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
 <script src="druck.js"></script>
 <script src="desktop.js"></script>
 <script src="rahmen.js"></script>
+<script src="plotter.js"></script>
 <script src="start.js"></script>
 </body>
 </html>

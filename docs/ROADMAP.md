@@ -231,7 +231,8 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 ## 🔄 A – Plotter zu Ende denken (Version 1.28.0, Paket `plotart/machines`, Beispiele 180–182)
 
 - ✅ Direkt plotten (AxiDraw, iDraw, GRBL) per Kommandozeile und Server-Befehl: Start mit Bestätigung, Pause, Fortsetzen, Sofortstopp, Stiftwechsel pro Farbe, Zeitschätzung pro Ebene
-- ✅ Bedienung im Studio (seit 1.29.0, `static/machines.js`): Simulation, Probelauf ohne Gerät, Start nur mit Bestätigung, Stopp jederzeit
+- ✅ Bedienung im Studio (seit 1.29.0): Simulation, Probelauf ohne Gerät, Start nur mit Bestätigung, Stopp jederzeit
+- ✅ Eigener Bereich „Plotter“ (`static/plotter.js`): Papier, Ränder, Stiftdurchgänge, Aufräumen, Prüfungen, Testblätter, Vorschau in echter Größe
 - ⬜ Test an echten Geräten (bisher nur simuliert)
 - ✅ Plot-Simulation: Vorschau Strich für Strich, inklusive Leerfahrten (`--vorschau`)
 - ✅ Flächen automatisch füllen: Schraffur, Kreuzschraffur, Spirale, Konturen, Punkte (pro Farbe einstellbar), `fill_lines()`

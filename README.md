@@ -69,7 +69,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **185 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
-- **Plotter, Laser und 3D-Druck:** AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker
+- **Eigener Plotter-Bereich, dazu Laser und 3D-Druck:** Papier, Ränder, Stiftdurchgänge, Prüfung und maßstabsgetreue Vorschau; AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
 ## Windows-App
@@ -928,12 +928,23 @@ python3 -m plotart druck --profil-holen fogra51                                 
 
 > Die Geräte-Ansteuerung ist bisher **nur an simulierten Steuerungen getestet**, noch nicht an echten Geräten.
 
-**Im Studio:** unter **„Exportieren“**:
+**Im Studio: der Bereich „Plotter“.** Links liegt das Blatt so, wie es gezeichnet wird, auf Wunsch in echter Größe. Rechts führen sechs Schritte vom Werk zum fertigen Blatt:
 
-- **Plotter › Simulieren und zeichnen …** zeigt das fertige Blatt und spielt den Weg des Stifts ab, mit Zeit je Stift. Gerät, Füllung, Stifte und Lage stehen daneben. **Zeichnen …** startet erst nach deiner Bestätigung; Pause und **Sofort stoppen** sind immer sichtbar, auch bei geschlossenem Fenster.
-- **Laser und Schneideplotter** speichert die Datei oder steuert einen GRBL-Laser an. Leistung, Tempo und Durchgänge wählst du selbst; zum Starten tippst du „laser“ ein.
-- **3D-Druck** speichert 3D-Formen, Reliefs und Lithophanien als STL.
+| Schritt | Was du dort einstellst |
+|---|---|
+| **Werk** | das offene Werk, eine SVG-Datei aus einem anderen Programm oder ein Testblatt (Maßstab, Stiftbreite, Tempo, Stifthöhe). Fotos und Shader lassen sich in Schraffur übersetzen, das ist immer eine **Annäherung**. |
+| **Blatt** | Papier, Ausrichtung, Rand, Größe und Lage. Was über den Rand ragt, wird abgeschnitten und gemeldet. |
+| **Stifte** | ein Durchgang je Farbe oder je Ebene, Reihenfolge, Name, Tempo und Stifthöhe je Stift, mehrere Farben mit einem Stift, Stift-Sets, Passkreuze |
+| **Linien** | Flächen füllen, Einstrich-Schrift, verdeckte Linien, kürzere Wege, doppelte Linien, Vereinfachen. Die ersparte Leerfahrt steht darunter. |
+| **Gerät** | Plotter oder Laser, Anschluss, Lage am Gerät, Stifthöhe einstellen, Umriss abfahren |
+| **Prüfen** | was am Papier anders wird: Flächen ohne Füllung, zu dünne Linien, winzige Striche, zu viel Tinte, Linien außerhalb; dazu Dauer und Strecke |
+
+- **Als Datei:** SVG in Millimetern (eine Ebene je Stift), eine SVG je Stift, G-Code oder die Simulation als Web-Seite.
+- **Vorlagen** merken sich Papier, Stifte, Linien und Gerät unter einem Namen.
+- **Aufräumen ändert das Bild nicht sichtbar:** Linien weichen höchstens 0,02 mm ab, nur gleiche Linien desselben Stifts entfallen, die Reihenfolge der Stifte bleibt. „Genau wie im Werk“ behält auch die Reihenfolge der Linien.
+- **Zeichnen …** startet erst nach deiner Bestätigung, beim Laser tippst du „laser“. **Stoppen** geht immer, auch wenn ein anderer Bereich offen ist.
 - Ohne Gerät gibt es den **Probelauf**. Für echte Geräte einmalig `pip install pyserial` ausführen.
+- Dateien für **Laser, Schneideplotter und 3D-Druck** speicherst du unter „Exportieren“.
 
 **Auf der Kommandozeile** geht alles ebenso:
 
@@ -943,6 +954,9 @@ python3 -m plotart druck --profil-holen fogra51                                 
 python3 -m plotart plot --geraete                                # alle Geräte anzeigen
 python3 -m plotart plot 181 --vorschau plot.html                 # Simulation Strich für Strich, mit Zeiten
 python3 -m plotart plot 181 --anschluss simulation               # Probelauf ohne Gerät
+python3 -m plotart plot 03 --papier A3 --rand 20 --svg blatt.svg # auf A3 mit Rand, als SVG in Millimetern
+python3 -m plotart plot zeichnung.svg --papier A4                # eine fremde SVG-Datei aufs Blatt bringen
+python3 -m plotart plot --testblatt breite --anschluss COM3      # Testblatt: massstab, breite, tempo, hoehe
 python3 -m plotart plot 181 --geraet axidraw-a4 --anschluss COM3 # wirklich zeichnen
 python3 -m plotart plot 06 --geraet axidraw-a3 --fuellung schraffur --stiftfarben 4
 python3 -m plotart plot 183 --geraet grbl-laser --schneiden 80 5 2 --ritzen 15 40 --gravieren 25 60

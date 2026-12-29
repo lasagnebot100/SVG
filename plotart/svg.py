@@ -32,8 +32,9 @@ def to_svg(drawing: Drawing, background: str | None = None) -> str:
         out.append(f'<rect width="{w}" height="{h}" fill="{background}"/>')
     for layer in sorted(drawing.layers):
         color = drawing.colors.get(layer, "#000000")
+        name = html.escape(drawing.names.get(layer) or f"Stift {layer}", quote=True)
         out.append(
-            f'<g inkscape:groupmode="layer" inkscape:label="{layer} Stift {layer}" '
+            f'<g inkscape:groupmode="layer" inkscape:label="{layer} {name}" '
             f'id="layer{layer}" fill="none" stroke="{color}" '
             f'stroke-width="{_fmt(drawing.pen_width)}" stroke-linecap="round" '
             f'stroke-linejoin="round">'

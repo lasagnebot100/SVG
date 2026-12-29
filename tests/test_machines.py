@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 
 from plotart import bridge
 from plotart.core import Drawing
-from plotart.machines import MachineError
+from plotart.machines import MachineError, prepare
 from plotart.machines.drivers import DRIVERS
 from plotart.machines.gcode import to_gcode
 from plotart.machines.job import build_job
@@ -20,7 +20,9 @@ from plotart.machines.motion import Plan
 from plotart.machines.player import player_html
 from plotart.machines.profiles import MACHINES, profile
 from plotart.machines.runner import PlotRunner
-from plotart.machines.setup import drawing_from_json, drawing_to_json, read_machine_file, sketch_job
+from plotart.machines.setup import (drawing_for, drawing_from_json, drawing_to_json, job_for, read_machine_file,
+                                    sketch_job)
+from plotart.machines.testsheet import SHEETS
 from plotart.machines.virtual import VirtualGrbl, virtual_link
 from plotart.sketch import execute, to_plotter
 from plotart.sketch.fills import STYLES, fill_paths
@@ -557,6 +559,159 @@ class BridgeAndServer(unittest.TestCase):
         Handler.plot = None
 
 
+class Sheet(unittest.TestCase):
+    """The area „Plotter“: paper, margins, pens in passes, tidy lines, checks, test sheets."""
+    WORK = ('size(400, 300)\nbackground("#ffffff")\nno_fill()\nstroke("#d2412f")\ncircle(200, 150, 200)\n'
+            'stroke("#1a1a1a")\nfor x in (100, 300, 200):\n    line(x, 50, x, 250)\nline(100, 50, 100, 250)')
+
+    def plot(self, fmt="summary", code=None, **options):
+        r = bridge.dispatch("sketch_plot", {"source": code or self.WORK, "seed": 1, "format": fmt, "options": options})
+        self.assertNotIn("sketch_error", r)
+        return r
+
+    def drawing(self, code=None, tool="stift", **options):
+        return drawing_for(sketch(code or self.WORK), tool, options)[0]
+
+    def test_paper_and_margin(self):
+        d = self.drawing(sheet={"paper": "A4", "margin": 20})
+        self.assertEqual((d.width, d.height), (297, 210))                      # landscape like the work
+        x0, y0, x1, y1 = prepare.bounds(d)
+        self.assertGreaterEqual(min(x0, y0), 20 - 0.01)
+        self.assertLessEqual(x1, 277.01)
+        self.assertLessEqual(y1, 190.01)
+        self.assertEqual(d.report["sheet"]["area"], [20, 20, 277, 190])
+        d = self.drawing(sheet={"paper": "A4", "margin": 20, "landscape": False, "fit": "zeichnung"})
+        x0, _, x1, _ = prepare.bounds(d)
+        self.assertEqual((round(x0, 1), round(x1, 1)), (20, 190))              # the lines alone fill the area
+        for bad in ({"paper": "Z9"}, {"paper": "A4", "margin": 200}, {"paper": "eigen"}, {"paper": "A4", "fit": "quer"}):
+            self.assertIn("error", self.plot(sheet=bad))
+
+    def test_automatic_paper(self):
+        auto = {"paper": "auto", "margin": 15}
+        d = self.drawing('size("A5")\nline(5, 5, 100, 100)', sheet=auto)       # in mm: size and margins are part of the work
+        self.assertEqual((round(d.width), round(d.height), d.report["sheet"]["margin"], d.report["sheet"]["scale"]), (148, 210, 0, 100))
+        d = self.drawing(sheet=auto)
+        self.assertEqual((d.width, d.height, d.report["sheet"]["margin"]), (297, 210, 15))
+
+    def test_lines_outside_are_cut_and_reported(self):
+        r = self.plot(sheet={"paper": "A6", "margin": 10, "fit": "original", "scale": 300})["summary"]
+        x0, y0, x1, y1 = r["bounds"]
+        self.assertGreaterEqual(min(x0, y0), 9.99)
+        self.assertTrue(any(f["level"] == "warnung" for f in r["findings"]), r["findings"])
+
+    def test_tidy_keeps_the_picture(self):
+        before = self.drawing(sheet={"paper": "A4", "margin": 10}, tidy={"duplicates": "behalten", "simplify": 0, "order": "werk"})
+        after = self.drawing(sheet={"paper": "A4", "margin": 10})
+        black = {k: next(n for n, c in d.colors.items() if c == "#1a1a1a") for k, d in (("b", before), ("a", after))}
+        self.assertEqual(len(before.layers[black["b"]]), 4)
+        self.assertEqual(len(after.layers[black["a"]]), 3)                     # the same line only once
+        self.assertEqual(after.report["saved"]["duplicates"], 1)
+        self.assertLessEqual(after.stats()["travel_mm"], before.stats()["travel_mm"])
+
+    def test_small_circles_stay_round(self):
+        d = self.drawing('size("A4")\nno_fill()\ncircle(100, 100, 5)', tidy={"simplify": 0})
+        ring = d.layers[1][0]
+        for (ax, ay), (bx, by) in zip(ring, ring[1:]):
+            self.assertLess(2.5 - math.dist(((ax + bx) / 2, (ay + by) / 2), (100, 100)), 0.03)
+
+    def test_simplify(self):
+        wave = [(i / 10, math.sin(i / 10)) for i in range(400)]
+        short = prepare.straighten(wave, 0.02)
+        self.assertLess(len(short), 120)
+        self.assertEqual((short[0], short[-1]), (wave[0], wave[-1]))
+        for x, y in wave:                                                      # nothing is further off than allowed
+            i = next(i for i in range(len(short) - 1) if short[i][0] <= x <= short[i + 1][0])
+            (ax, ay), (bx, by) = short[i], short[i + 1]
+            self.assertLess(abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / math.dist((ax, ay), (bx, by)), 0.0201)
+
+    def test_shared_edges(self):
+        a, b = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)], [(10, 0), (20, 0), (20, 10), (10, 10), (10, 0)]
+        self.assertEqual(prepare.without_doubles([a, list(reversed(a))])[1], 1)
+        left, n = prepare.without_doubles([a, b], edges=True)
+        length = sum(math.dist(p, q) for path in left for p, q in zip(path, path[1:]))
+        self.assertEqual((round(length), n > 0), (70, True))
+
+    def test_passes_by_layer_and_as_in_the_work(self):
+        two = 'size(100, 100)\nno_fill()\nstroke("#111111")\nlayer("vorne")\nline(0, 0, 50, 50)\nlayer("hinten")\nline(0, 9, 50, 60)'
+        self.assertEqual(sorted(self.drawing(two, pens={"by_layer": True}).names.values()), ["hinten", "vorne"])
+        turns = 'size(100, 100)\nfor i, c in enumerate(["#ff0000", "#0000ff", "#ff0000"]):\n    stroke(c)\n    line(0, i * 9, 50, i * 9)'
+        d = self.drawing(turns, pens={"in_order": True})
+        self.assertEqual([d.colors[n] for n in sorted(d.layers)], ["#ff0000", "#0000ff", "#ff0000"])
+
+    def test_own_settings_for_a_pen(self):
+        s = self.plot(pen_settings={"1": {"name": "Rot", "speed": 5, "color": "#aa0000"}, "2": {"repeat": 2}}, order=[2, 1])["summary"]
+        self.assertEqual([la["name"] for la in s["layers"]], ["Stift 2", "Rot"])
+        slow = {la["name"]: la["seconds"] for la in s["layers"]}["Rot"]
+        fast = {la["name"]: la["seconds"] for la in self.plot(pen_settings={"1": {"name": "Rot"}})["summary"]["layers"]}["Rot"]
+        self.assertGreater(slow, fast * 3)
+        r = self.plot(pen_settings={"1": {"with": 2}})
+        self.assertEqual((len(r["summary"]["layers"]), len(r["pens"])), (1, 2))  # one pen, but both can still be chosen
+        self.assertIn("error", self.plot(pen_settings={"1": {"speed": -3}}))
+        m = profile("grbl-servo")
+        code = self.plot("gcode", device=m.key, pen_settings={"2": {"down": 77}})["gcode"]
+        self.assertIn("S77", code)
+
+    def test_files(self):
+        svg = self.plot("svg", sheet={"paper": "A4", "margin": 15})["svg"]
+        self.assertIn('width="297mm" height="210mm" viewBox="0 0 297 210"', svg)
+        self.assertEqual(svg.count('inkscape:groupmode="layer"'), 2)
+        import base64
+        import io
+        import zipfile
+        z = zipfile.ZipFile(io.BytesIO(base64.b64decode(self.plot("svg-stifte")["zip_base64"])))
+        self.assertEqual(len(z.namelist()), 2)
+        self.assertTrue(all(z.read(n).count(b'groupmode="layer"') == 1 for n in z.namelist()))
+
+    def test_svg_as_source(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="50mm" viewBox="0 0 200 100">'
+               '<path d="M20 20L180 80" stroke="blue" fill="none"/></svg>')
+        d = self.drawing(source={"kind": "svg", "text": svg})
+        self.assertEqual((round(d.width), round(d.height)), (100, 50))
+        self.assertEqual([round(v) for v in prepare.bounds(d)], [10, 10, 90, 40])
+        self.assertIn("error", self.plot(source={"kind": "svg", "text": "<svg"}))
+
+    @unittest.skipUnless(HAS_PILLOW, "braucht Pillow")
+    def test_pixels_become_lines_and_say_so(self):
+        s = bridge.dispatch("sketch_plot", {"source": 'size(200, 200)\nbackground(40)', "seed": 1,
+                                        "options": {"source": {"kind": "pixel", "spacing": 3}}})["summary"]
+        self.assertGreater(s["layers"][0]["paths"], 5)
+        self.assertTrue(any("nnäherung" in f["text"] + f["tip"] for f in s["findings"]), s["findings"])
+
+    def test_test_sheets(self):
+        for kind in SHEETS:
+            with self.subTest(kind):
+                self.assertGreater(self.plot(code='size("A4")', test=kind)["summary"]["seconds"], 10)
+        speeds = self.plot(code='size("A4")', test="tempo")["summary"]["layers"]
+        self.assertFalse(any(la["change"] for la in speeds[1:]))               # one pen, only the speed changes
+        self.assertIn("error", self.plot(test="kaffee"))
+
+    def test_same_pen_goes_on_without_a_pause(self):
+        d, settings = drawing_for(sketch('size("A4")'), "stift", {"test": "tempo"})
+        job = job_for(d, settings, device("axidraw-a4"), {"test": "tempo"})
+        run = PlotRunner(job, driver=DRIVERS["ebb"](virtual_link(job.machine), job))
+        seen = []
+        original = run._progress
+        run._progress = lambda *a: (seen.append(run.state), original(*a))
+        run.start(run.confirm_word)
+        self.assertTrue(run.wait(30), run.message)
+        self.assertEqual((run.state, set(seen) & {"stiftwechsel"}), ("fertig", set()))
+
+    def test_pen_height(self):
+        """Lowers the pen, waits for the person, lifts it again. Nothing is drawn."""
+        for key in ("axidraw-a4", "grbl-servo"):
+            with self.subTest(key):
+                job = build_job(drawing(1), device(key))
+                run = PlotRunner(job, mode="stift", driver=DRIVERS[job.machine.protocol](virtual_link(job.machine), job))
+                run.start(run.confirm_word)
+                end = time.time() + 10
+                while run.state != "pausiert" and time.time() < end:
+                    time.sleep(0.01)
+                self.assertEqual(run.state, "pausiert", run.message)
+                run.resume()
+                self.assertTrue(run.wait(10))
+                self.assertEqual(run.state, "fertig", run.message)
+
+
 class CommandLine(unittest.TestCase):
     def run_cli(self, *args):
         import contextlib
@@ -589,6 +744,13 @@ class CommandLine(unittest.TestCase):
             own = str(Path(tmp) / "meiner.json")
             self.assertEqual(self.run_cli("plot", "--geraet", "grbl-servo", "--breite", "500", "--geraet-speichern", own)[0], 0)
             self.assertIn("meiner", self.run_cli("plot", str(f), "--geraet", own, "--anschluss", "simulation")[1])
+            sheet = str(Path(tmp) / "blatt.svg")
+            code, text = self.run_cli("plot", str(f), "--papier", "50x70", "--rand", "20", "--svg", sheet)
+            self.assertEqual(code, 0, text)                                     # larger than the machine, but only a file
+            self.assertIn('width="500mm"', Path(sheet).read_text(encoding="utf-8"))
+            code, text = self.run_cli("plot", sheet, "--papier", "a4", "--anschluss", "simulation")
+            self.assertEqual(code, 0, text)
+            self.assertIn("Probelauf fertig", self.run_cli("plot", "--testblatt", "massstab", "--anschluss", "simulation")[1])
             code, text = self.run_cli("sketch", str(f), "--laser", "--alles-schneiden", "--schneiden", "-o", tmp)
             self.assertEqual(code, 0, text)
             self.assertTrue((Path(tmp) / "kreis_1_laser.svg").exists())
