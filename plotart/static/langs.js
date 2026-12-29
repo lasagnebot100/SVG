@@ -218,7 +218,7 @@ onmessage = async (e) => {
     if (!out.error) { if (meshes.size > 400) meshes.clear(); meshes.set(key, out); }
     return out;
   }
-  const NOISE = /^(?:Geometries in cache|Geometry cache|CGAL|Total rendering|\s*(?:Top level|Simple|Vertices|Halfedges|Edges|Halffacets|Facets|Volumes|Status|Genus|Contours|Dimensions|Convex)|Current top level|Compiling|Could not initialize localization|Rendering|Warning: Viewall)/i;
+  const NOISE = /^(?:\s*error: Cannot load default config|Fontconfig error|WARNING: Can.t get font|Geometries in cache|Geometry cache|CGAL|Total rendering|\s*(?:Top level|Simple|Vertices|Halfedges|Edges|Halffacets|Facets|Volumes|Status|Genus|Contours|Dimensions|Convex)|Current top level|Compiling|Could not initialize localization|Rendering|Warning: Viewall)/i;
   async function runScad() {
     const id = ++state.req, code = getCode(), t0 = performance.now(), stopped = () => id !== state.req || state.lang !== "openscad";
     persist(); setBusy(true, "OpenSCAD rechnet …");

@@ -60,9 +60,9 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `animation.py`: `setup()`/`draw()`, Live-Eingaben, Aufnahme
   - `render_svg.py`, `export.py`: Renderer und Exporte, PNG über Pillow
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
-  - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, emergence.py, databend.py, rigid.py, lettering.py, compose.py
+  - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, meshfile.py (`load_mesh`), emergence.py, databend.py, rigid.py, lettering.py, compose.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–175`, `180–185`, `220–223`, `240–243` (frei: 118, 119, 125–129, 176–179; vergeben: 186–199 Studio schneller, 200–219 Sprachen, 224–239 andere Programme, 244–249 Kunstdruck): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–175`, `180–185`, `200`, `220–223`, `240–243` (frei: 118, 119, 125–129, 176–179; vergeben: 186–199 Studio schneller, 201–219 Sprachen, 224–239 andere Programme, 244–249 Kunstdruck): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/`** – das Studio:
@@ -95,6 +95,8 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `plotart/embed/`: Einbett-Paket (`sketch --embed`) und React-Startprojekt (`plotart react`), Befehl `embed_package`; `component/PlotartWerk.jsx` und das Nachrichten-Protokoll in `viewer.py` immer gemeinsam ändern. Echter npm-Build mit `PLOTART_TEST_REACT=1`
   - p5.js-Modus: `runP5()`/`p5Doc()` in `studio.html`, Sketch im sandbox-iframe `#p5View`, Nachrichten mit `plotartP5`
   - R: `plotart/languages/r.py` (Befehl `r_run` im Server); im Browser `webRCall()` in `studio.html` mit webR 0.6.0 vom CDN
+  - `static/langs.js` (`Langs`): Hydra, OpenSCAD, openFrameworks, p5-Erweiterungen (`P5_EXT`), Bereich „Bibliotheken“; `figuren.js` (Spielfiguren), `viewer3d.js` (3D-Ansicht im iframe). Hydra (AGPL) und openscad-wasm (GPL) lädt der Browser mit SHA-256-Prüfung vom CDN, nie mitliefern
+  - `languages/desktop.py`: Befehle, die nur der Server kann (`pde_run`, `pde_lib_*`, `scad_run`, `of_run`, `asset_get`); `scad.py` (Regler aus Kommentaren, auch im Browser über `scad_prepare`), `openframeworks.py` + `of_src/`, `pde_libs.py` (Paketnamen in `pde_imports.json`, erzeugt mit `tools/build_pde_imports.py`). Echter Test mit `PLOTART_TEST_OF=1`
   - Kotlin: `plotart/languages/kotlin.py` (Befehle `kotlin_run`, `kotlin_status`), Kotlin-Teil in `kotlin_src/`: `Host.kt` (Hilfsprozess mit Compiler), `Studio.kt` (Regler, Bilder), `Window.kt`/`media.kt`/`params.kt` ersetzen Dateien von gȧrt, `gart-src.zip` ist gȧrt (Commit in `GART`) ohne die ersetzten Dateien, `hotreload/`, `sweeper/` und `video/`. Echte Tests mit `PLOTART_TEST_KOTLIN=1`
   - `plotart/languages/`: Processing ausführen (`processing.py`, Befehl `pde_run` im Server) und nach plotart übertragen (`pde_convert.py`, Befehl `pde_convert`); Studio-Sprachwahl `state.lang`
 

@@ -26,6 +26,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Live-Verbindung mit cables und TouchDesigner:** Bild, Regler, Werte, Linien und 3D-Körper laufen in Echtzeit hin und her; fertige Patches und ein fertiger Baustein sind dabei
 - **Andere Programme:** Zeichnungen in Inkscape, Illustrator, Affinity oder Figma bearbeiten und zurückholen; Ableton Live und Max, Unity, Unreal und Godot, VS Code, Arduino, ESP32 und LED-Streifen anbinden
 - **TouchDesigner & OSC:** Studio per OSC fernsteuern, `osc()`/`osc_send()` in Skizzen, Skizzen als Live-Textur in einem Script TOP
+- **Hydra, OpenSCAD und openFrameworks im Studio:** Live-Visuals, 3D-Modelle mit Reglern und STL-Export, C++-Programme; dazu alle **Processing-Bibliotheken** per Klick und Ton, Physik und Spielfiguren für p5.js
 - **p5.js, Processing, R und Kotlin im Studio:** Kotlin-Programme mit [gȧrt](https://github.com/igr/gart) und Skia; R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
 - **Live & VJ:** Live-Coding ohne Neustart (der Zustand bleibt), Takt mit `bpm`/`beat`/`on_beat()` aus Tap-Tempo oder Ableton Link, Ausgabefenster für den Beamer, Video live per NDI oder Spout an OBS, Resolume und TouchDesigner
 - **Einbetten in Websites und React:** Werk als iframe-Schnipsel oder als Komponente `<PlotartWerk>`, dazu ein Startprojekt mit React Three Fiber
@@ -215,6 +216,7 @@ img.get(x, y)                                 # Farbe des Pixels
 img.grid(40)                                  # mittlere Helligkeit pro Rasterzelle
 image(img.filter(BLUR, 3), 0, 0, width, height)
 
+punkte, flaechen = load_mesh("teil.stl", 300) # 3D-Modell, größte Seite 300; mesh(*load_mesh(…)) zeichnet es
 rows = load_csv("messwerte.csv")              # Liste von Dicts, 12,5 → 12.5
 svg = load_svg("logo.svg"); draw_svg(svg, 100, 100, w=300)
 umrisse = text_paths("Hallo", 50, 200, 120, font="sans-bold")   # Buchstaben als Punktlisten
@@ -225,6 +227,7 @@ text_shape("Hallo", 50, 200, 120)             # Text als echte Form (Plotter, Bl
 |---|---|
 | `load_image(pfad)` | Bild laden → `.width`, `.height`, `.get()`, `.brightness()`, `.sample(u, v)`, `.grid()`, `.pixels`, `.resize()`, `.crop()`, `.cover(w, h)`, `.contain(w, h)`, `.rotate()`, `.recolor(farben)`, `.filter()`, `.dither()` |
 | `load_csv` · `load_json` · `load_text` · `load_lines` | Daten laden (CSV erkennt `;`, `,`, Tab und Dezimalkomma) |
+| `load_mesh(pfad, größe)` | 3D-Modelle aus STL, OBJ oder OFF; `max_edge=` teilt lange Kanten für Schraffuren und Verformungen, `.colors` enthält die Farben |
 | `load_svg` · `draw_svg` | SVG-Grafiken als Punktlisten importieren und zeichnen |
 | `text_paths` · `text_shape` | Text als Umrisse (TrueType-Schriften des Systems oder eigene `.ttf` aus `daten/`; `"sans"` bzw. `"sans-bold"` wählt eine passende Schrift des jeweiligen Systems) |
 
@@ -983,9 +986,9 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 
 - **Beispiele:** 60 (Visuals im Takt), 61 (Live-Coding: der Zustand bleibt).
 
-## Andere Sprachen im Studio: p5.js, Processing, R und Kotlin
+## Andere Sprachen im Studio: p5.js, Processing, R, Kotlin, Hydra, OpenSCAD und openFrameworks
 
-Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**, **Kotlin**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`, `.kt`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele“ stehen passende Beispiele.
+Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**, **Kotlin**, **Hydra**, **OpenSCAD**, **openFrameworks**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`, `.kt`, `.hydra.js`, `.scad`, `.cpp`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele“ stehen passende Beispiele.
 
 ### p5.js
 
@@ -996,6 +999,49 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 - **Seed:** gilt für `random()` und `noise()` – derselbe Seed ergibt dasselbe Bild; die Pfeile neben dem Seed blättern durch die Varianten.
 - **Fehler** erscheinen mit Zeilennummer, `console.log()` in der Konsole.
 - **Export:** PNG des aktuellen Bildes; **Video aufnehmen** nimmt eine WebM-Datei auf.
+- **Dateien:** `loadImage("foto.jpg")`, `loadTable()`, `loadSound()` usw. lesen aus dem Bereich „Daten“.
+- **Erweiterungen** lädt das Studio, sobald ihre Befehle im Code vorkommen. Der Bereich **„Bibliotheken“** zeigt sie mit je einem kleinen Beispiel:
+
+| Erweiterung | Befehle | Herkunft |
+|---|---|---|
+| Ton und Musik | `p5.Oscillator`, `p5.PolySynth`, `p5.FFT`, `loadSound()` | [p5.sound](https://github.com/processing/p5.js-sound), LGPL 2.1, mitgeliefert |
+| Spielfiguren | `createFigure()`, `createGroup()`, `createLevel()`, `pixelArt()`, `keys.down("left")`, `world.camera` | eigener Code, Physik von Matter.js |
+| Physik | `Matter.Engine`, `Matter.Bodies` … | [Matter.js](https://github.com/liabru/matter-js), MIT, mitgeliefert |
+| Pinsel und Schraffur | `brush.set()`, `brush.hatch()` … (braucht `WEBGL`) | [p5.brush](https://github.com/acamposuribe/p5.brush), MIT, mitgeliefert |
+| Filmkorn | `applyMonochromaticGrain()` … | [p5.grain](https://github.com/meezwhite/p5.grain), MIT, mitgeliefert |
+| Hydra | `new Hydra({ … })` | wird beim ersten Mal aus dem Netz geladen |
+
+- **Andere Bibliothek:** Zeile `// @lib https://cdn.jsdelivr.net/npm/…` an den Anfang schreiben. Der Code läuft wie der Sketch abgeschirmt.
+- **Nicht dabei:** p5play (eigene Lizenz) und p5.collide2D (nur nichtkommerziell). Dafür gibt es die Spielfiguren.
+
+### Hydra
+
+[Hydra](https://hydra.ojack.xyz) von Olivia Jack erzeugt Live-Visuals aus Befehlsketten: `osc(20).kaleid(6).out()`.
+
+- Läuft im Browser, auch am iPad. Hydra selbst (AGPL 3.0) lädt der Browser beim ersten Mal von [npm/jsDelivr](https://www.jsdelivr.com/package/npm/hydra-synth) und prüft die Datei; es ist nicht Teil von plotart.
+- **Regler:** `osc(() => plotart.param("Streifen", 14, 1, 60))`. Mit den Pfeilen `() =>` wirkt der Regler sofort.
+- **Eigene Bilder und Videos:** `s0.initImage("foto.jpg")`, `s0.initVideo("film.mp4")` aus dem Bereich „Daten“. `a.fft[0]` hört auf das Mikrofon.
+- **Export:** PNG und WebM-Video.
+
+### OpenSCAD
+
+[OpenSCAD](https://openscad.org) beschreibt 3D-Modelle als Code.
+
+- **Ohne Installation:** Der Browser lädt beim ersten Mal [openscad-wasm](https://github.com/DSchroer/openscad-wasm) (rund 14 MB, GPL 2.0). Ein installiertes OpenSCAD wird für `text()` verwendet; gefunden wird es von selbst oder über `PLOTART_OPENSCAD`.
+- **Regler** entstehen aus den Zahlen am Anfang, genau wie im [Customizer](https://en.wikibooks.org/wiki/OpenSCAD_User_Manual/Customizer): `breite = 20; // [5:50]`. Eine Variable `seed` bekommt den Seed des Studios.
+- **Ansicht:** mit der Maus drehen, zoomen; Darstellung, Farbe und Perspektive sind ebenfalls Regler.
+- **Animation:** Kommt `$t` im Code vor, rechnet das Studio so viele Bilder, wie neben „Ausführen“ steht.
+- **Export:** STL, bei flachen Modellen SVG, dazu PNG und Video. **Nach plotart** legt das Modell als Datei ab und schreibt eine Skizze mit `load_mesh()`, zum Beispiel für den Plotter.
+
+### openFrameworks
+
+[openFrameworks](https://openframeworks.cc) (MIT) ist ein C++-Baukasten für Kreative.
+
+- **Voraussetzung:** openFrameworks von der [Download-Seite](https://openframeworks.cc/download/) entpacken und einrichten. Liegt es nicht an einem üblichen Ort, den Ordner in `PLOTART_OF` angeben. Unter Windows die MSYS2-Fassung nehmen (Ordner von MSYS2 bei Bedarf in `PLOTART_MSYS2`).
+- **Erster Start:** übersetzt openFrameworks selbst, das kann mehrere Minuten dauern. Danach braucht eine geänderte Skizze einige Sekunden, ein bewegter Regler keine neue Übersetzung.
+- **Regler und Seed:** `plotart::param("Linien", 60, 10, 200)`, `plotart::color()`, `plotart::choice()`, `plotart::seed()`; `plotart::still()` für ein einzelnes Bild. Die Skizze ist eine Datei mit `class ofApp`.
+- **Addons:** `#include "ofxGui.h"` genügt, wenn das Addon in `addons/` liegt.
+- **Getestet** mit openFrameworks 0.12.1 unter Linux; unter Windows und macOS noch nicht.
 
 ### R
 
@@ -1030,11 +1076,17 @@ python3 -m plotart kotlin bild.kt -s 7 -p Anzahl=80    # Bilder nach output/bild
   - Der Seed gilt auch hier: `random()` und `noise()` liefern beim selben Seed dieselben Bilder.
   - Fehler erscheinen mit Zeilennummer; ein abgestürzter Sketch hinterlässt kein offenes Fenster.
   - Processing wird automatisch gefunden (auch ohne PATH) oder über die Umgebungsvariable `PLOTART_PROCESSING`.
+- **Bibliotheken:** Der Bereich **„Bibliotheken“** zeigt das offizielle Verzeichnis von Processing mit Suche.
+  - **Installieren** legt die Bibliothek in den Ordner `libraries` deines Processing-Skizzenbuchs, dort findet sie auch Processing selbst. **Entfernen** verschiebt sie nach `libraries/old`.
+  - **Verwenden** schreibt die `import`-Zeilen, **Beispiele** öffnet mitgelieferte Skizzen der Bibliothek.
+  - Fehlt beim Ausführen eine bekannte Bibliothek, bietet das Studio die Installation an.
+  - Die Bibliotheken stammen von ihren Autorinnen und Autoren und haben eigene Lizenzen; plotart liefert keine mit.
+- **Dateien** aus dem Bereich „Daten“ stehen als `data/` bereit: `loadImage("foto.jpg")`.
 - **⇄ nach plotart** überträgt den Sketch nach plotart-Python, auch in der Browser-Version:
   - Typen, Schleifen, Arrays, `ArrayList`, `PVector`, Klassen (Felder werden zu `self.…`), Casts, `?:`, Ereignis-Funktionen (`mousePressed()` → `mouse_pressed()`),
   - Ganzzahl-Division wie in Java (`k / 2` → `k // 2`), `global` wo nötig,
   - was sich nicht sicher übertragen lässt, steht als Hinweis oben im Code.
-- **Beispiele:** zwei Processing-Sketches unter „Beispiele …“, sobald Processing gewählt ist.
+- **Beispiele:** drei Processing-Sketches unter „Beispiele …“, sobald Processing gewählt ist; der dritte braucht die Bibliothek toxiclibs.
 
 ```bash
 python3 -m plotart pde mein_sketch.pde          # → mein_sketch.py (plotart)
@@ -1338,6 +1390,7 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 173 | Live: Bild zu Linien | `live_image()` mit Schraffur, plottertauglich |
 | 174 | Live: Werte senden | `osc_send()` steuert das andere Programm (Animation) |
 | 175 | Live: Rückkopplung | `live_image()` im Kreis (Animation) |
+| 200 | 3D-Modell aus einer Datei | `load_mesh()` für STL, OBJ und OFF, auch aus OpenSCAD |
 | 220 | Verbinden: Blätter in Ebenen | für Inkscape, Illustrator, Affinity und Figma, `apply_edits()` |
 | 221 | Verbinden: Musik steuert Bild | Ableton Live und Max über `osc()` (Animation) |
 | 222 | Verbinden: LED-Streifen und Sensoren | `leds()`, `sensor()` (Animation) |
@@ -1550,7 +1603,7 @@ plotart/
 ├── cables/            die Bausteine (Ops) für cables
 ├── touchdesigner/     Baustein „plotart“ (td_core.py, td_build.py), Renderer und Script-TOP-Vorlage
 ├── osc.py             OSC über UDP (reines Python)
-├── languages/         Processing (processing.py, pde_convert.py), R (r.py), Kotlin (kotlin.py, kotlin_src/); Beispiele (.pde, .js, .R, .kt)
+├── languages/         Processing (processing.py, pde_convert.py), R (r.py), Kotlin (kotlin.py, kotlin_src/), OpenSCAD (scad.py), openFrameworks (openframeworks.py, of_src/), Processing-Bibliotheken (pde_libs.py); Beispiele
 ├── nodes/             Baustein-Editor: catalog.py (Grundbausteine), media.py (Bilder, Ton),
 │                      scenes.py (3D, Simulation, Shader), shaders.py (GLSL), compiler.py (Graph → Skizze)
 ├── tempo.py           Ableton Link für den Live-Modus

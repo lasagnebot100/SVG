@@ -43,6 +43,11 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
   - ✅ Kotlin-Programme mit gȧrt und Skia im Studio: Seed, Regler, Animationen, Fehlerzeile; braucht nur Java 21 oder neuer
   - ✅ gȧrt statt OPENRNDR, weil OPENRNDR zum Zeichnen ein OpenGL-Fenster braucht und Skia direkt Bilder liefert
   - ⬜ Kotlin-Farbhervorhebung im Editor, SVG-Export aus Kotlin, Maus und Tastatur
+- ✅ **Processing-Bibliotheken und p5-Erweiterungen** (Dezember 2026), `languages/pde_libs.py`, `static/langs.js`:
+  - ✅ Verzeichnis von Processing durchsuchen, installieren, Beispiele öffnen; fehlende Bibliotheken anbieten
+  - ✅ p5.js: Ton, Physik, Spielfiguren, Pinsel, Filmkorn, `// @lib` für andere
+- ✅ **Hydra, OpenSCAD, openFrameworks** (Dezember 2026), mit Reglern, Seed und Beispielen
+  - ⬜ openFrameworks unter Windows (MSYS2) und macOS am echten Rechner testen
 - ✅ **React** – Version 1.27.0, `plotart/embed/`:
   - ✅ React-Komponente `<PlotartWerk>` mit Seed, Reglern, Pause und PNG (`plotart sketch … --embed`)
   - ✅ Startprojekt mit React Three Fiber (`plotart react`): generative 3D-Szene und 3D-Modell der Skizze
