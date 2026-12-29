@@ -21,6 +21,7 @@ ornament.py    tilings (Archimedean, Spectre, Penrose), star patterns, wallpaper
 analog.py      photograms, ink lines, wave lines, motion curves
 engrave.py     guilloche, engraving, halftone, lens distortion, morphing, ASCII
 textile.py     weaves, tartans, sashiko, brick bonds
+penlines.py    line styles for pens: ribbons, cloth, curved hatching, multi-scale Truchet, nested polygons
 technical.py   circuit boards, isometric boxes
 scenery.py     ordered dithering, hillshading, glass lights
 emergence.py   SmoothLife, Eden growth, percolation, medial axis
@@ -31,4 +32,4 @@ material.py    watercolour, paper marbling, domain-warped noise
 Everything is pure Python (numpy/scipy are used for speed when available) and
 deterministic: functions that need randomness use the sketch's seeded generator.
 """
-from . import analog, compose, databend, emergence, engrave, glitch, growth, layout, lettering, life, material, mathart, meshes, meshfile, motion, organic, ornament, patterns, physics, rigid, scenery, simulation, technical, textile  # noqa: F401  (registers the tools)
+from . import analog, compose, databend, emergence, engrave, glitch, growth, layout, lettering, life, material, mathart, meshes, meshfile, motion, organic, ornament, patterns, penlines, physics, rigid, scenery, simulation, technical, textile  # noqa: F401  (registers the tools)

@@ -436,7 +436,8 @@ def _share_pens(d: Drawing, pens) -> None:
 def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
                optimize: bool = True, hidden_lines: bool = False, fill: str | None = None,
                fill_spacing: float | None = None, fill_angle: float = 45.0, fills: dict | None = None,
-               text_font: str | None = None, pens: int | list | None = None) -> Drawing:
+               text_font: str | None = None, pens: int | list | None = None,
+               pen_colors: list | None = None) -> Drawing:
     """Stroke geometry as a plotter Drawing (mm), one layer per colour.
 
     Shapes without outline get their outline drawn (outline_fills). By default a plotter draws everything,
@@ -447,6 +448,7 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
     fills: exceptions per colour, {"#ff0000": "punkte", "#0000ff": {"style": "kreuz", "spacing": 2, "angle": 0},
     "#00ff00": None}. text_font: draw text() in this single-line font (strokefont.py); None = leave text out.
     pens: at most this many pens (similar colours share one), or the list of colours that are at hand.
+    pen_colors: afterwards every layer takes the closest of these colours (a box of pens, see pens.py).
     """
     f = 1.0 if sk.unit == "mm" else MM_PER_PX
     d = Drawing(sk.width * f, sk.height * f, margin=0, pen_width=pen_width)
@@ -470,6 +472,8 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
     for it in sk.items:
         if it.kind == "background" and occ is not None and _opaque(it.style.fill) and it.style.blend in ("normal", "blend"):
             occ.clear()
+        if it.kind == "background" and isinstance(it.style.fill, Color) and _opaque(it.style.fill):
+            d.meta["paper"] = it.style.fill.hex
         if it.kind in ("background", "image"):
             continue
         st = it.style
@@ -511,6 +515,8 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
     d.clip_to_box()
     if pens is not None:
         _share_pens(d, pens)
+    if pen_colors:
+        _share_pens(d, pen_colors)
     if optimize:
         d.optimize(merge_tol=max(0.02, pen_width * 0.1))
     return d

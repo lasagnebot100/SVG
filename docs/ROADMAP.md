@@ -151,7 +151,7 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
   - ✅ JPEG- und Daten-Glitch, Datamosh (Block XX)
 - ✅ „Pixel-Noise-Malerei“: `noise_smear()` (Block XX)
 - ✅ Kleinformat-Plots: Postkarte, A6, Visitenkarte, Quadrat 15 (Block XX)
-- ⬜ Presets für feine Stifte
+- ✅ Presets für feine Stifte (`sketch/pens.py`)
 
 ### IV – Wissen & Ressourcen (r/generative-Wiki)
 
@@ -236,6 +236,8 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Flächen automatisch füllen: Schraffur, Kreuzschraffur, Spirale, Konturen, Punkte (pro Farbe einstellbar), `fill_lines()`
 - ✅ Einstrich-Schriften (Hershey) für Text: `stroke_text()`
 - ✅ Ähnliche Farben auf wenige Stifte zusammenlegen
+- ✅ Linienstile (`algorithms/penlines.py`, Beispiele 250–260): Bänder, Faltenwurf, Bogenschraffur, Truchet in mehreren Größen, verschachtelte Vielecke
+- ✅ Stift-Sets, helle Stifte zuerst, Passkreuze, mehrere Durchgänge, Weiterzeichnen ab einer Linie, Papier-Warnung, Vorschau mit Farbmischung
 
 ## ⬜ C – KI-Assistent im Studio (Claude)
 

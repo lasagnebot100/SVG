@@ -67,7 +67,8 @@ const Machines = (() => {
       rotate: { "": null, 1: true, 0: false }[$("plotRotate").value] };
     if (tool === "stift") {
       o.pens = { pen_width: num("plotPenWidth"), fill: $("plotFill").value || null, fill_spacing: num("plotSpacing"), text_font: $("plotFont").value || null,
-        hidden_lines: $("plotHidden").checked, pens: num("plotMaxPens") };
+        hidden_lines: $("plotHidden").checked, pens: num("plotMaxPens"), pen_set: $("plotSet").value || null, set_colors: $("plotSetColors").checked };
+      Object.assign(o, { light_first: $("plotLight").checked, marks: $("plotMarks").checked, repeat: num("plotRepeat") ?? 1, first_line: num("plotFrom") ?? 1 });
       if (off.size) o.only = pens.map(p => p.n).filter(n => !off.has(n));
     } else {
       o.laser = { cut_all: $("laserCutAll").checked };
@@ -80,6 +81,12 @@ const Machines = (() => {
     for (const [k] of FIELDS) { const i = $("m_" + k); i.placeholder = m[k]; i.value = own[k] ?? ""; i.closest(".field").hidden = tool === "laser" && k.startsWith("pen_"); }
     $("plotYLabel").textContent = m.origin === "unten" ? "Abstand unten (mm)" : "Abstand oben (mm)";
     (saved.last ||= {})[tool] = m.key; store();
+  }
+  function showSet(width = false) {                // width: auch die Stiftbreite aus dem Set übernehmen
+    const set = info.pen_sets.find(p => p.key === $("plotSet").value);
+    $("plotSetRow").hidden = !set; $("plotSetHelp").textContent = set ? set.hint : "";
+    if (!set) $("plotSetColors").checked = false;
+    else if (width) $("plotPenWidth").value = set.width;
   }
   async function findPorts() {
     const sel = $("plotPort"), keep = sel.value || saved.port;
@@ -111,7 +118,7 @@ const Machines = (() => {
       const r = failed(await backend.call("sketch_plot", { ...sketchPayload(), options: o, format: "html", title: fileStem() }));
       if (mine !== gen) return;
       $("plotSim").srcdoc = playerPage(r.html); $("plotSim").classList.remove("old"); note("");
-      if (!o.only) pens = r.summary.layers.map(l => ({ ...l, n: +(/\d+$/.exec(l.name) || [0])[0] }));
+      if (!o.only) pens = r.summary.layers.map(l => ({ ...l, n: l.number }));
       showSummary(r.summary); setReady(true);
     } catch (e) { if (mine === gen) { note(e.message, true); if (!off.size) $("plotInfo").innerHTML = ""; } }
   }
@@ -132,7 +139,10 @@ const Machines = (() => {
       if (v === null) delete own[id.slice(2)]; else own[id.slice(2)] = v;
       store();
     } else if (id === "plotDevice") showDevice();
-    else if (e.target.closest("#plotPens")) off.clear();         // andere Einstellungen ergeben andere Stifte
+    else if (e.target.closest("#plotPens")) {
+      if (id === "plotSet") showSet(true);
+      if (!["plotLight", "plotMarks", "plotRepeat", "plotFrom"].includes(id)) off.clear();         // andere Einstellungen ergeben andere Stifte
+    }
     if (e.target.dataset.op) { saved.laser = Object.fromEntries([...$("laserGrid").querySelectorAll("input")].map(i => [`${i.dataset.op}.${i.dataset.key}`, i.value])); store(); }
     changed();
   };
@@ -149,17 +159,18 @@ const Machines = (() => {
     try { info ||= await backend.call("plot_options", {}); } catch (e) { toast(e.message); return; }
     if ($("plotFill").options.length === 1) {
       for (const [k, t] of Object.entries(info.fills)) $("plotFill").add(new Option(k[0].toUpperCase() + k.slice(1), k));
+      for (const p of info.pen_sets) $("plotSet").add(new Option(p.title, p.key));
       for (const f of info.fonts) $("plotFont").add(new Option(f, f));
       for (const i of $("laserGrid").querySelectorAll("input")) i.value = saved.laser?.[`${i.dataset.op}.${i.dataset.key}`] ?? "";
     }
-    tool = kind; off.clear();
+    tool = kind; off.clear(); $("plotFrom").value = 1;
     const list = info.machines.filter(m => m.tool === tool);
     $("plotDevice").innerHTML = list.map(m => `<option value="${m.key}">${esc(m.title)}</option>`).join("");
     if (list.some(m => m.key === saved.last?.[tool])) $("plotDevice").value = saved.last[tool];
     $("plotTitle").textContent = tool === "laser" ? "Lasern" : "Zeichnen";
     $("plotStart").textContent = tool === "laser" ? "Lasern …" : "Zeichnen …";
     $("plotPens").hidden = tool === "laser"; $("plotLaser").hidden = tool !== "laser";
-    if (tool === "stift") { $("plotPenWidth").value = $("penWidth").value; $("plotHidden").checked = $("hiddenLines").checked; }
+    if (tool === "stift") { showSet(); if (!$("plotSet").value) $("plotPenWidth").value = $("penWidth").value; $("plotHidden").checked = $("hiddenLines").checked; }
     showDevice(); $("plotOverlay").classList.add("on"); showRun();
     if (DESKTOP) findPorts();
     simulate();
@@ -223,6 +234,7 @@ const Machines = (() => {
     $("runResume").textContent = s.state === "stiftwechsel" ? "Stift ist eingesetzt, weiter" : "Weiter";
     $("runHome").hidden = s.state !== "gestoppt" || !s.position || s.homed;
     $("runDone").hidden = active;
+    $("runAgain").hidden = !["gestoppt", "fehler"].includes(s.state) || s.tool !== "stift" || s.mode !== "alles" || !s.position;
     $("pillOpen").textContent = `${title} · ${pct} %`;
   }
   async function control(cmd) {
@@ -236,6 +248,12 @@ const Machines = (() => {
   $("runHome").onclick = () => control("plot_home");
   $("runStop").onclick = $("pillStop").onclick = () => control("plot_stop");
   $("runDone").onclick = () => { job = null; showRun(); };
+  $("runAgain").onclick = () => {                  // fertige Stifte abwählen, beim angefangenen ab der letzten Linie weiter
+    const at = pens.findIndex(p => p.n === job.pen);
+    pens.slice(0, Math.max(0, at)).forEach(p => off.add(p.n));
+    $("plotFrom").value = job.line; job = null; showRun(); changed();
+    toast("Blatt liegen lassen, Motoren stromlos schalten und den Kopf wieder genau an den Nullpunkt schieben.", 7000);
+  };
   $("pillOpen").onclick = () => open(job?.tool || "stift");
   if (DESKTOP) backend.call("plot_status", {}).then((s) => {         // Seite neu geladen, während ein Gerät arbeitet
     if (s.state && !["leer", "bereit"].includes(s.state) && !ENDED.includes(s.state)) { job = { ...s, tool: s.machine?.includes("laser") ? "laser" : "stift" }; showRun(); watch(); }
