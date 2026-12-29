@@ -1000,6 +1000,7 @@ Weitere Python-Bibliotheken und wie sie mit plotart zusammenspielen (py5, vsketc
 - **Bild:** Mausrad oder + / − zoomt, Ziehen verschiebt, 0 zeigt wieder alles. Die Lineale messen in der Einheit der Skizze (px oder mm).
 - **Regler:** Der Wert lässt sich anklicken und eintippen, ein Doppelklick auf den Regler stellt den Standardwert her.
 - **Fehler** stehen über dem Bild und in der Konsole. Ein Klick darauf springt zur Zeile im Code.
+- **Version:** Rechts unten steht die Version, ein Klick zeigt „Was ist neu“. Dieselbe Liste: **[plotart/CHANGELOG.md](plotart/CHANGELOG.md)**.
 - **Aussehen:** hell, dunkel oder wie das System (Symbol neben „Hilfe“). Das Studio merkt sich Aussehen und Aufteilung.
 
 ### Alltag im Studio
@@ -1494,6 +1495,7 @@ plotart/
 ├── sketchfiles.py     Skizzen-Ordner (Speichern/Laden)
 └── cli.py             Kommandozeile
 tools/build_web.py     baut die Browser-Version (Pyodide)
+tools/release.py       legt eine neue Version an (Text aus docs/neu/, Ergebnis in plotart/CHANGELOG.md)
 tools/build_thumbs.py  rechnet fehlende Vorschaubilder für neue Beispiele
 docs/                  To-do-Liste (ROADMAP.md), cables, TouchDesigner, Live-Verbindung, Sensoren (Arduino), Bibliotheken, Spickzettel von-processing.md, Algorithmic-Art-Musterwerk
 ```

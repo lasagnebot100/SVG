@@ -148,7 +148,7 @@ window.PLOTART_BACKEND = (() => {
 
 def python_files() -> dict[str, str]:
     files = {}
-    for path in sorted([*PKG.rglob("*.py"), PKG / "sketch/hershey.json", PKG / "machines/player.html", *PKG.glob("languages/examples/*.pde"), *PKG.glob("languages/examples/*.js"), *PKG.glob("languages/examples/*.R"), *PKG.glob("languages/examples/*.kt")]):
+    for path in sorted([*PKG.rglob("*.py"), PKG / "CHANGELOG.md", PKG / "sketch/hershey.json", PKG / "machines/player.html", *PKG.glob("languages/examples/*.pde"), *PKG.glob("languages/examples/*.js"), *PKG.glob("languages/examples/*.R"), *PKG.glob("languages/examples/*.kt")]):
         if "__pycache__" in path.parts:
             continue
         files[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
