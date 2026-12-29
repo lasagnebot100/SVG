@@ -83,8 +83,15 @@ def _path_d(subpaths, closed) -> str:
     return "".join(out)
 
 
-def render_svg(sk: Sketch, meta: dict | None = None, items=None) -> str:
-    """SVG of the sketch (or of `items`, e.g. one animation frame, on the sketch's canvas)."""
+def render_svg(sk: Sketch, meta: dict | None = None, items=None, layers=None) -> str:
+    """SVG of the sketch (or of `items`, e.g. one animation frame, on the sketch's canvas).
+
+    layers: [(name, id, [(item, element id), …]), …] writes named layers (see layered.py) instead of a flat list.
+    """
+    ids: list = []
+    if layers is not None:
+        items = [it for _n, _i, members in layers for it, _id in members]
+        ids = [eid for _n, _i, members in layers for _it, eid in members]
     w, h, unit = _fmt(sk.width), _fmt(sk.height), sk.unit
     size_unit = "mm" if unit == "mm" else ""
     defs = _Defs()
@@ -146,8 +153,19 @@ def render_svg(sk: Sketch, meta: dict | None = None, items=None) -> str:
             rule = ' fill-rule="evenodd"' if d.get("evenodd") else ""
             body.append(f'<path d="{_path_d(d["subpaths"], d["closed"])}"{rule} {attrs}{tr}/>')
 
+    extra_ns = ""
+    if layers is not None:                     # every item above has written exactly one element
+        extra_ns = 'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
+        named = [e.replace(" ", f' id="{i}" ', 1) for e, i in zip(body, ids, strict=True)]
+        body, at = [], 0
+        for name, gid, members in layers:
+            body.append(f'<g id="{html.escape(gid, quote=True)}" inkscape:groupmode="layer" '
+                        f'inkscape:label="{html.escape(name, quote=True)}">')
+            body += named[at:at + len(members)]
+            body.append("</g>")
+            at += len(members)
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
-           f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+           f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" {extra_ns}'
            f'width="{w}{size_unit}" height="{h}{size_unit}" viewBox="0 0 {w} {h}">']
     if meta:
         out.append(f"<metadata><plotart>{html.escape(json.dumps(meta, ensure_ascii=False))}</plotart></metadata>")

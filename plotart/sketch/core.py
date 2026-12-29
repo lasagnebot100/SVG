@@ -63,9 +63,10 @@ class Style:
 
 class Item:
     """One recorded drawing operation."""
-    __slots__ = ("kind", "data", "style", "matrix")
+    __slots__ = ("kind", "data", "style", "matrix", "tag")
 
-    def __init__(self, kind, data, style, matrix):
+    def __init__(self, kind, data, style, matrix, tag=None):
+        self.tag = tag                   # number of the shape in files for Inkscape & co. (see edits.py)
         self.kind = kind
         self.data = data
         self.style = style
@@ -947,6 +948,13 @@ class Sketch:
                                           weight=shape.stroke_width)
                 subs = [[("M", *pts[0])] + [("L", *p) for p in pts[1:]] for pts, _ in shape.paths]
                 self._path(subs, [cl for _, cl in shape.paths], evenodd=len(subs) > 1)
+
+    @api("Bilder & Daten")
+    def apply_edits(self, file):
+        """Änderungen aus Inkscape, Illustrator, Affinity oder Figma auf die Zeichnung anwenden; gehört ans Ende der Skizze."""
+        from .edits import apply, load_edits
+        self._flush3d()
+        self.items = apply(self.items, load_edits(file), self.width, self.height)
 
     @api("Bilder & Daten")
     def text_paths(self, s, x, y, size=None, font=None, align=None):
