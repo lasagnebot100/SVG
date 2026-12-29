@@ -101,6 +101,11 @@ def main():
     for p in (APP / "plotart.exe", APP / "python/python.exe", *links):
         assert p.is_file(), p
 
+    root, installed = Path(__file__).resolve().parent.parent / "plotart", APP / "python/Lib/site-packages/plotart"
+    missing = [str(p.relative_to(root)) for p in root.rglob("*")
+               if p.is_file() and "__pycache__" not in p.parts and not (installed / p.relative_to(root)).is_file()]
+    assert not missing, f"Fehlt im Installer: {missing}"
+
     with sync_playwright() as pw:
         def studio():
             browser = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{CDP}")

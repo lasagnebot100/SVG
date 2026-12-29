@@ -4,6 +4,41 @@ Diese Datei ist die einzige Quelle für „Was ist neu“ im Studio und für die
 Versionen: **2.x.0** neue Funktionen, **2.0.x** nur Korrekturen, **3.0.0** ein großer Schritt.
 Neue Einträge schreibt `python tools/release.py`, die Regeln stehen in `CLAUDE.md`.
 
+## 2.1.0 – Windows-App, Stiftzeichnungen, Welten, TypeScript und Three.js (29. Dezember 2026)
+
+### Neu
+- **plotart als Windows-Programm:** Ein Installer, ein Symbol, ein eigenes Fenster. Python und alles andere Nötige sind dabei.
+- **Update per Klick:** Gibt es eine neue Version, erscheint unten rechts ein gelber Knopf. Skizzen und die offene Arbeit bleiben erhalten.
+- **Fester Platz für deine Dateien:** Skizzen und Exporte liegen unter Dokumente\plotart; im Datei-Menü kannst du den Ordner öffnen oder einen anderen wählen.
+- **Projekte per Doppelklick:** Eine .plotart-Datei öffnet sich direkt im Programm.
+- **Python-Pakete nachladen:** Im Datei-Menü unter „Python-Paket hinzufügen“, ohne Kommandozeile.
+- **Linienstile für den Stift:** Linienbänder, Faltenwurf wie Stoff, gebogene Schraffur im Zickzack, Truchet-Bögen in mehreren Größen und verschachtelte Vielecke, jeweils als eine Funktion. Dazu elf Beispiele (250–260).
+- **Stift-Sets:** Beim Zeichnen den Stift auswählen (z. B. STABILO point 88 oder Sakura Pigma Micron), plotart übernimmt die Breite und auf Wunsch nur die Farben des Sets.
+- **Helle Stifte zuerst, Passkreuze, mehrere Durchgänge:** neue Einstellungen im Fenster „Zeichnen“. Passkreuze zeigen nach jedem Wechsel, ob der Stift richtig sitzt.
+- **Weiterzeichnen nach einem Stopp:** plotart merkt sich die letzte Linie und bereitet den Rest der Zeichnung vor.
+- **Papier-Warnung:** plotart sagt, wo so viel Tinte übereinanderliegt, dass dünnes Papier leiden kann.
+- **Mischkarte (Beispiel 259):** Probeblatt, auf dem jeder Stift einmal über jedem anderen liegt.
+- **TypeScript:** neue Sprache im Studio. Du zeichnest wie mit p5.js, dazu prüft das Studio die Typen und meldet Fehler auf Deutsch mit Zeilennummer. Drei Beispiele.
+- **Three.js:** 3D-Szenen mit Licht, Schatten und Leucht-Effekten, mit Reglern und Seed. Mit der Maus drehen, mit dem Rad zoomen. Vier Beispiele, viele Anleitungen aus dem Netz laufen unverändert.
+- **Szene nach plotart:** macht aus der Ansicht einer Three.js-Szene eine Zeichnung für Plotter, SVG und Druck. Außerdem lässt sie sich als 3D-Modell (GLB) und für den 3D-Druck (STL) speichern.
+- **Als Web-Seite speichern:** TypeScript- und Three.js-Skizzen als eine einzige HTML-Datei, die ohne Studio und ohne Internet läuft.
+- **Galaxie:** durch Millionen Sterne fliegen, mit Maus und Tastatur, Doppelklick bringt dich zu einem Stern (Beispiel 270). Als Sternkarte auch für den Plotter (271).
+- **Hafenstadt:** jede Zahl beim Seed ist eine andere Stadt mit Türmen, Kränen, Schiffen, Autos und Straßenbäumen, als blattfüllender Ausschnitt oder ganze Insel, für den Stiftplotter mit einer Ebene je Farbe (272), bei Nacht (273) oder als Stadtplan (274).
+- **Gelände, Planeten, Höhlen, Verliese:** Landschaften, in die Regen echte Flusstäler schneidet, und ganze Fantasiewelten (275–279).
+- **Zellautomaten:** 13 fertige Regeln von Spiralen bis Waldbrand, eigene Regeln als kurzer Text, dazu fallender Sand, Schneeflocken, Sandhaufen und gewachsene Körper in 3D (280–284).
+- **Gehaltene Tasten:** `key_is_down("w")` sagt in jeder Skizze, ob eine Taste gerade gedrückt ist.
+
+### Verbessert
+- **Vorschau beim Zeichnen:** zeigt die echte Stiftbreite und das Papier, und übereinanderliegende Farben mischen sich wie Tinte.
+- **Flächen füllen:** Schraffuren mit Löchern und vielen Teilen entstehen mit viel weniger Heben und Senken, im dichten Beispiel 255 sinkt die berechnete Zeit von 3 h 44 min auf 1 h 05 min.
+- **Beispiele über die Nummer:** `plotart sketch 25` meint jetzt genau Beispiel 25, auch wenn es 250 gibt.
+- **Editor:** JavaScript und TypeScript sind jetzt farbig hervorgehoben, Strg+Leertaste schlägt passende Befehle vor (auch bei p5.js).
+- **`mesh(…, in_order=True)`** zeichnet die Flächen in der Reihenfolge der Liste, statt sie nach Tiefe zu sortieren.
+
+### Behoben
+- **Plotter ohne verdeckte Linien:** Flächen in Papierfarbe ohne Umriss decken nur noch ab. Früher zeichnete der Plotter ihren Rand mit einem eigenen Stift.
+- **Interaktiv-Modus:** Bei langsamen Skizzen flackern keine Bilder der Vorschau mehr dazwischen.
+
 ## 2.0.0 – Kunstdruck, Verbindungen und ein schnelleres Studio (29. Dezember 2026)
 
 ### Neu
