@@ -9,7 +9,7 @@ Für Windows 10 (ab Version 1809) und Windows 11, 64 Bit.
 3. **Windows warnt wahrscheinlich** („Der Computer wurde durch Windows geschützt“), weil das Programm keine gekaufte Signatur hat. Auf **Weitere Informationen** und dann auf **Trotzdem ausführen** klicken. Die Warnung heißt nur, dass Windows den Herausgeber nicht kennt. Lade die Datei deshalb nur von der Seite oben.
 4. „Weiter“ und „Installieren“ klicken. Administratorrechte sind nicht nötig.
 
-**Kommt kein „Trotzdem ausführen“?** Dann ist unter Windows 11 vermutlich die [intelligente App-Steuerung](https://support.microsoft.com/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003) aktiv, die Programme ohne Signatur sperrt. Schalte sie nicht nur für plotart ab, ohne die Folgen gelesen zu haben: Sie schützt den ganzen Computer.
+**Kommt kein „Trotzdem ausführen“?** Dann ist unter Windows 11 vermutlich die [intelligente App-Steuerung](https://support.microsoft.com/de-DE/Windows/Security/threat-malware-protection/smart-app-control-frequently-asked-questions) aktiv, die Programme ohne Signatur sperrt. Schalte sie nicht nur für plotart ab, ohne die Folgen gelesen zu haben: Sie schützt den ganzen Computer.
 
 ## Wo was liegt
 

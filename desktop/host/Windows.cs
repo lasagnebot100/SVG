@@ -120,7 +120,7 @@ namespace PlotartApp
         readonly Timer answer = new Timer { Interval = 4000 };
         readonly string place = Path.Combine(Program.DataDir, "fenster.txt");
         string file, origin;
-        bool allowed, closing, connected;
+        bool allowed, closing, connected, shown;
         public string SetupToRun { get; private set; }
         protected override string Origin => origin;
 
@@ -148,8 +148,8 @@ namespace PlotartApp
             {
                 var options = new CoreWebView2EnvironmentOptions { Language = "de-AT" };
                 var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"), options);
-                View.Visible = false;
-                Controls.Add(View);
+                Controls.Add(View);                       // muss sichtbar sein, sonst wartet WebView2 ewig auf sein Fenster;
+                splash.BringToFront();                    // darüber liegt bis zum ersten Bild die Startanzeige
                 await Connect(env);
                 View.CoreWebView2.WebMessageReceived += Message;
                 View.CoreWebView2.ProcessFailed += (s, x) =>
@@ -157,8 +157,9 @@ namespace PlotartApp
                     Log.Write("Ansicht abgestürzt: " + x.ProcessFailedKind);
                     if (x.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) View.Reload();
                 };
-                View.CoreWebView2.NavigationCompleted += (s, x) => { if (origin != null && x.IsSuccess) { View.Visible = true; splash.Visible = false; View.Focus(); } };
+                View.CoreWebView2.NavigationCompleted += (s, x) => { if (origin != null && x.IsSuccess) { Log.Write("Studio sichtbar"); shown = true; splash.Visible = false; View.Focus(); } };
                 connected = true;
+                Log.Write("WebView2 " + env.BrowserVersionString);
                 if (backend.Url != null) ShowStudio(backend.Url);
             }
             catch (WebView2RuntimeNotFoundException x)
@@ -206,7 +207,7 @@ namespace PlotartApp
         {
             string folder = FolderDialog.Pick(Handle, "Ordner mit deinen Skizzen wählen");
             if (folder == null) return;
-            origin = null; splash.Text = "Ordner wird geöffnet …"; splash.Visible = true; View.Visible = false;
+            origin = null; splash.Text = "Ordner wird geöffnet …"; splash.Visible = true; splash.BringToFront(); shown = false;
             backend.Send("folder " + folder);
             await backend.Stop();
             if (!closing) backend.Start();
@@ -220,7 +221,7 @@ namespace PlotartApp
             if (e.CloseReason == CloseReason.WindowsShutDown) { SavePlace(); backend.Stop().Wait(4000); return; }
             e.Cancel = true;
             if (closing) return;
-            if (origin == null || !View.Visible) { await Quit(); return; }
+            if (origin == null || !shown) { await Quit(); return; }
             answer.Stop(); answer.Start();
             View.CoreWebView2.PostWebMessageAsString("close");
         }
