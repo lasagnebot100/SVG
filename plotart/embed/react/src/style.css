@@ -1,0 +1,21 @@
+:root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #17181c; background: #fff; }
+body { margin: 0; }
+main { max-width: 1180px; margin: 0 auto; padding: 40px 24px 80px; display: grid; gap: 72px; }
+section { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 40px; align-items: start; }
+h1, h2 { font-size: 32px; line-height: 1.15; margin: 0 0 8px; text-wrap: balance; }
+p { margin: 0 0 16px; max-width: 46ch; }
+.klein { font-size: 14px; color: #5b5e68; font-variant-numeric: tabular-nums; }
+.raum { aspect-ratio: 1; background: #0f1524; touch-action: none; }
+.raum .klein { color: #c9cfdd; padding: 16px; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+button { font: 600 15px system-ui, sans-serif; min-height: 42px; padding: 0 16px; border: 1px solid #17181c; border-radius: 6px; background: #17181c; color: #fff; cursor: pointer; }
+button:hover { background: #3a3d47; }
+button.leise { background: #fff; color: #17181c; }
+button.leise:hover { background: #eceef2; }
+:focus-visible { outline: 3px solid #2b62c4; outline-offset: 2px; }
+.regler { display: grid; grid-template-columns: 1fr 1.3fr 3.8em; gap: 12px; align-items: center; min-height: 40px; }
+.regler output { text-align: right; font-variant-numeric: tabular-nums; }
+.regler input[type="range"] { width: 100%; accent-color: #17181c; }
+.regler select, .regler input[type="text"] { font: inherit; padding: 6px 8px; min-width: 0; }
+.regler input[type="checkbox"] { justify-self: start; width: 20px; height: 20px; }
+@media (max-width: 800px) { section { grid-template-columns: minmax(0, 1fr); gap: 20px; } main { padding-top: 20px; } }

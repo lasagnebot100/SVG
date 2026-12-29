@@ -5,17 +5,26 @@ import io
 import math
 
 from ..core import Drawing
-from .color import Color, Gradient
+from .color import Color, Gradient, to_color
 from .core import IDENTITY, Sketch, mat_apply
+from .fills import STYLES, fill_paths, spacing_for
 from .flatten import _scale_of, flatten
+from .layers import runs
 from .render_svg import render_svg
 
 MM_PER_PX = 25.4 / 96
+PRINT_PIXELS = 0                   # long side for shaders while a print is computed (prints/job.py), 0 = as on screen
 
 
 def px_per_unit(sk: Sketch, dpi: float = 300) -> float:
     """Default raster scale: 1 px per px, or `dpi` for millimetre sketches."""
     return dpi / 25.4 if sk.unit == "mm" else 1.0
+
+
+def shader_scale(sk: Sketch) -> float:
+    """Pixels per unit for shaders: like the screen, or as fine as the print needs it."""
+    screen = px_per_unit(sk, dpi=96)
+    return max(screen, PRINT_PIXELS / max(sk.width, sk.height)) if PRINT_PIXELS else screen
 
 
 # ---------------------------------------------------------------------------- PNG
@@ -85,7 +94,9 @@ class PillowCanvas:
         self.img = Image.new("RGBA", self.size, (0, 0, 0, 0))
         self.ops = {"multiply": ImageChops.multiply, "screen": ImageChops.screen,
                     "darken": ImageChops.darker, "lighten": ImageChops.lighter,
-                    "difference": ImageChops.difference, "plus-lighter": ImageChops.add}
+                    "difference": ImageChops.difference, "plus-lighter": ImageChops.add,
+                    "overlay": ImageChops.overlay, "soft-light": ImageChops.soft_light,
+                    "hard-light": ImageChops.hard_light}
         self.fonts: dict = {}
         self._solids: dict = {}
 
@@ -203,6 +214,45 @@ class PillowCanvas:
         target.alpha_composite(out, box[:2])
 
     def draw(self, items):
+        for layer, group in runs(items):
+            if layer is None or layer.plain:
+                self._draw_all(group)
+            else:
+                self._draw_layer(layer, group)
+
+    def _draw_layer(self, layer, items):
+        """A layer with opacity or a blend mode: paint it on its own picture first, then mix that in as a whole."""
+        from PIL import Image
+        below, self.img = self.img, Image.new("RGBA", self.size, (0, 0, 0, 0))
+        try:
+            self._draw_all(items)
+            top = self.img
+        finally:
+            self.img = below
+        if layer.opacity < 0.999:
+            top.putalpha(top.getchannel("A").point(lambda v: round(v * layer.opacity)))
+        op = self.ops.get(layer.blend)
+        below.alpha_composite(self._mix(op, below, top) if op else top)
+
+    @staticmethod
+    def _mix(op, below, top):
+        """`top` with the colours of the blend mode; where nothing is below, its own colours stay."""
+        from PIL import Image, ImageChops
+        own = top.convert("RGB")
+        alpha = below.getchannel("A")
+        opaque = alpha.getextrema()[0] == 255
+        if op is ImageChops.add and opaque:          # light adds up in proportion to its opacity, like in the browser
+            a = top.getchannel("A")
+            mixed = ImageChops.add(below.convert("RGB"), ImageChops.multiply(own, Image.merge("RGB", (a, a, a))))
+            mixed.putalpha(255)
+            return mixed
+        mixed = op(below.convert("RGB"), own)
+        if not opaque:
+            mixed = Image.composite(mixed, own, alpha)
+        mixed.putalpha(top.getchannel("A"))
+        return mixed
+
+    def _draw_all(self, items):
         from PIL import Image
         img, S, size = self.img, self.S, self.size
         for it in items:
@@ -241,12 +291,7 @@ class PillowCanvas:
             layer = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]), (0, 0, 0, 0))
             self._draw_item(layer, it, subs, box[0], box[1])
             region = img.crop(box)
-            if op:
-                mixed = op(region.convert("RGB"), layer.convert("RGB")).convert("RGBA")
-                mixed.putalpha(layer.getchannel("A"))
-                region.alpha_composite(mixed)
-            else:
-                region.alpha_composite(layer)
+            region.alpha_composite(self._mix(op, region, layer) if op else layer)
             img.paste(region, box[:2])
 
     def image(self):
@@ -343,31 +388,112 @@ def _opaque(paint) -> bool:
     return isinstance(paint, Color) and paint.a >= 0.999
 
 
+def _place_text(it, f: float, font: str):
+    """A text item in a single-line font, in mm."""
+    from .strokefont import CAP, UNIT, stroke_paths
+    d, st, m = it.data, it.style, it.matrix or IDENTITY
+    lines = str(d["s"]).count("\n")
+    cap = st.text_size * UNIT * CAP
+    dy = {"top": cap, "center": (cap - lines * st.text_size * 1.35) / 2,
+          "bottom": -lines * st.text_size * 1.35}.get(st.text_valign, 0.0)
+    paths = stroke_paths(d["s"], d["x"], d["y"] + dy, st.text_size, font, st.text_align)
+    return [[tuple(c * f for c in mat_apply(m, x, y)) for x, y in p] for p in paths]
+
+
+def _share_pens(d: Drawing, pens) -> None:
+    """Put layers of similar colours together: into a number of pens, or into given colours."""
+    def rgb(c):
+        c = to_color((c,))
+        return c.r, c.g, c.b
+
+    def far(a, b):                               # "redmean", a cheap distance close to what the eye sees
+        r, dr, dg, db = (a[0] + b[0]) / 2, a[0] - b[0], a[1] - b[1], a[2] - b[2]
+        return (2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db
+
+    length = {n: sum(math.dist(a, b) for p in ps for a, b in zip(p, p[1:])) for n, ps in d.layers.items() if ps}
+    if isinstance(pens, int):
+        if pens < 1:
+            raise ValueError("Mindestens ein Stift ist nötig")
+        groups = [[n] for n in length]                               # the longest layer of a group gives its colour
+        while len(groups) > pens:
+            reps = [rgb(d.colors[max(g, key=length.get)]) for g in groups]
+            i, j = min(((i, j) for i in range(len(groups)) for j in range(i + 1, len(groups))),
+                       key=lambda ij: far(reps[ij[0]], reps[ij[1]]))
+            groups[i] += groups.pop(j)
+        groups = [(d.colors[max(g, key=length.get)], g) for g in groups]
+    else:
+        colors = [to_color((c,)).hex for c in pens]
+        if not colors:
+            raise ValueError("Mindestens ein Stift ist nötig")
+        found: dict[str, list[int]] = {c: [] for c in colors}
+        for n in length:
+            found[min(colors, key=lambda c: far(rgb(c), rgb(d.colors[n])))].append(n)
+        groups = [(c, g) for c, g in found.items() if g]
+    d.layers = {i: [p for n in g for p in d.layers[n]] for i, (_c, g) in enumerate(groups, 1)}
+    d.colors = {i: c for i, (c, _g) in enumerate(groups, 1)}
+
+
 def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
-               optimize: bool = True, hidden_lines: bool = False) -> Drawing:
+               optimize: bool = True, hidden_lines: bool = False, fill: str | None = None,
+               fill_spacing: float | None = None, fill_angle: float = 45.0, fills: dict | None = None,
+               text_font: str | None = None, pens: int | list | None = None) -> Drawing:
     """Stroke geometry as a plotter Drawing (mm), one layer per colour.
 
-    Fills are not hatched – shapes without outline get their outline drawn
-    (outline_fills). By default a plotter draws everything, overlaps included;
-    hidden_lines=True removes lines covered by later opaque fills (3D, overlapping shapes).
+    Shapes without outline get their outline drawn (outline_fills). By default a plotter draws everything,
+    overlaps included; hidden_lines=True removes lines covered by later opaque fills (3D, overlapping shapes).
+
+    fill: fill areas with strokes ("schraffur", "kreuz", "spirale", "konturen", "punkte", see fills.py).
+    fill_spacing in mm; None = after the brightness of the colour, white stays empty.
+    fills: exceptions per colour, {"#ff0000": "punkte", "#0000ff": {"style": "kreuz", "spacing": 2, "angle": 0},
+    "#00ff00": None}. text_font: draw text() in this single-line font (strokefont.py); None = leave text out.
+    pens: at most this many pens (similar colours share one), or the list of colours that are at hand.
     """
     f = 1.0 if sk.unit == "mm" else MM_PER_PX
     d = Drawing(sk.width * f, sk.height * f, margin=0, pen_width=pen_width)
     layers: dict[str, int] = {}
+    special = {to_color((k,)).hex: v for k, v in (fills or {}).items()}
+    if (fill or special) and any(isinstance(v, str) for v in (fill, *special.values())):
+        for v in (fill, *special.values()):
+            if isinstance(v, str) and v not in STYLES:
+                raise ValueError(f"Unbekannte Füllung {v!r}. Möglich: {', '.join(STYLES)}")
     occ = None
     if hidden_lines:
         from .occlusion import Occluder
         occ = Occluder(sk.width * f, sk.height * f)
+
+    def put(line, layer):
+        if occ is not None:
+            occ.add_line(line, layer)
+        else:
+            d.add(line, layer)
+
     for it in sk.items:
         if it.kind == "background" and occ is not None and _opaque(it.style.fill) and it.style.blend in ("normal", "blend"):
             occ.clear()
-        if it.kind in ("background", "image", "text"):
+        if it.kind in ("background", "image"):
             continue
         st = it.style
+        if it.kind == "text":
+            paint = st.fill.average() if isinstance(st.fill, Gradient) else st.fill
+            if text_font and paint is not None and paint.a > 0:
+                for line in _place_text(it, f, text_font):
+                    put(line, layers.setdefault(paint.hex, len(layers) + 1))
+            continue
         subs = None
         if occ is not None and _opaque(st.fill) and st.blend in ("normal", "blend"):
             subs = flatten(it, sk.width, sk.height, tol=0.05 / f, scale=f)
             occ.occlude([pts for pts, _ in subs], evenodd=bool(it.data.get("evenodd")))
+        if (fill or special) and st.fill is not None:
+            inner = st.fill.average() if isinstance(st.fill, Gradient) else st.fill
+            how = special.get(inner.hex, fill)
+            how = {"style": how} if isinstance(how, str) else dict(how or {})
+            space = (how.get("spacing") or fill_spacing or spacing_for(inner, pen_width)) if how else None
+            if space and inner.a > 0:
+                subs = subs if subs is not None else flatten(it, sk.width, sk.height, tol=0.05 / f, scale=f)
+                layer = layers.setdefault(inner.hex, len(layers) + 1)
+                for line in fill_paths([pts for pts, _ in subs], how.get("style") or fill or "schraffur", space,
+                                       how.get("angle", fill_angle), pen_width / 2, sk.seed + len(layers)):
+                    put(line, layer)
         paint = st.stroke if st.stroke is not None and st.weight > 0 else (st.fill if outline_fills else None)
         if paint is None:
             continue
@@ -377,16 +503,14 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
             continue
         layer = layers.setdefault(paint.hex, len(layers) + 1)
         for pts, closed in subs if subs is not None else flatten(it, sk.width, sk.height, tol=0.05 / f, scale=f):
-            line = pts + [pts[0]] if closed else pts
-            if occ is not None:
-                occ.add_line(line, layer)
-            else:
-                d.add(line, layer)
+            put(pts + [pts[0]] if closed else pts, layer)
     if occ is not None:
         for line, layer in occ.polylines():
             d.add(line, layer)
     d.colors = {layer: col for col, layer in layers.items()}
     d.clip_to_box()
+    if pens is not None:
+        _share_pens(d, pens)
     if optimize:
         d.optimize(merge_tol=max(0.02, pen_width * 0.1))
     return d

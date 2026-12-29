@@ -19,6 +19,22 @@ class SvgShape:
     fill: Color | None = None
     stroke: Color | None = None
     stroke_width: float = 1.0
+    id: str = ""                                   # own id, or the one of the nearest group
+    layer: str = ""                                # name of the outermost group
+    keep_fill: bool = False                        # gradient or pattern: no single colour to read
+    keep_stroke: bool = False
+
+
+@dataclass
+class SvgMark:
+    """A text or a picture: only where it is, its frame (unit square or text origin → drawing) and its words."""
+    kind: str
+    matrix: tuple
+    id: str = ""
+    layer: str = ""
+    text: str = ""
+    fill: Color | None = None
+    keep_fill: bool = False
 
 
 @dataclass
@@ -28,6 +44,8 @@ class SvgDrawing:
     y: float
     width: float
     height: float
+    marks: list = field(default_factory=list)      # texts and pictures (not drawn by draw_svg)
+    order: list = field(default_factory=list)      # shapes and marks from back to front
 
     def __repr__(self):
         return f"SvgDrawing({len(self.shapes)} Formen, {self.width:g} × {self.height:g})"
@@ -202,11 +220,33 @@ def parse_path(d: str, seg: int = 12) -> list[tuple[list, bool]]:
 
 
 # ------------------------------------------------------------------------ document
-def _style(el, inherited: dict) -> dict:
+_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+
+
+def _css(root) -> dict:
+    """Simple rules of <style>: ".cls-1", "path", "#id" → declarations (Illustrator writes all colours this way)."""
+    rules: dict[str, dict] = {}
+    for el in root.iter():
+        if el.tag.rsplit("}", 1)[-1] != "style" or not el.text:
+            continue
+        for selectors, body in _RULE.findall(re.sub(r"/\*.*?\*/", "", el.text, flags=re.S)):
+            decl = {k.strip(): v.replace("!important", "").strip()
+                    for k, v in (p.split(":", 1) for p in body.split(";") if ":" in p)}
+            for sel in selectors.split(","):
+                rules.setdefault(sel.strip(), {}).update(decl)
+    return rules
+
+
+def _style(el, inherited: dict, css: dict | None = None) -> dict:
     st = dict(inherited)
+    st.pop("opacity", None)                        # opacity multiplies, see parse_svg
     for k in ("fill", "stroke", "stroke-width", "opacity", "fill-opacity", "stroke-opacity", "display"):
         if el.get(k) is not None:
             st[k] = el.get(k)
+    if css:
+        for sel in (el.tag.rsplit("}", 1)[-1], *("." + c for c in (el.get("class") or "").split()),
+                    "#" + (el.get("id") or "")):
+            st.update(css.get(sel, {}))
     for part in (el.get("style") or "").split(";"):
         if ":" in part:
             k, v = part.split(":", 1)
@@ -243,7 +283,18 @@ def _ellipse_pts(cx, cy, rx, ry, n=48):
     return [(cx + rx * math.cos(math.tau * i / n), cy + ry * math.sin(math.tau * i / n)) for i in range(n)]
 
 
-def parse_svg(text: str) -> SvgDrawing:
+_ESCAPE = re.compile(r"_x([0-9A-Fa-f]{2,4})_")
+
+
+def _id_of(el) -> str:
+    """The name a program shows. Affinity and Illustrator move changed names to an attribute of their own."""
+    for k, v in el.attrib.items():
+        if k.endswith("}id") and "serif" in k or k == "data-name":
+            return v
+    return _ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), el.get("id") or "")
+
+
+def parse_svg(text: str, seg: int = 12) -> SvgDrawing:
     try:
         root = ET.fromstring(text.encode() if isinstance(text, str) else text)
     except ET.ParseError as exc:
@@ -254,19 +305,38 @@ def parse_svg(text: str) -> SvgDrawing:
     else:
         x0, y0, w, h = 0.0, 0.0, _length(root.get("width"), 100), _length(root.get("height"), 100)
     shapes: list[SvgShape] = []
+    marks: list[SvgMark] = []
+    order: list = []
+    css = _css(root)
 
-    def walk(el, m, st):
+    def walk(el, m, st, name="", layer="", alpha=1.0):
         tag = el.tag.rsplit("}", 1)[-1]
         if tag in ("defs", "clipPath", "mask", "symbol", "metadata", "title", "desc", "style", "marker", "pattern"):
             return
-        st = _style(el, st)
+        st = _style(el, st, css)
         if st.get("display") == "none":
             return
         m = _mul(m, _parse_transform(el.get("transform")))
+        alpha *= min(1.0, max(0.0, _length(st.get("opacity"), 1.0) / (100 if str(st.get("opacity")).endswith("%") else 1)))
+        if el is not root:
+            own = _id_of(el)
+            if tag == "g" and not layer:
+                layer = next((v for k, v in el.attrib.items() if k.endswith("}label")), "") or own
+            name = own or name
         g = lambda k, d=0.0: _length(el.get(k), d)   # noqa: E731
+        if tag in ("text", "image"):
+            x, y = g("x"), g("y")
+            frame = (1, 0, 0, 1, x, y) if tag == "text" else (g("width", 1), 0, 0, g("height", 1), x, y)
+            if tag == "text" and el.get("x") is None and len(el) and el[0].get("x") is not None:
+                frame = (1, 0, 0, 1, _length(el[0].get("x")), _length(el[0].get("y")))
+            marks.append(SvgMark(tag, _mul(m, frame), name, layer, "".join(el.itertext()).strip(),
+                                 _paint(st.get("fill", "black"), alpha * float(st.get("fill-opacity", 1))),
+                                 str(st.get("fill", "")).startswith("url(")))
+            order.append(marks[-1])
+            return
         subs = None
         if tag == "path":
-            subs = parse_path(el.get("d", ""))
+            subs = parse_path(el.get("d", ""), seg)
         elif tag == "rect":
             x, y, rw, rh = g("x"), g("y"), g("width"), g("height")
             rx = g("rx", g("ry"))
@@ -276,7 +346,7 @@ def parse_svg(text: str) -> SvgDrawing:
                 d = (f"M{x + rx},{y} H{x + rw - rx} A{rx},{ry} 0 0 1 {x + rw},{y + ry} V{y + rh - ry} "
                      f"A{rx},{ry} 0 0 1 {x + rw - rx},{y + rh} H{x + rx} A{rx},{ry} 0 0 1 {x},{y + rh - ry} "
                      f"V{y + ry} A{rx},{ry} 0 0 1 {x + rx},{y} Z")
-                subs = parse_path(d)
+                subs = parse_path(d, seg)
             else:
                 subs = [([(x, y), (x + rw, y), (x + rw, y + rh), (x, y + rh)], True)]
         elif tag == "circle":
@@ -289,19 +359,22 @@ def parse_svg(text: str) -> SvgDrawing:
             v = [float(x) for x in _NUM.findall(el.get("points", ""))]
             subs = [(list(zip(v[::2], v[1::2])), tag == "polygon")]
         if subs:
-            op = float(st.get("opacity", 1))
+            op = alpha
             fill = _paint(st.get("fill", "black"), op * float(st.get("fill-opacity", 1)))
             stroke = _paint(st.get("stroke"), op * float(st.get("stroke-opacity", 1)))
             scale = math.sqrt(abs(m[0] * m[3] - m[1] * m[2])) or 1
             shapes.append(SvgShape([(_apply(m, pts), cl) for pts, cl in subs if len(pts) >= 2],
-                                   fill, stroke, _length(st.get("stroke-width"), 1.0) * scale))
+                                   fill, stroke, _length(st.get("stroke-width"), 1.0) * scale, name, layer,
+                                   str(st.get("fill", "")).startswith("url("), str(st.get("stroke", "")).startswith("url(")))
+            order.append(shapes[-1])
         for child in el:
-            walk(child, m, st)
+            walk(child, m, st, name, layer, alpha)
 
     walk(root, (1, 0, 0, 1, -x0, -y0), {})
-    return SvgDrawing(shapes, 0.0, 0.0, w, h)
+    return SvgDrawing(shapes, 0.0, 0.0, w, h, marks, order)
 
 
 def load_svg(path: str) -> SvgDrawing:
     """SVG-Datei laden → Formen (Punktlisten mit Füllung/Kontur)."""
-    return parse_svg(read_text(path))
+    text = str(path)
+    return parse_svg(text if text.lstrip().startswith(("<svg", "<?xml")) else read_text(path))   # auch direkt als Text

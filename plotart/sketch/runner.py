@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .color import Color, Gradient
 from .core import CATEGORIES, Sketch
+from .errors import explain
 from .render_svg import render_svg
 from .tools import TOOLS
 from . import algorithms  # noqa: F401,E402  (registers growth/simulation/pattern tools)
@@ -55,7 +56,7 @@ INPUT_ALIASES = {"mouseX": "mouse_x", "mouseY": "mouse_y", "pmouseX": "pmouse_x"
 INPUT_CALLBACKS = ("mouse_pressed", "mouse_released", "mouse_clicked", "mouse_moved", "mouse_dragged",
                    "mouse_wheel", "key_pressed", "key_released", "key_typed")
 INTERACTIVE_HINTS = ("mouse_", "pmouse_", "key_", "mouseX", "mouseY", "mouseIsPressed", "keyIsPressed",
-                     "orbit_control", "orbitControl", "osc(", "midi(", "wheel")
+                     "orbit_control", "orbitControl", "live_image(", "osc(", "midi(", "webcam", "sensor(", "wheel")
 
 
 def _track_state(entry: dict) -> dict:
@@ -159,14 +160,20 @@ def _seed_libraries(seed: int, source: str):
 
 
 def _error_info(exc: BaseException) -> dict:
+    """{"message", "line", "trace"}: message in plain German if errors.explain() knows the case."""
     if isinstance(exc, SyntaxError) and exc.filename == SKETCH_FILE:
-        return {"message": f"Syntaxfehler: {exc.msg}", "line": exc.lineno,
+        return {"message": f"Syntaxfehler: {explain(exc) or exc.msg}", "line": exc.lineno,
                 "trace": "".join(traceback.format_exception_only(type(exc), exc))}
     frames = [f for f in traceback.extract_tb(exc.__traceback__) if f.filename == SKETCH_FILE]
     line = frames[-1].lineno if frames else None
     # trace limited to the sketch's own frames + the final error
     trace = "".join(traceback.format_list(frames)) + "".join(traceback.format_exception_only(type(exc), exc))
-    return {"message": f"{type(exc).__name__}: {exc}", "line": line, "trace": trace}
+    names, tb = {}, exc.__traceback__
+    while tb is not None:                      # names visible in the sketch where it went wrong
+        if tb.tb_frame.f_code.co_filename == SKETCH_FILE:
+            names = {**tb.tb_frame.f_globals, **tb.tb_frame.f_locals}
+        tb = tb.tb_next
+    return {"message": explain(exc, names) or f"{type(exc).__name__}: {exc}", "line": line, "trace": trace}
 
 
 def _first_beat(ns: dict, sk: Sketch, source: str):
@@ -183,15 +190,18 @@ def _first_beat(ns: dict, sk: Sketch, source: str):
         fn(0) if takes_arg else fn()
 
 
-def execute(source: str, params: dict | None = None, seed: int = 1) -> tuple[Sketch, str, dict | None, float]:
+def execute(source: str, params: dict | None = None, seed: int = 1, trace=None) -> tuple[Sketch, str, dict | None, float]:
     """Run a sketch once (setup + first draw). Returns (sketch, output, error or None, ms).
 
     For animated sketches this is the first frame; see animation.Animation for all frames.
+    `trace(sk, ns)` may change the namespace before the code runs (codeedit.Tracer).
     """
     sk = Sketch(seed, params)
     sk.apply_keys(1)
     ns = build_namespace(sk)
     sk.ns = ns
+    if trace is not None:
+        trace(sk, ns)
     _seed_libraries(sk.seed, source)
     buf = io.StringIO()
     err = None
@@ -208,6 +218,7 @@ def execute(source: str, params: dict | None = None, seed: int = 1) -> tuple[Ske
                         if sk.input_track:
                             set_input_vars(ns, _track_state(sk.input_track[0]))
                         sk.reset_matrix()
+                        sk.layer()
                         sk._stack.clear()
                         sk.begin_frame3d()
                         _first_beat(ns, sk, source)
@@ -216,6 +227,7 @@ def execute(source: str, params: dict | None = None, seed: int = 1) -> tuple[Ske
                 sk.end_shape()
                 print("Hinweis: end_shape() fehlte und wurde ergänzt.")
             sk._flush3d()
+        sk.items = sk.arranged()
     except Exception as exc:   # report everything to the editor
         err = _error_info(exc)
     log = buf.getvalue()
@@ -224,17 +236,31 @@ def execute(source: str, params: dict | None = None, seed: int = 1) -> tuple[Ske
     return sk, log, err, (time.perf_counter() - t0) * 1000
 
 
-def run_sketch(source: str, params: dict | None = None, seed: int = 1) -> dict:
-    """Run a sketch and return everything the editor needs (JSON-serialisable)."""
-    sk, log, err, ms = execute(source, params, seed)
+def run_sketch(source: str, params: dict | None = None, seed: int = 1, inspect_calls: bool = False) -> dict:
+    """Run a sketch and return everything the editor needs (JSON-serialisable).
+
+    inspect_calls=True also says which line of the code drew which shape: "calls", in the SVG data-c="…"."""
+    tracer = None
+
+    def trace(sk, ns):
+        nonlocal tracer
+        from .codeedit import Tracer
+        tracer = Tracer(sk, source, SKETCH_FILE)
+        tracer.wrap(ns)
+    sk, log, err, ms = execute(source, params, seed, trace if inspect_calls else None)
     meta = {"seed": sk.seed, "params": {p.name: (params or {}).get(p.name, p.default) for p in sk.param_specs}}
     if sk._param_keys:
         meta["keyframes"] = sk._param_keys
+    if sk.handles_used:
+        meta["handles"] = {n: h["points"] for n, h in sk.handles_used.items()}
     if sk.features:
         meta["features"] = dict(sk.features)
     return {
-        "svg": render_svg(sk, meta) if not err else None,
+        **({"calls": tracer.result()} if tracer else {}),
+        "svg": render_svg(sk, meta, marks=tracer.marks if tracer else None) if not err else None,
         "params": [p.to_json() for p in sk.param_specs],
+        "handles": list(sk.handles_used.values()),
+        "layers": sk.layer_info(),
         "features": dict(sk.features),
         "log": log,
         "error": err,

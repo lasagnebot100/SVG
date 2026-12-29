@@ -44,6 +44,27 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
+  release:
+    # new version in plotart/CHANGELOG.md → release on GitHub with the same text
+    needs: [build, compat, windows, kotlin, react, blender]
+    if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Version auf GitHub anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="$(python tools/release.py --notes notes.md)"
+          tag="v${title%% *}"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag gibt es schon"; exit 0; fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
+
   compat:
     # all tests on the Python versions Blender ships (4.2–4.5: 3.11, 5.x: 3.13)
     runs-on: ubuntu-24.04
@@ -98,6 +119,22 @@ jobs:
       - run: python -m unittest tests.test_kotlin -v
         env:
           PLOTART_TEST_KOTLIN: "1"
+
+  react:
+    # the starter project of `plotart react` with the real npm packages
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - run: pip install Pillow
+      - run: python -m unittest tests.test_embed -v
+        env:
+          PLOTART_TEST_REACT: "1"
 
   blender:
     # the Blender add-on against real Blender (bpy module)

@@ -37,6 +37,10 @@ class ConvertTests(unittest.TestCase):
         for path in sorted(PDE_EXAMPLES.glob("*.pde")):
             with self.subTest(path.name):
                 r = convert_pde(path.read_text(encoding="utf-8"))
+                if "import toxi" in path.read_text(encoding="utf-8"):      # needs a Processing library
+                    self.assertIn("„toxi.geom“ gibt es in Python nicht", r["warnings"][0])
+                    self.assertFalse(any("nicht lauffähig" in w for w in r["warnings"]))
+                    continue
                 self.assertEqual(r["warnings"], [])
                 res = run_sketch(r["source"], seed=2)
                 self.assertIsNone(res["error"], res["error"])
@@ -137,7 +141,7 @@ class P5Tests(unittest.TestCase):
     def test_examples_and_library(self):
         from plotart import web
         ex = bridge.dispatch("sketch_examples", {})["p5"]
-        self.assertEqual([e["name"] for e in ex], ["p5_01_stroemung", "p5_02_kacheln"])
+        self.assertEqual([e["name"] for e in ex][:2], ["p5_01_stroemung", "p5_02_kacheln"])
         self.assertTrue(all(e["title"].startswith("p5.js:") and "plotart.param(" in e["source"] for e in ex))
         static = Path(web.__file__).resolve().parent / "static"
         self.assertEqual(web.FILES["/vendor/p5.min.js"][0], "vendor/p5.min.js")

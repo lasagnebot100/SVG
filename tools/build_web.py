@@ -47,13 +47,13 @@ self.onmessage = async (e) => {
           errorCallback: (msg) => self.postMessage({ progress: msg }),
         });
         // plotart's image functions use Pillow internally (not visible as an import in the sketch)
-        if (/load_image|create_image|to_image\(|capture\(|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|snapshot\(|apply_shader|filter\(|load_svg|draw_svg|text_paths|text_shape/.test(source)) {
+        if (/load_image|webcam\(|create_image|to_image\(|capture\(|pixel_sort\(|channel_shift\(|slice_shift\(|jpeg_glitch\(|data_glitch\(|Datamosh\(|noise_smear\(|SlitScan\(|stipple\(|snapshot\(|apply_shader|filter\(|load_svg|draw_svg|text_paths|text_shape/.test(source)) {
           await py.loadPackage("pillow", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
-        if (/reaction_diffusion\(|mandelbrot\(|julia\(|newton_fractal\(|Physarum\(|ParticleLife\(|PrimordialParticles\(|Lenia\(|Lightning\(|Fluid\(|metaballs\(|isosurface\(|SurfaceGrowth\(|PhaseSeparation\(|Photogram\(|InkPaper\(|surface_points\(|glass_lights\(|pixel_sort\(|channel_shift\(|slice_shift\(|SlitScan\(|stipple\(|domain_coloring\(|domain_warp\(|density\(|colorize\(/.test(source)) {
+        if (/reaction_diffusion\(|mandelbrot\(|julia\(|newton_fractal\(|Physarum\(|ParticleLife\(|PrimordialParticles\(|Lenia\(|SmoothLife\(|Lightning\(|Fluid\(|minimal_surface\(|metaballs\(|isosurface\(|SurfaceGrowth\(|PhaseSeparation\(|Photogram\(|InkPaper\(|surface_points\(|glass_lights\(|pixel_sort\(|channel_shift\(|slice_shift\(|jpeg_glitch\(|data_glitch\(|Datamosh\(|noise_smear\(|SlitScan\(|stipple\(|domain_coloring\(|domain_warp\(|density\(|colorize\(/.test(source)) {
           await py.loadPackage("numpy", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
-        if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry/.test(source)) {
+        if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry|fill_lines\(/.test(source)) {
           await py.loadPackage("shapely", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
         // GPU particles: numpy, and the graphics card must be requested before the (synchronous) sketch runs
@@ -148,10 +148,13 @@ window.PLOTART_BACKEND = (() => {
 
 def python_files() -> dict[str, str]:
     files = {}
-    for path in sorted([*PKG.rglob("*.py"), *PKG.glob("languages/examples/*.pde"), *PKG.glob("languages/examples/*.js"), *PKG.glob("languages/examples/*.R"), *PKG.glob("languages/examples/*.kt")]):
+    for path in sorted([*PKG.rglob("*.py"), PKG / "CHANGELOG.md", PKG / "sketch/hershey.json", PKG / "machines/player.html", *(p for e in ("pde", "js", "R", "kt", "scad", "cpp") for p in PKG.glob(f"languages/examples/*.{e}"))]):
         if "__pycache__" in path.parts:
             continue
         files[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
+    for path in sorted((PKG / "embed").rglob("*")):           # templates for embedding (React component, starter project)
+        if path.is_file() and path.suffix != ".py" and not {"__pycache__", "node_modules"} & set(path.parts):
+            files[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
     return files
 
 
@@ -200,8 +203,8 @@ def build(out: Path, pyodide_url: str) -> Path:
         "short_name": "plotart",
         "start_url": ".",
         "display": "standalone",
-        "background_color": "#ecebe7",
-        "theme_color": "#ecebe7",
+        "background_color": "#f3f4f5",
+        "theme_color": "#f3f4f5",
         "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}] if icons else [],
     }
     (out / "manifest.webmanifest").write_text(json.dumps(manifest, ensure_ascii=False, indent=2),
@@ -222,8 +225,10 @@ def build(out: Path, pyodide_url: str) -> Path:
         html = html.replace("</head>", "\n".join(head) + "\n</head>", 1)
         (out / dst).write_text(html, encoding="utf-8")
     shutil.copy2(STATIC / "ausgabe.html", out / "ausgabe.html")    # output window: no Python needed
-    for name in ("nodes.js", "nodes.css"):                         # node editor
+    for name in ("icons.svg", "LIZENZEN.txt", *(p.name for p in [*STATIC.glob("*.js"), *STATIC.glob("*.css")])):
         shutil.copy2(STATIC / name, out / name)
+    for folder in ("fonts", "thumbs"):                             # typefaces, preview images of the gallery
+        shutil.copytree(STATIC / folder, out / folder, dirs_exist_ok=True)
 
     vendor = out / "vendor"
     vendor.mkdir(exist_ok=True)

@@ -42,7 +42,7 @@ def _execute(req: dict):
 
 def sketch_run(req: dict) -> dict:
     from .sketch import run_sketch
-    out = run_sketch(req.get("source", ""), req.get("params"), int(req.get("seed") or 1))
+    out = run_sketch(req.get("source", ""), req.get("params"), int(req.get("seed") or 1), inspect_calls=bool(req.get("inspect")))
     out["sketch_error"] = out.pop("error")
     return out
 
@@ -54,8 +54,73 @@ def sketch_plotter(req: dict) -> dict:
         return {"sketch_error": err}
     d = to_plotter(sk, pen_width=float(req.get("pen_width") or 0.45),
                    outline_fills=bool(req.get("outline_fills", True)),
-                   hidden_lines=bool(req.get("hidden_lines")))
+                   hidden_lines=bool(req.get("hidden_lines")), fill=req.get("fill") or None,
+                   fill_spacing=req.get("fill_spacing") or None, fill_angle=float(req.get("fill_angle", 45)),
+                   fills=req.get("fills"), text_font=req.get("text_font") or None,
+                   pens=req.get("pens") or None)
     return {"svg": to_svg(d), "stats": d.stats()}
+
+
+def plot_options(req: dict) -> dict:
+    """Everything a dialog for machines offers: devices, fill styles, single-line fonts."""
+    from .machines.profiles import MACHINES
+    from .sketch.fills import STYLES
+    from .sketch.strokefont import fonts
+    return {"machines": [m.to_json() for m in MACHINES.values()], "fills": STYLES, "fonts": fonts()}
+
+
+def sketch_plot(req: dict) -> dict:
+    """Job for a machine: {"options": …} (see machines/setup.py), "format": summary | timeline | html | gcode | drawing."""
+    from .machines import MachineError
+    from .machines.gcode import to_gcode
+    from .machines.player import player_html
+    from .machines.setup import drawing_for, drawing_to_json, job_for, machine_for
+    sk, log, err, _ = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    options, fmt = req.get("options") or {}, req.get("format") or "summary"
+    try:
+        machine = machine_for(options, files=False)
+        d, settings = drawing_for(sk, machine.tool, options)
+        if fmt == "drawing":                       # the server builds the job itself, see web.py
+            return {"drawing": drawing_to_json(d), "settings": settings}
+        job = job_for(d, settings, machine, options, str(req.get("title") or "plotart"))
+        out = {"summary": job.summary()}
+        if fmt == "timeline":
+            out["timeline"] = job.timeline()
+        elif fmt == "html":
+            out["html"] = player_html(job)
+        elif fmt == "gcode":
+            if machine.protocol == "ebb":
+                return {"error": "AxiDraw-Geräte verstehen keinen G-Code"}
+            out["gcode"] = to_gcode(job)
+        return out
+    except MachineError as exc:
+        return {"error": str(exc)}
+
+
+def sketch_laser(req: dict) -> dict:
+    """SVG for a laser cutter, or with "cutter": true for a cutting plotter. "options": keywords of the function."""
+    from .sketch.laser import cutter_svg, laser_svg, plan_laser
+    sk, log, err, _ = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    title, options = str(req.get("title") or "plotart"), dict(req.get("options") or {})
+    if req.get("cutter"):
+        svg, stats = cutter_svg(sk, title=title, **options)
+        return {"svg": svg, "stats": stats}
+    plan = plan_laser(sk, title=title, **options)
+    return {"svg": laser_svg(plan), "stats": plan.stats()}
+
+
+def sketch_stl(req: dict) -> dict:
+    """STL for 3D printing (base64): the 3D shapes, or with "relief": true the picture as a relief."""
+    from .sketch.stl import mesh_stl, relief_stl
+    sk, log, err, _ = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    data, info = (relief_stl if req.get("relief") else mesh_stl)(sk, **(req.get("options") or {}))
+    return {"stl_base64": base64.b64encode(data).decode(), "info": info}
 
 
 def sketch_png(req: dict) -> dict:
@@ -65,6 +130,16 @@ def sketch_png(req: dict) -> dict:
         return {"sketch_error": err}
     png = render_png(sk, scale=req.get("scale"))
     return {"png_base64": base64.b64encode(png).decode()}
+
+
+def print_preview(req: dict) -> dict:
+    """The print as a picture, with sizes and checks (see prints/job.py)."""
+    from .prints import PrintJobError
+    from .prints.job import preview
+    try:
+        return preview(req)
+    except PrintJobError as exc:
+        return {"error": str(exc)}
 
 
 def sketch_3d(req: dict) -> dict:
@@ -105,12 +180,21 @@ def sketch_examples(req: dict) -> dict:
     from .languages import list_examples as language_examples
     from .sketch import list_examples
     return {"examples": list_examples(), "pde": language_examples(".pde"), "p5": language_examples(".js"),
-            "r": language_examples(".R"), "kotlin": language_examples(".kt")}
+            "r": language_examples(".R"), "kotlin": language_examples(".kt"),
+            "more": {"hydra": language_examples(".hydra.js"), "openscad": language_examples(".scad"),
+                     "openframeworks": language_examples(".cpp")}}
+
+
+def scad_prepare(req: dict) -> dict:
+    """Sliders and definitions of an OpenSCAD model (computed by the browser or by scad_run in the desktop server)."""
+    from .languages.scad import prepare
+    return prepare(req.get("source", ""), req.get("params") or {}, int(req.get("seed") or 1))
 
 
 def sketch_reference(req: dict) -> dict:
     from .sketch import api_reference
-    return {"reference": api_reference()}
+    from .sketch.color import PALETTES
+    return {"reference": api_reference(), "palettes": PALETTES}
 
 
 # The running animation is kept between calls, so the editor can stream frames chunk by
@@ -164,10 +248,12 @@ def anim_live(req: dict) -> dict:
     values immediately, with "hot" also top-level param() variables.
     """
     from .sketch.animation import Animation
+    from .sketch.layers import clean as clean_layers
 
     source, params, seed = req.get("source", ""), dict(req.get("params") or {}), int(req.get("seed") or 1)
     params.pop("__input__", None)                  # live input replaces a recording
     keys = params.pop("__keys__", None)
+    layer_set = clean_layers(params.pop("__layers__", None))
     hot = bool(req.get("hot"))
     anim = _LIVE["anim"]
     info, extra = None, {}
@@ -199,6 +285,7 @@ def anim_live(req: dict) -> dict:
     anim.sk._param_values.update(params)
     if keys is not None:
         anim.sk._param_keys = keys
+    anim.sk._layer_set = layer_set
     anim.set_input(req.get("input"), req.get("events"))
     out = {"info": info, "sketch_error": anim.error, **extra}
     if anim.error:
@@ -218,9 +305,28 @@ def anim_live(req: dict) -> dict:
                 vo.send(sk, fr, anim.fps)
         except VideoOutError as exc:
             out["video_error"] = str(exc)
-    return {**out, "frame": {"index": fr.index, "svg": anim.frame_svg(fr), "clears": fr.clears,
-                             "ms": round(fr.ms, 1)},
+    if req.get("live") is not None and fr.error is None:      # cables, TouchDesigner (see plotart/live)
+        from .live.stream import STREAMER
+        try:
+            out["live"] = STREAMER.frame(sk, fr, req["live"])
+        except ImportError as exc:                 # Pillow is missing: values still work, pictures do not
+            out["live_error"] = str(exc)
+    return {**out, "frame": {"index": fr.index, "svg": "" if req.get("headless") else anim.frame_svg(fr),
+                             "clears": fr.clears, "ms": round(fr.ms, 1)},
             "log": fr.log, "sketch_error": fr.error, "osc_out": osc_out, "tempo": beat_info}
+
+
+def sketch_layered(req: dict) -> dict:
+    """SVG with named layers and numbered shapes for Inkscape, Illustrator, Affinity, Figma (see sketch/layered.py)."""
+    from .sketch.core import SketchError
+    from .sketch.layered import layered_svg
+    sk, log, err, _ = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    try:
+        return {"svg": layered_svg(sk), "shapes": len(sk.items)}
+    except SketchError as exc:
+        return {"error": str(exc)}
 
 
 def pde_convert(req: dict) -> dict:
@@ -274,6 +380,22 @@ def viewer_html(req: dict) -> dict:
                                  title=req.get("title") or None)}
 
 
+def embed_package(req: dict) -> dict:
+    """Everything to embed the sketch in a website as ZIP: {"name", "zip_base64"}; "react": true = whole project."""
+    from . import embed
+    source, seed, params = req.get("source", ""), int(req.get("seed") or 1), req.get("params") or {}
+    title = req.get("title") or None
+    try:
+        if req.get("react"):
+            files = embed.build_react_project(source, seed, params, title)
+        else:
+            files = embed.build_embed(source, seed, params, title, url=req.get("url"))
+    except embed.EmbedError as exc:
+        return {"error": str(exc)}
+    name = embed.folder_name(title or embed.sketch_doc(source)[0]) + ("_react" if req.get("react") else "_einbetten")
+    return {"name": name, "zip_base64": base64.b64encode(embed.to_zip(files, name)).decode()}
+
+
 def sketch_export(req: dict) -> dict:
     """Render a whole animation to a file (used by the CLI-less desktop export jobs)."""
     from .sketch.video import export_animation
@@ -287,14 +409,63 @@ def export_capabilities(req: dict) -> dict:
     return {"formats": FORMATS, "available": capabilities()}
 
 
+def changelog_response(req: dict) -> dict:
+    """„Was ist neu“: the installed version and everything from CHANGELOG.md."""
+    from . import __version__, changelog
+    return {"version": __version__, "releases": changelog.releases()}
+
+
+def course_lessons(req: dict) -> dict:
+    from .course import lessons
+    return {"lessons": lessons()}
+
+
+def course_check(req: dict) -> dict:
+    """Run the sketch of a lesson and say which goals it reaches."""
+    from .course import check
+    sk, _log, err, _ms = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    return check(str(req.get("key")), req.get("source", ""), sk)
+
+
+def _project(name: str):
+    """Commands for project files (.plotart): project_pack, project_read, project_install."""
+    def run(req: dict) -> dict:
+        from . import project
+        try:
+            return getattr(project, name)(req)
+        except project.ProjectError as exc:
+            return {"error": str(exc)}
+    return run
+
+
+def code_edit(req: dict) -> dict:
+    """Changes to the code after moving a shape with the mouse: {"edits": [...]} or {"edit_error": "…"}."""
+    from .sketch.codeedit import EditError, edit
+    try:
+        return edit(req.get("source", ""), req.get("op") or {})
+    except EditError as exc:
+        return {"edit_error": str(exc)}
+
+
 COMMANDS = {
+    "project_pack": _project("pack_request"),
+    "project_read": _project("read_request"),
+    "project_install": _project("install_request"),
+    "code_edit": code_edit,
+    "course_lessons": course_lessons,
+    "course_check": course_check,
     "schema": lambda req: schema(),
     "render": render_response,
     "random": random_response,
     "sketch_run": sketch_run,
+    "sketch_view": sketch_run,          # the same for a second picture; does not disturb the one being edited
     "sketch_plotter": sketch_plotter,
     "sketch_png": sketch_png,
+    "print_preview": print_preview,
     "sketch_examples": sketch_examples,
+    "scad_prepare": scad_prepare,
     "sketch_reference": sketch_reference,
     "anim_frames": anim_frames,
     "sketch_thumb": sketch_thumb,
@@ -307,17 +478,39 @@ COMMANDS = {
     "node_open": node_open,
     "audio_data": audio_data,
     "viewer_html": viewer_html,
+    "embed_package": embed_package,
     "export_capabilities": export_capabilities,
+    "changelog": changelog_response,
+    "plot_options": plot_options,
+    "sketch_plot": sketch_plot,
+    "sketch_laser": sketch_laser,
+    "sketch_stl": sketch_stl,
+    "sketch_layered": sketch_layered,
 }
 # commands that execute user code (the server runs them in a separate process)
-USER_CODE_COMMANDS = {"sketch_run", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
-                      "anim_live", "audio_data", "edition_features"}
+USER_CODE_COMMANDS = {"sketch_run", "sketch_view", "course_check", "sketch_plotter", "sketch_png", "print_preview", "anim_frames", "sketch_thumb", "sketch_3d",
+                      "anim_live", "audio_data", "edition_features", "embed_package",
+                      "sketch_plot", "sketch_laser", "sketch_stl", "sketch_layered"}
+
+
+def apply_context(req: dict):
+    """What a sketch may use besides its code: own palettes, camera picture, sensor values (sent by the Studio)."""
+    if "palettes" in req:
+        from .sketch.palettes import set_user
+        set_user(req["palettes"])
+    if "camera" in req:
+        from .sketch.live_inputs import set_camera
+        set_camera(req["camera"])
+    if "sensors" in req:
+        from .sketch.live_inputs import set_sensors
+        set_sensors(req["sensors"])
 
 
 def dispatch(cmd: str, req: dict) -> dict:
     fn = COMMANDS.get(cmd)
     if fn is None:
         return {"error": f"unbekannter Befehl {cmd!r}"}
+    apply_context(req)
     if "asset_dirs" in req:            # where load_image("foto.jpg") & co. look for files
         from .sketch import data
         data.ASSET_DIRS[:] = [str(d) for d in req["asset_dirs"]]
@@ -325,6 +518,10 @@ def dispatch(cmd: str, req: dict) -> dict:
         from .sketch.core import OSC_VALUES
         OSC_VALUES.clear()
         OSC_VALUES.update({str(k): list(v) for k, v in (req["osc"] or {}).items()})
+    if "live_images" in req:           # pictures from cables, TouchDesigner & co. for live_image()
+        from .live.stream import LIVE_IMAGES
+        LIVE_IMAGES.clear()
+        LIVE_IMAGES.update(req["live_images"] or {})
     return fn(req)
 
 

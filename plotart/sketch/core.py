@@ -12,7 +12,9 @@ from dataclasses import dataclass, replace
 from ..core import PAPER_SIZES
 from ..noise import Perlin
 from ..params import Param
-from .color import PALETTES, Color, Gradient, color_ramp, hsb, lerp_color, mix_paint, to_color
+from .color import PALETTES, USER_PALETTES, Color, Gradient, color_ramp, hsb, lerp_color, mix_paint, to_color
+from .errors import suggest
+from .layers import BLENDS, PARAM as LAYER_PARAM, Layer, LayerContext, arrange, clean as clean_layers, ordered
 from .png import to_png
 from .three import (I4, Scene3D, from_2d, geo_box, geo_cylinder, geo_ellipsoid, geo_plane, geo_torus, m4_apply,
                     m4_mul, m4_rot_x, m4_rot_y, m4_rot_z, m4_scale, m4_translate)
@@ -62,13 +64,15 @@ class Style:
 
 class Item:
     """One recorded drawing operation."""
-    __slots__ = ("kind", "data", "style", "matrix")
+    __slots__ = ("kind", "data", "style", "matrix", "layer", "tag")
 
-    def __init__(self, kind, data, style, matrix):
+    def __init__(self, kind, data, style, matrix, layer=None, tag=None):
+        self.tag = tag                   # number of the shape in files for Inkscape & co. (see edits.py)
         self.kind = kind
         self.data = data
         self.style = style
         self.matrix = matrix
+        self.layer = layer                       # None or a Layer (its name as text, see layers.py)
 
 
 class _PushContext:
@@ -94,8 +98,8 @@ class _CaptureContext:
     def __enter__(self):
         sk = self.sketch
         sk._flush3d()
-        self.saved = sk.items, sk.meshes3d, sk._s3d
-        sk.items, sk.meshes3d, sk._s3d = [], [], None
+        self.saved = sk.items, sk.meshes3d, sk._s3d, sk._layer
+        sk.items, sk.meshes3d, sk._s3d, sk._layer = [], [], None, None
         sk.push()
         sk.reset_matrix()
         if self.colors:
@@ -106,7 +110,7 @@ class _CaptureContext:
         sk = self.sketch
         if kind is None:
             self.img._pil, self.img._luma = sk.snapshot(self.scale)._pil, None
-        sk.items, sk.meshes3d, sk._s3d = self.saved
+        sk.items, sk.meshes3d, sk._s3d, sk._layer = self.saved
         sk.pop()
         return False
 
@@ -160,6 +164,12 @@ class Sketch:
         self._param_keys = self._param_values.pop("__keys__", None) or {}
         # recorded mouse/keyboard input, one entry per frame (live mode → export)
         self.input_track = self._param_values.pop("__input__", None) or []
+        # layers: name → Layer in order of appearance; the Studio's settings come along as a hidden parameter
+        self._layer_set = clean_layers(self._param_values.pop(LAYER_PARAM, None))
+        self.layers: dict[str, Layer] = {}
+        self._layer: Layer | None = None
+        self._hid_background = False         # an opaque background() on a hidden layer still clears the frame
+        self.handles_used: dict[str, dict] = {}      # handle(), handles(): draggable points
         self.param_specs: list[Param] = []
         self.features: dict = {}             # feature("Palette", "nacht") – traits of this variant (editions)
         self.ns: dict | None = None          # namespace of the running sketch
@@ -193,8 +203,12 @@ class Sketch:
     def _add(self, kind, data, style=None):
         if self._s3d is not None and not self._s3d.empty:
             self._flush3d()                   # 2D drawn after 3D lies on top of it
+        if self._layer is not None and not self._layer.visible:
+            if kind == "background" and getattr(data["paint"], "a", 1.0) >= 0.999:
+                self._hid_background = True
+            return
         self.items.append(Item(kind, data, style or self._style,
-                               None if self._matrix == IDENTITY else self._matrix))
+                               None if self._matrix == IDENTITY else self._matrix, self._layer))
 
     def _path(self, subpaths, closed, evenodd=False, fill=True):
         style = self._style if fill else replace(self._style, fill=None)
@@ -234,6 +248,67 @@ class Sketch:
     def clear(self):
         """Löscht alles bisher Gezeichnete."""
         self.items = []
+
+    @api("Leinwand")
+    def layer(self, name=None, opacity=1.0, blend="normal", visible=True):
+        """Ebene: with layer("Himmel"): … oder layer("Himmel") für alles danach; layer() beendet sie.
+        Im Studio lassen sich Ebenen ausblenden, umordnen und mischen (opacity 0–1, blend wie bei blend_mode())."""
+        before = self._layer
+        self._flush3d()                          # 3D shapes so far belong to the layer before
+        name = "" if name is None else str(name).strip()
+        if not name:
+            self._layer = None
+            return LayerContext(self, before)
+        blend = str(blend or "normal").lower()
+        if blend not in BLENDS:
+            hit = suggest(blend, BLENDS)
+            raise SketchError(f"layer(): unbekannter Mischmodus „{blend}“." + (f" Meinst du „{hit}“?" if hit else "")
+                              + f" Möglich: {', '.join(BLENDS)}")
+        lay = self.layers.get(name)
+        if lay is None:
+            lay = self.layers[name] = Layer(name)
+        lay.own = {"opacity": min(1.0, max(0.0, float(opacity))), "blend": blend, "visible": bool(visible)}
+        wish = self._layer_set["set"].get(name, {})
+        lay.opacity = wish.get("opacity", lay.own["opacity"])
+        lay.blend = wish.get("blend", blend)
+        lay.visible = bool(visible) and not wish.get("hidden")
+        self._layer = lay
+        return LayerContext(self, before)
+
+    def arranged(self) -> list:
+        """The shapes so far with every layer collected at its place."""
+        return arrange(self.items, self.layers, self._layer_set["order"])
+
+    def layer_info(self) -> list[dict]:
+        """All layers from bottom to top, for the Studio."""
+        return [{"name": str(n), "opacity": self.layers[n].opacity, "blend": self.layers[n].blend,
+                 "visible": self.layers[n].visible, "own": self.layers[n].own}
+                for n in ordered(self.layers, self._layer_set["order"])]
+
+    def _take_picture(self, scale=None):
+        """What filter() and apply_shader() work on as a picture: the current layer, or without one the whole canvas."""
+        self._flush3d()
+        if self._layer is None:
+            return self.snapshot(scale)
+        kept = self.items                        # opacity and blending of the layer come later, only once
+        self.items = [Item(it.kind, it.data, it.style, it.matrix) for it in kept if it.layer is self._layer]
+        try:
+            return self.snapshot(scale)
+        finally:
+            self.items = kept
+
+    def _put_picture(self, png):
+        """Replace the canvas (or everything on the current layer, at the same place) by one image."""
+        lay = self._layer
+        if lay is not None and not lay.visible:
+            return
+        pic = Item("image", {"png": png, "x": 0, "y": 0, "w": self.width, "h": self.height, "smooth": True},
+                   self._style, None, lay)
+        if lay is None:
+            self.items = [pic]
+            return
+        place = next((i for i, it in enumerate(self.items) if it.layer is lay), len(self.items))
+        self.items = self.items[:place] + [pic] + [it for it in self.items[place:] if it.layer is not lay]
 
     # ------------------------------------------------------------------ colour & style
     @api("Farbe & Stil")
@@ -308,20 +383,24 @@ class Sketch:
 
     @api("Farbe & Stil")
     def palette(self, name=None, shuffle=False) -> list:
-        """Kuratierte Palette (Liste von Farben). Ohne Name: zufällige Palette. palettes() listet alle."""
+        """Palette (Liste von Farben), eingebaut oder deine eigene aus „Farben“. Ohne Name: zufällig. palettes() listet alle."""
         if name is None:
             name = self.rng.choice(sorted(PALETTES))
-        if name not in PALETTES:
-            raise SketchError(f"Unbekannte Palette {name!r}. Möglich: {', '.join(PALETTES)}")
-        cols = list(PALETTES[name])
+        if name not in PALETTES and name not in USER_PALETTES:        # „Bauhaus“ meint „bauhaus“
+            name = next((n for n in (*USER_PALETTES, *PALETTES) if n.lower() == str(name).lower()), name)
+        if name not in PALETTES and name not in USER_PALETTES:
+            hit = suggest(str(name), [*USER_PALETTES, *PALETTES])
+            raise SketchError(f"Unbekannte Palette „{name}“." + (f" Meinst du „{hit}“?" if hit else "")
+                              + f" Möglich: {', '.join([*USER_PALETTES, *PALETTES])}")
+        cols = list(PALETTES.get(name) or USER_PALETTES[name])
         if shuffle:
             self.rng.shuffle(cols)
         return cols
 
     @api("Farbe & Stil")
     def palettes(self) -> list:
-        """Namen aller eingebauten Paletten."""
-        return list(PALETTES)
+        """Namen aller Paletten: zuerst die eingebauten, dann deine eigenen."""
+        return [*PALETTES, *USER_PALETTES]
 
     @api("Farbe & Stil")
     def linear_gradient(self, x0, y0, x1, y1, colors) -> Gradient:
@@ -436,6 +515,8 @@ class Sketch:
         return self._s3d
 
     def _mesh(self, name, geo, colors=None):
+        if self._layer is not None and not self._layer.visible:
+            return
         verts, faces, closed = geo
         world = [m4_apply(self._m4, v) for v in verts]
         st = self._style
@@ -472,7 +553,7 @@ class Sketch:
             style = replace(self._style, fill=fill, stroke=stroke, weight=weight, blend="normal")
             segs = [("M", *pts[0])] + [("L", *p) for p in pts[1:]]
             self.items.append(Item("path", {"subpaths": [segs], "closed": [closed], "evenodd": False,
-                                            "from3d": True}, style, None))
+                                            "from3d": True}, style, None, self._layer))
         sc.faces.clear()
         sc.lines.clear()
 
@@ -531,7 +612,7 @@ class Sketch:
     def polyline3d(self, points):
         """Linienzug durch 3D-Punkte (x, y, z)."""
         st = self._style
-        if st.stroke is None or st.weight <= 0:
+        if st.stroke is None or st.weight <= 0 or self._layer is not None and not self._layer.visible:
             return
         world = [m4_apply(self._m4, tuple(map(float, p))) for p in points]
         stroke = st.stroke.average() if isinstance(st.stroke, Gradient) else st.stroke
@@ -888,6 +969,13 @@ class Sketch:
         from .raster import load_image
         return load_image(path)
 
+    @api("Ton & Interaktion")
+    def live_image(self, name="", fallback="beispiel:kugeln"):
+        """Neuestes Bild aus einem verbundenen Programm: live_image("cables") oder live_image("touchdesigner").
+        Ohne Verbindung kommt das Ersatzbild, mit fallback=None gibt es None. Ergibt ein Bild wie load_image()."""
+        from ..live.stream import live_image
+        return live_image(name, fallback)
+
     @api("Bilder & Daten")
     def load_csv(self, path, delimiter=None, numbers=True):
         """CSV als Liste von Dicts; Zahlen (auch 12,5) werden umgewandelt. Beispiel: "beispiel:temperaturen.csv"."""
@@ -937,11 +1025,34 @@ class Sketch:
                 self._path(subs, [cl for _, cl in shape.paths], evenodd=len(subs) > 1)
 
     @api("Bilder & Daten")
+    def apply_edits(self, file):
+        """Änderungen aus Inkscape, Illustrator, Affinity oder Figma auf die Zeichnung anwenden; gehört ans Ende der Skizze."""
+        from .edits import apply, load_edits
+        self._flush3d()
+        self.items = apply(self.items, load_edits(file), self.width, self.height)
+
+    @api("Bilder & Daten")
     def text_paths(self, s, x, y, size=None, font=None, align=None):
         """Text als Liste geschlossener Punktlisten (Buchstaben-Umrisse) – ideal für Plotter und Effekte."""
         from .fonts import text_paths
         return text_paths(s, x, y, size or self._style.text_size, self._font_name(font),
                           align or self._style.text_align)
+
+    @api("Bilder & Daten")
+    def text_points(self, s, x, y, size=None, spacing=6, font=None, align=None):
+        """Gleichmäßig verteilte Punkte auf den Umrissen eines Textes → Liste (x, y, Richtung).
+
+        font="linie" nimmt die eingebaute Linienschrift, ebenso, wenn es keine Schriftdatei gibt (im Browser).
+        """
+        from .algorithms.lettering import line_text, path_points
+        from .fonts import _font_index, text_paths
+        size, align = size or self._style.text_size, align or self._style.text_align
+        is_file = bool(font) and str(font).lower().endswith((".ttf", ".ttc", ".otf"))
+        if font == "linie" or not (is_file or _font_index()):
+            paths, closed = line_text(s, x, y, size, align), False
+        else:
+            paths, closed = text_paths(s, x, y, size, self._font_name(font), align), True
+        return [p for path in paths for p in path_points(path, spacing, closed=closed)]
 
     @api("Bilder & Daten")
     def text_shape(self, s, x, y, size=None, font=None, align=None):
@@ -950,6 +1061,27 @@ class Sketch:
         if polys:
             subs = [[("M", *p[0])] + [("L", *q) for q in p[1:]] for p in polys]
             self._path(subs, [True] * len(subs), evenodd=True)
+
+    @api("Text & Bild")
+    def stroke_text(self, s, x, y, size=None, font="sans", align=None, spacing=0.0):
+        """Text in einer Einstrich-Schrift: Buchstaben als einfache Linien, ideal für Stiftplotter und Laser.
+        font: siehe stroke_fonts(). Gezeichnet mit stroke(); gibt die Linien zurück."""
+        lines = self.stroke_text_paths(s, x, y, size, font, align, spacing)
+        self._strokes(lines)
+        return lines
+
+    @api("Text & Bild")
+    def stroke_text_paths(self, s, x, y, size=None, font="sans", align=None, spacing=0.0):
+        """Wie stroke_text(), aber nur die Punktlisten, ohne zu zeichnen."""
+        from .strokefont import stroke_paths
+        return stroke_paths(s, x, y, float(size or self._style.text_size), font, align or self._style.text_align,
+                            float(spacing))
+
+    @api("Text & Bild")
+    def stroke_fonts(self):
+        """Namen der Einstrich-Schriften: sans, serif, schreibschrift, fraktur …"""
+        from .strokefont import fonts
+        return fonts()
 
     def _font_name(self, font):
         if font:
@@ -979,7 +1111,7 @@ class Sketch:
         self._flush3d()
         scale = scale or px_per_unit(self, dpi=150)
         canvas = PillowCanvas(self.width, self.height, scale)
-        canvas.draw(self.items)
+        canvas.draw(self.arranged())
         return Img(canvas.image())
 
     @api("Pixel & Filter")
@@ -996,15 +1128,13 @@ class Sketch:
 
     @api("Pixel & Filter")
     def filter(self, kind, amount=None):
-        """Filter auf die ganze Leinwand: BLUR, GRAIN, POSTERIZE, THRESHOLD, INVERT, GRAY, PIXELATE, DITHER, …"""
+        """Filter auf die ganze Leinwand (in einer Ebene: nur auf diese): BLUR, GRAIN, POSTERIZE, THRESHOLD, INVERT, GRAY, PIXELATE, DITHER, …"""
         if callable(kind) or kind is None:            # Python's built-in filter(function, iterable)
             import builtins
             return builtins.filter(kind, amount)
-        img = self.snapshot().filter(kind, amount, seed=self.rng.randrange(1 << 30))
-        self.items = []
+        img = self._take_picture().filter(kind, amount, seed=self.rng.randrange(1 << 30))
         data, _, _ = to_png(img)
-        self.items.append(Item("image", {"png": data, "x": 0, "y": 0, "w": self.width, "h": self.height,
-                                         "smooth": True}, self._style, None))
+        self._put_picture(data)
 
     # ------------------------------------------------------------------ animation
     @api("Animation")
@@ -1055,6 +1185,21 @@ class Sketch:
         if lines and self._style.stroke is not None:
             self._path([[("M", *a), ("L", *b)] for a, b in lines], [False] * len(lines), fill=False)
         return lines
+
+    @api("Geometrie")
+    def fill_lines(self, shape, style="schraffur", spacing=4, angle=math.pi / 4, inset=0.0):
+        """Füllt eine Form mit Strichen: style = "schraffur", "kreuz", "spirale", "konturen" oder "punkte".
+        Löcher bleiben frei, inset = Abstand zum Rand. „konturen“ braucht shapely. Gibt die Linien zurück."""
+        from .fills import fill_paths
+        from .geometry2d import _rings_any
+        lines = fill_paths(_rings_any(shape), style, float(spacing), math.degrees(float(angle)), float(inset),
+                           self.rng.randrange(2 ** 31) if style == "punkte" else 1)
+        self._strokes(lines)
+        return lines
+
+    def _strokes(self, lines):
+        if lines and self._style.stroke is not None:
+            self._path([[("M", *p[0])] + [("L", *q) for q in p[1:]] for p in lines], [False] * len(lines), fill=False)
 
     @api("Geometrie")
     def shape_union(self, *shapes):
@@ -1124,11 +1269,11 @@ class Sketch:
     def shader_image(self, sh, x=0, y=0, w=None, h=None, scale=None, **uniforms):
         """Zeichnet den Shader als Bild (Standard: ganze Leinwand). Eigene Uniforms als Schlüsselwörter:
         shader_image(sh, zoom=2.0, farbe="#ff0080"). Bilder gehen als iChannel0=img hinein."""
-        from .export import px_per_unit
+        from .export import shader_scale
         from .shader import render, to_png
         w = self.width - x if w is None else w
         h = self.height - y if h is None else h
-        s = float(scale or px_per_unit(self, dpi=96))
+        s = float(scale or shader_scale(self))
         pw, ph = max(1, round(w * s)), max(1, round(h * s))
         rgba = render(sh, pw, ph, {**self._shader_uniforms(x, y, w, h, pw / w), **uniforms})
         self._add("image", {"png": to_png(rgba, pw, ph), "x": x, "y": y, "w": w, "h": h, "smooth": True})
@@ -1136,16 +1281,14 @@ class Sketch:
     @api("Shader")
     def apply_shader(self, sh, scale=None, **uniforms):
         """Shader auf die ganze Leinwand anwenden: das bisher Gezeichnete ist iChannel0 (Nachbearbeitung, Feedback)."""
-        from .export import px_per_unit
+        from .export import shader_scale
         from .shader import render, to_png
-        s = float(scale or px_per_unit(self, dpi=96))
-        canvas = self.snapshot(scale=s)
+        s = float(scale or shader_scale(self))
+        canvas = self._take_picture(s)
         pw, ph = canvas.width, canvas.height
         rgba = render(sh, pw, ph, {**self._shader_uniforms(0, 0, self.width, self.height, pw / self.width),
                                    "iChannel0": canvas, **uniforms})
-        self.items = []
-        self.items.append(Item("image", {"png": to_png(rgba, pw, ph), "x": 0, "y": 0, "w": self.width,
-                                         "h": self.height, "smooth": True}, self._style, None))
+        self._put_picture(to_png(rgba, pw, ph))
 
     # ------------------------------------------------------------------ GPU particles (WebGPU)
     def _gpu_picture(self, render, x, y, w, h, scale):
@@ -1250,11 +1393,46 @@ class Sketch:
         self._osc_out.append((str(address), [v if isinstance(v, (int, float, str)) else float(v) for v in values]))
 
     @api("Ton & Interaktion")
+    def leds(self, colors, brightness=1.0):
+        """Farben an einen LED-Streifen schicken, eine je LED: leds([hsb(i * 6) for i in range(60)]). Ziel im Bereich „Verbinden“."""
+        k = max(0.0, min(1.0, float(brightness)))
+        out = []
+        for c in colors:
+            r, g, b, a = self._c(tuple(c) if isinstance(c, (tuple, list)) else (c,)).rgba
+            out += [int(max(0, min(255, v * k * a / 255)) + 0.5) for v in (r, g, b)]
+        self._osc_out.append(("/leds", [bytes(out).hex()]))
+
+    @api("Ton & Interaktion")
     def midi(self, cc, default=0.0, channel=None):
         """Wert 0–1 eines MIDI-Reglers (Control Change cc) – im Studio-Live-Modus mit angeschlossenem Controller."""
         m = self.input.get("midi") or {}
         v = m.get(f"{channel}:{cc}" if channel is not None else str(cc))
         return default if v is None else float(v)
+
+    @api("Ton & Interaktion")
+    def webcam(self, mirror=True):
+        """Aktuelles Kamerabild als Bild (Studio: Bereich „Eingänge“). Ohne Kamera ein Beispielbild."""
+        from .live_inputs import camera_image
+        return camera_image(mirror)
+
+    @api("Ton & Interaktion")
+    def webcam_on(self):
+        """True, wenn gerade ein Kamerabild ankommt."""
+        from .live_inputs import CAMERA
+        return CAMERA["jpg"] is not None
+
+    @api("Ton & Interaktion")
+    def webcam_motion(self, mirror=True):
+        """Bewegung vor der Kamera: x, y, menge = webcam_motion() – x und y auf der Leinwand, menge 0–1."""
+        from .live_inputs import CAMERA
+        x, y, amount = CAMERA["motion"]
+        return (1 - x if mirror else x) * self.width, y * self.height, amount
+
+    @api("Ton & Interaktion")
+    def sensor(self, name=0, default=0.0, low=None, high=None):
+        """Messwert eines Arduino (Name oder Nummer): sensor("licht"). Mit low und high auf 0–1 umgerechnet."""
+        from .live_inputs import sensor_value
+        return sensor_value(name, default, low, high)
 
     @api("Animation")
     def no_loop(self):
@@ -1362,6 +1540,29 @@ class Sketch:
                 self._param_values[name] = v
 
     @api("Parameter")
+    def handle(self, name, x, y):
+        """Punkt, der sich im Studio mit der Maus verschieben lässt: p = handle("Sonne", 400, 200), danach circle(p.x, p.y, 90)."""
+        return self._handle(name, [(x, y)], False)[0]
+
+    @api("Parameter")
+    def handles(self, name, points):
+        """Mehrere verschiebbare Punkte: pts = handles("Kurve", [(100, 300), (400, 80), (700, 300)]), danach curve(pts)."""
+        return self._handle(name, points, True)
+
+    def _handle(self, name, points, many):
+        from .tools import Vector
+        name = str(name)
+        points = [[float(p[0]), float(p[1])] for p in points]
+        if any(p.name == name for p in self.param_specs):
+            raise SketchError(f"handle(): „{name}“ heißt schon ein Regler. Bitte einen anderen Namen wählen.")
+        now = _points(self._param_values.get(name)) or points
+        if not many:
+            now = now[:1]
+        self.handles_used[name] = {"name": name, "points": now, "default": points, "many": many,
+                                   "matrix": list(self._matrix)}
+        return [Vector(x, y) for x, y in now]
+
+    @api("Parameter")
     def param(self, name, default, min=None, max=None, step=None, options=None, label=None, help=""):
         """Regler im Studio: n = param("Anzahl", 40, 1, 200). Mit options=[…] wird es eine Auswahl."""
         label = label or name
@@ -1414,6 +1615,15 @@ class Sketch:
 
 
 builtins_max = max
+
+
+def _points(value) -> list | None:
+    """[[x, y], …] from a stored handle; None if it is something else."""
+    try:
+        out = [[float(x), float(y)] for x, y in value]
+    except (TypeError, ValueError):
+        return None
+    return out if out and all(math.isfinite(v) for p in out for v in p) else None
 
 
 def _unit(v):

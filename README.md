@@ -23,9 +23,13 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Editionen & Großformat:** Merkmale mit `feature()` und Seltenheiten wie bei Art Blocks/fxhash, Metadaten und Galerie-Seite; große Drucke auf mehreren A4-/A3-Blättern mit Schnittmarken
 - **Ton & Interaktion:** `load_audio()` mit Pegel, Spektrum, Bass/Mitten/Höhen und Beat-Erkennung, Ton im Video; Maus, Tastatur und MIDI live im Studio, Aufnahme der Eingaben für den Export
 - **3D in der Skizze:** `box()`, `sphere()`, `torus()`, `mesh()`, Kamera, Lichter, `orbit_control()`; Export als **glTF (.glb)/OBJ**, echte 3D-Objekte in Blender, **verdeckte Linien entfernen** für 3D-Plots
+- **Live-Verbindung mit cables und TouchDesigner:** Bild, Regler, Werte, Linien und 3D-Körper laufen in Echtzeit hin und her; fertige Patches und ein fertiger Baustein sind dabei
+- **Andere Programme:** Zeichnungen in Inkscape, Illustrator, Affinity oder Figma bearbeiten und zurückholen; Ableton Live und Max, Unity, Unreal und Godot, VS Code, Arduino, ESP32 und LED-Streifen anbinden
 - **TouchDesigner & OSC:** Studio per OSC fernsteuern, `osc()`/`osc_send()` in Skizzen, Skizzen als Live-Textur in einem Script TOP
+- **Hydra, OpenSCAD und openFrameworks im Studio:** Live-Visuals, 3D-Modelle mit Reglern und STL-Export, C++-Programme; dazu alle **Processing-Bibliotheken** per Klick und Ton, Physik und Spielfiguren für p5.js
 - **p5.js, Processing, R und Kotlin im Studio:** Kotlin-Programme mit [gȧrt](https://github.com/igr/gart) und Skia; R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
 - **Live & VJ:** Live-Coding ohne Neustart (der Zustand bleibt), Takt mit `bpm`/`beat`/`on_beat()` aus Tap-Tempo oder Ableton Link, Ausgabefenster für den Beamer, Video live per NDI oder Spout an OBS, Resolume und TouchDesigner
+- **Einbetten in Websites und React:** Werk als iframe-Schnipsel oder als Komponente `<PlotartWerk>`, dazu ein Startprojekt mit React Three Fiber
 - **Algorithmic-Art-Workflow:** Konzept als Docstring, Seed-Navigation ◀ ▶, jede Skizze als **eigenständige Web-Seite** teilen
 - **p5.js/py5-kompatibel:** camelCase-Namen (`noFill()`, `strokeWeight()`, `createCanvas(…, WEBGL)`, `frameCount` …), shapely-Geometrie und Schraffur eingebaut
 - **GPU-Shader:** GLSL-Fragment-Shader im Shadertoy-Stil als Bildebene oder Nachbearbeitung (`shader_image()`, `apply_shader()`), am Computer über moderngl, im Browser über WebGL2
@@ -48,10 +52,21 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Analog & Fläche:** Fotogramm mit Tiefenschärfe und Korn, Tuschestriche mit Druckkurve, Wellenlinien aus zwei Bildern, Rechteck-Parkett, Rasterwürmer, gleichmäßige Punkte auf 3D-Körpern, Bewegungskurven für Parameter
 - **Textil, Gravur & Farbversatz:** Flechtwerk, Schottenkaro, Sashiko, Ziegelverbände, Guilloche, Kupferstich, Druckraster, Op-Art-Linse, Leiterplatte, isometrische Blöcke, ASCII, Formübergänge, RGB-Versatz
 - **Landschaft, Glas & Plakat:** Pixellandschaften, Wander-, See-, Mond- und Wetterkarten, leuchtendes Glas, Plakate und Messgeräte
+- **Polyeder, Kuppeln & Gitter:** Vielflächner aus Kurzschrift, geodätische Kuppeln, Minimalflächen, Körper ziehen, runden und zum Gitter machen
+- **Kolonien, Inseln & kaputte Daten:** SmoothLife, Flechten, Perkolation, Skelette, JPEG-Glitch, Datamosh, Malerei aus Pixeln
+- **Körper, Schrift & Farbharmonien:** Starrkörper mit Kollisionen, 3D-Tücher, wachsende Schrift, eingebaute Linienschrift, Farbharmonien, Anordnungen und weiche Übergänge
 - **Glitch & Bild:** Pixel-Sortierung, Farbversatz, springende Streifen, Slit-Scan, Punktierung nach Secord
-- **138 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **Arbeiten wie im Grafikprogramm:** Formen und Punkte direkt im Bild verschieben, Zahlen im Code mit der Maus ziehen, Ebenen ausblenden und mischen, zwei Bilder mit einem Schieber vergleichen, automatische Sicherungen, Projekte als eine Datei
+- **Alltag im Studio:** Rückgängig für Regler und Seed, Verlauf der letzten Bilder, Skizzen-Übersicht mit Ordnern und Papierkorb, Regler-Vergleich als Raster, Fehlermeldungen auf Deutsch mit „Meinst du …?“
+- **Bild wieder öffnen:** PNG und SVG enthalten Code, Seed und Regler; ins Studio ziehen genügt (abschaltbar)
+- **Eigene Farbpaletten:** selbst zusammenstellen oder aus einem Foto holen
+- **Webcam & Sensoren:** Kamerabild, Bewegung und Messwerte eines Arduino live in der Skizze
+- **Kunstdruck:** Druckdateien für Labor, Druckerei und eigenen Drucker, mit Farbvorschau, 16 Bit, PDF/X, Passepartout, Nummerierung und Echtheitszertifikat
+- **Eingebauter Kurs:** 15 Lektionen mit Aufgaben, die das Studio selbst überprüft
+- **185 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
+- **Plotter, Laser und 3D-Druck:** AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
 ## Schnellstart
@@ -63,9 +78,9 @@ python3 -m plotart
 
 Das **Studio** öffnet sich unter `http://localhost:8765`.
 
-1. Oben **„Beispiele …“** wählen oder direkt im Editor losschreiben. Mit **Live** aktualisiert sich das Bild bei jeder Änderung.
-2. **🎲** würfelt einen neuen Seed, **✨** würfelt alle Regler.
-3. Exportieren über **SVG**, **PNG** oder **Plotter**; **💾 .py** speichert die Skizze.
+1. Oben **„Beispiele“** wählen (Taste B, mit Vorschaubildern) oder direkt im Editor losschreiben. Mit **Auto** aktualisiert sich das Bild bei jeder Änderung.
+2. **Würfeln** unter dem Bild nimmt einen neuen Seed, der Würfel über den Reglern würfelt alle Regler.
+3. **Exportieren** oben rechts öffnet alle Ausgaben: Bild, Animation, Plotter, 3D und mehr. **Strg/⌘ + S** speichert die Skizze.
 
 Optional: `pip install -e ".[full]"` installiert Pillow, numpy, imageio-ffmpeg (für Videos), shapely, moderngl (für Shader) und wgpu (für GPU-Partikel) sowie den Befehl `plotart`.
 
@@ -107,7 +122,7 @@ Optional kannst du `setup()` und `draw()` definieren wie in p5.js; beide werden 
 
 ![Baustein-Ansicht im Studio](examples/bausteine.jpg)
 
-Mit **🧩 Bausteine** im Studio entsteht ein Bild aus verbundenen Bausteinen. Es gibt 107 Bausteine und zehn Beispiele zum Verändern: Skizzen 130–139.
+Mit **Bausteine** (oben links neben „Code“) im Studio entsteht ein Bild aus verbundenen Bausteinen. Es gibt 107 Bausteine und zehn Beispiele zum Verändern: Skizzen 130–139.
 
 **Bedienung**
 
@@ -138,7 +153,7 @@ Mit **🧩 Bausteine** im Studio entsteht ein Bild aus verbundenen Bausteinen. E
 - Werte dürfen sich **je Punkt** ändern: „Rauschen“ an „Durchmesser“ gibt jedem Kreis eine eigene Größe. Offene Eingänge haben ein Eingabefeld.
 - Der Baustein **„Regler“** erzeugt einen Schieberegler, **„Zeit“** oder „Bewegung“ beim Rauschen macht aus dem Bild eine Animation.
 - **„Bild“** ist das Ziel: Ebene 1 liegt unten, die höchste Nummer oben.
-- Die Bausteine werden in lesbaren Python-Code übersetzt. Ein Klick auf 🧩 zeigt ihn. Seed, Varianten, Favoriten und alle Exporte funktionieren wie gewohnt.
+- Die Bausteine werden in lesbaren Python-Code übersetzt. Ein Klick auf „Code“ zeigt ihn. Seed, Varianten, Favoriten und alle Exporte funktionieren wie gewohnt.
 - Die Bausteine stecken als Kommentar am Ende der `.py`-Datei. Beim Öffnen erscheint wieder die Baustein-Ansicht. Wurde der Code von Hand geändert, fragt das Studio nach, bevor es ihn ersetzt.
 
 Neu für alle Skizzen:
@@ -183,7 +198,7 @@ def draw():
 Wie in p5.js werden Transformationen vor jedem Bild zurückgesetzt, Farben und Stile bleiben erhalten.
 
 **Im Studio:**
-- Unter der Vorschau erscheint eine **Zeitleiste**: ▶/⏸ mit der Leertaste, Spulen mit dem Regler, ← → für einzelne Bilder.
+- Unter der Vorschau erscheint eine **Zeitleiste**: Abspielen und Anhalten mit der Leertaste, Spulen mit dem Regler, ← → für einzelne Bilder.
 - **Rechts unter „Animation exportieren“** wählst du Format (MP4, WebM, GIF, PNG-Sequenz), Auflösung, Bildanzahl und fps.
 - Der Export läuft im Hintergrund mit Fortschrittsbalken und landet im Ordner `output/`.
 
@@ -193,7 +208,7 @@ MP4 und WebM brauchen **ffmpeg**: entweder installieren (https://ffmpeg.org/down
 
 ![Bilder, Daten, Pixel](examples/bilder_daten.jpg)
 
-Dateien legst du in den Ordner `skizzen/daten/` (im Studio: Bereich **„Daten“**, „＋ Datei“ oder einfach auf die Vorschau ziehen). Ein Klick auf eine Datei fügt den passenden Befehl in den Code ein. Für erste Versuche gibt es eingebaute Beispiele: `"beispiel:portrait"`, `"beispiel:kugeln"`, `"beispiel:verlauf"`, `"beispiel:schrift"`, `"beispiel:temperaturen.csv"`, `"beispiel:zufall.json"`, `"beispiel:gedicht.txt"`.
+Dateien legst du in den Ordner `skizzen/daten/` (im Studio: Bereich **„Daten“**, „Datei hinzufügen“ oder einfach auf die Vorschau ziehen). Ein Klick auf eine Datei fügt den passenden Befehl in den Code ein. Für erste Versuche gibt es eingebaute Beispiele: `"beispiel:portrait"`, `"beispiel:kugeln"`, `"beispiel:verlauf"`, `"beispiel:schrift"`, `"beispiel:temperaturen.csv"`, `"beispiel:zufall.json"`, `"beispiel:gedicht.txt"`.
 
 ```python
 img = load_image("foto.jpg")                  # aus skizzen/daten/
@@ -202,6 +217,7 @@ img.get(x, y)                                 # Farbe des Pixels
 img.grid(40)                                  # mittlere Helligkeit pro Rasterzelle
 image(img.filter(BLUR, 3), 0, 0, width, height)
 
+punkte, flaechen = load_mesh("teil.stl", 300) # 3D-Modell, größte Seite 300; mesh(*load_mesh(…)) zeichnet es
 rows = load_csv("messwerte.csv")              # Liste von Dicts, 12,5 → 12.5
 svg = load_svg("logo.svg"); draw_svg(svg, 100, 100, w=300)
 umrisse = text_paths("Hallo", 50, 200, 120, font="sans-bold")   # Buchstaben als Punktlisten
@@ -212,6 +228,7 @@ text_shape("Hallo", 50, 200, 120)             # Text als echte Form (Plotter, Bl
 |---|---|
 | `load_image(pfad)` | Bild laden → `.width`, `.height`, `.get()`, `.brightness()`, `.sample(u, v)`, `.grid()`, `.pixels`, `.resize()`, `.crop()`, `.cover(w, h)`, `.contain(w, h)`, `.rotate()`, `.recolor(farben)`, `.filter()`, `.dither()` |
 | `load_csv` · `load_json` · `load_text` · `load_lines` | Daten laden (CSV erkennt `;`, `,`, Tab und Dezimalkomma) |
+| `load_mesh(pfad, größe)` | 3D-Modelle aus STL, OBJ oder OFF; `max_edge=` teilt lange Kanten für Schraffuren und Verformungen, `.colors` enthält die Farben |
 | `load_svg` · `draw_svg` | SVG-Grafiken als Punktlisten importieren und zeichnen |
 | `text_paths` · `text_shape` | Text als Umrisse (TrueType-Schriften des Systems oder eigene `.ttf` aus `daten/`; `"sans"` bzw. `"sans-bold"` wählt eine passende Schrift des jeweiligen Systems) |
 
@@ -231,10 +248,10 @@ text_shape("Hallo", 50, 200, 120)             # Text als echte Form (Plotter, Bl
 
 ## Kuration & Serien
 
-- **🔲 Varianten** (Taste V): Das Studio rendert 9, 16 oder 25 Seeds als Vorschau. Mit „Regler auch würfeln“ werden auch die Regler zufällig gewählt. Ein Klick übernimmt die Variante.
-- **★ Favoriten** (Taste F): Seed, Regler und Keyframes werden mit Vorschaubild und Notiz gespeichert. Bei gespeicherten Skizzen landen sie in `skizzen/.plotart/<name>.json`, wandern also mit der Datei mit.
-- **🕘 Verlauf:** Jedes Speichern archiviert die vorige Fassung (die letzten 50) in `skizzen/.plotart/verlauf/`. Ältere Fassungen lassen sich mit einem Klick laden.
-- **🗂 Serie exportieren:** Viele Seeds auf einmal als PNG, SVG und/oder Plotter-SVG, mit **Kontaktbogen** und `serie.json`. Per Kommandozeile: `python3 -m plotart sketch 06 -n 24 --sheet --png`.
+- **Varianten** (Taste V): Das Studio rendert 9, 16 oder 25 Seeds als Vorschau. Mit „Regler auch würfeln“ werden auch die Regler zufällig gewählt. Ein Klick übernimmt die Variante.
+- **Favoriten** (Taste F): Seed, Regler und Keyframes werden mit Vorschaubild und Notiz gespeichert. Bei gespeicherten Skizzen landen sie in `skizzen/.plotart/<name>.json`, wandern also mit der Datei mit.
+- **Frühere Fassungen** (im Datei-Menü): Jedes Speichern archiviert die vorige Fassung (die letzten 50) in `skizzen/.plotart/verlauf/`. Ältere Fassungen lassen sich mit einem Klick laden.
+- **Serie** (unter „Exportieren“): Viele Seeds auf einmal als PNG, SVG und/oder Plotter-SVG, mit **Kontaktbogen** und `serie.json`. Per Kommandozeile: `python3 -m plotart sketch 06 -n 24 --sheet --png`.
 - **◆ Regler-Keyframes** (Animationen): Bild wählen, Regler einstellen, ◆ klicken – zwischen den Keyframes wird weich übergeblendet. Das wirkt für alle `param()`, die in `draw()` abgefragt werden; es gilt auch für Video- und Blender-Export.
 
 ## Editionen & Großformat
@@ -255,7 +272,7 @@ goldrand = feature("Goldrand", random_choice([True, False], [1, 19]))   # selten
   - `edition.json` mit allen Merkmalen und Anteilen,
   - `galerie.html`: eine eigenständige Galerie-Seite mit Filtern je Merkmal, Sortierung nach Seltenheit und Detailansicht – direkt auf eine Website hochladbar.
   - Titel und Beschreibung kommen aus dem Konzept (Docstring); Künstler/in ist ein eigenes Feld bzw. `--artist`.
-- **🧩 Großformat drucken:** verteilt ein Werk auf mehrere A4-, A3- oder Letter-Blätter.
+- **Großformat** (unter „Exportieren“): verteilt ein Werk auf mehrere A4-, A3- oder Letter-Blätter.
   - Hoch- oder Querformat wird automatisch gewählt, alle Blätter sind gleich groß.
   - Je Blatt Schnittmarken, blaue Klebe-Markierungen (Überlappung) und eine Beschriftung.
   - Ausgabe: PNG je Blatt, `alle_blaetter.pdf`, SVG je Kachel in Millimetern (auch für den Plotter) und `uebersicht.png` zum Zusammensetzen.
@@ -291,12 +308,30 @@ def draw():
 - **Länge und Ton:** Die Animation dauert so lang wie der Ton. Im Studio läuft er synchron mit (🔊). MP4/WebM-Exporte enthalten die Tonspur.
 - **Formate:** WAV geht direkt, MP3/OGG/FLAC über ffmpeg.
 
-**Maus, Tastatur, MIDI** – 🎮 **Interaktiv** (Taste I) in der Zeitleiste:
+**Maus, Tastatur, MIDI** – **Interaktiv** (Taste I) in der Zeitleiste:
 - **Variablen** wie in p5: `mouse_x`, `mouse_y`, `pmouse_x`, `mouse_is_pressed`, `key`, `key_is_pressed`.
 - **Ereignisse:** `mouse_pressed()`, `mouse_dragged()`, `mouse_wheel(delta)`, `key_pressed()` und weitere.
-- **⏺ Aufnahme:** Nimmt die Eingaben Bild für Bild auf. Vorschau und Video-Export spielen sie exakt ab.
-- **🎹 MIDI-Learn:** Regler anklicken, am Controller drehen (Chrome, Edge, Firefox). Mit `midi(cc)` liest die Skizze Controller direkt.
+- **Aufnahme** (roter Punkt): Nimmt die Eingaben Bild für Bild auf. Vorschau und Video-Export spielen sie exakt ab.
+- **MIDI-Learn** (Klavier-Symbol über den Reglern): Regler anklicken, am Controller drehen (Chrome, Edge, Firefox). Mit `midi(cc)` liest die Skizze Controller direkt.
 - **Live-Regler:** Im Interaktiv-Modus wirken Regler sofort, wenn `param()` in `draw()` steht.
+
+## Webcam & Sensoren
+
+Im Studio rechts **„Eingänge“** öffnen, Kamera oder Board einschalten, dann unter dem Bild **„Interaktiv“** (Taste I).
+
+```python
+def draw():
+    image(webcam(), 0, 0, width, height)          # ohne Kamera: ein Beispielbild
+    x, y, menge = webcam_motion()                 # Ort und Stärke der Bewegung (menge 0–1)
+    circle(x, y, 20 + 200 * menge)
+    helligkeit = sensor("licht", default=0.5, low=0, high=1023)   # auf 0–1 umgerechnet
+```
+
+- **Kamera:** Das Bild bleibt auf deinem Gerät. `webcam_on()` sagt, ob gerade ein Bild ankommt.
+- **Board:** Jedes Board, das Zeilen wie `licht:512, drehung:0.4` sendet (Arduino, ESP32, Raspberry Pi Pico). Verbinden geht in Chrome und Edge. Ohne Board gibt es dort Testwerte.
+- **Aufnehmen:** „Leinwand aufnehmen“ speichert als Video, was gerade zu sehen ist.
+- **Grenzen:** Exporte und die Kommandozeile kennen keine laufende Kamera; dort gelten Beispielbild und Ersatzwerte (`default`).
+- **Anleitung mit Schaltung und Programm:** [docs/sensoren.md](docs/sensoren.md) · **Beispiele:** 163–166
 
 ## 3D
 
@@ -316,7 +351,7 @@ fill("#1f5fbf"); box(200)
   - `with scene3d():` für mehrere Szenen mit eigener Kamera und eigenem Licht (Beispiel 137)
 - **Ebene z = 0** entspricht genau der 2D-Leinwand. 2D und 3D lassen sich mischen.
 - **Exporte:**
-  - Knopf **3D** im Studio: `.glb`; mit Umschalt: `.obj`.
+  - Im Studio unter **„Exportieren › 3D-Modell“**: `.glb` oder `.obj`.
   - **Plotter** mit „Verdeckte Linien entfernen“: saubere Strichzeichnungen von 3D-Szenen.
   - **Blender:** baut echte Meshes.
 
@@ -425,7 +460,7 @@ def draw():
         circle(x, y, 5)
 ```
 
-- **Neues Regelwerk:** 🎲 im Studio drücken, der Seed bestimmt die Matrix.
+- **Neues Regelwerk:** im Studio **Würfeln** drücken, der Seed bestimmt die Matrix.
 - **Quellen:** [Particle Life](https://nerlfield.github.io/posts/particle-life/) · [Primordial Particle System, Schmickl u. a. 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5346932) · [Lenia, Bert Wang-Chak Chan](https://arxiv.org/abs/1812.05433)
 - **Beispiele:** Skizzen 69–71.
 
@@ -501,6 +536,36 @@ mesh(punkte, flaechen, True)
 - **3D-Export:** Alle Körper sind normale Meshes und gehen auch als glTF, OBJ oder nach Blender.
 - **Quellen:** [Surface Nets, Mikola Lysenko](https://0fps.net/2012/07/12/smooth-voxel-terrain-part-2/) · [Cellular Forms, Andy Lomas](https://research.gold.ac.uk/id/eprint/24732) (Vorbild, nicht nachgebaut) · [Phyllotaxis, The Algorithmic Beauty of Plants](https://www.algorithmicbotany.org/papers/abop/abop-ch4.pdf)
 - **Beispiele:** Skizzen 82–85.
+
+## Polyeder, Kuppeln & Gitter
+
+Alles hier liefert `(punkte, flächen)` für `mesh()` und lässt sich beliebig hintereinanderschalten: erst bauen, dann ziehen, runden, zum Gitter aufbrechen.
+
+| Funktion | Was entsteht |
+|---|---|
+| `polyhedron(name, size)` | die fünf platonischen Körper |
+| `conway("tI", size)` | Vielflächner aus John Conways Kurzschrift: `"tI"` Fußball, `"wD"` Wirbel, `"k5tI"` Pyramiden nur auf den Fünfecken; eigene Körper über `start=` |
+| `geodesic(teilung, size, dome)` | geodätische Kugel oder Kuppel |
+| `minimal_surface(name, size, detail)` | Enneper, Katenoid und Helikoid (mit Übergang `morph`), Bour, Scherk; Gyroid, Schwarz P und D (brauchen numpy) |
+| `extrude_faces(körper, höhe, scale, twist)` | zieht Flächen heraus, eine Höhe für alle oder je Fläche |
+| `subdivide_mesh(körper, schritte, smooth)` | unterteilt und rundet nach Catmull-Clark |
+| `smooth_mesh(körper, schritte)` | glättet, ohne merklich zu schrumpfen |
+| `lattice(körper, width, depth)` | Gitter aus Stegen mit echten Öffnungen, gut für GLB-Export und 3D-Druck |
+| `mesh_edges(körper)` | jede Kante einmal, für Drahtmodelle mit `line3d()` |
+
+```python
+size(800, 800)
+no_stroke()
+lights()
+translate(width / 2, height / 2)
+rotate_x(-0.5)
+körper = extrude_faces(conway("cD", 150), 70, 0.6, 0.3)     # aus jeder Fläche ein Arm
+fill("#e8a35c")
+mesh(*lattice(subdivide_mesh(körper), 0.4, 6), True)        # runden und zum Gitter machen
+```
+
+- **Quellen:** [Conway-Notation, George W. Hart](https://www.georgehart.com/virtual-polyhedra/conway_notation.html) · [Catmull & Clark 1978](https://doi.org/10.1016/0010-4485(78)90110-0) · [Glätten ohne Schrumpfen, Gabriel Taubin 1995](https://doi.org/10.1145/218380.218473)
+- **Beispiele:** Skizzen 146–149.
 
 ## Bewegung & Struktur
 
@@ -623,6 +688,67 @@ image(channel_shift(pixel_sort(foto, angle=90), 8), 0, 0, width, height)
 - **Quellen:** [Pixel-Sortierung, satyarth/pixelsort](https://github.com/satyarth/pixelsort) · [Weighted Voronoi Stippling, Adrian Secord 2002](https://www.cs.ubc.ca/labs/imager/tr/2002/secord2002b/secord.2002b.pdf)
 - **Beispiele:** Skizzen 76–78.
 
+## Kolonien, Inseln & kaputte Daten
+
+| Funktion | Was entsteht |
+|---|---|
+| `SmoothLife(cols, rows, stil)` · `.step()` · `.field()` | Game of Life ohne Kästchen: `"gleiter"`, `"waben"`, `"labyrinth"` (braucht numpy) |
+| `EdenGrowth(cols, rows, keime, mutation)` · `.step(n)` · `.traits()` · `.ages()` | Kolonien wie Flechten; jede Zelle erbt ein Merkmal, z. B. den Farbton |
+| `percolation(cols, rows, p)` | Inseln aus zufällig offenen Feldern und die Brücke, die alles verbindet |
+| `skeleton(form, spacing, prune)` | Mittellinie einer Form samt Abstand zum Rand, auch mit Löchern |
+| `jpeg_glitch(bild, schäden, qualität)` | beschädigt wirklich die Bytes einer JPEG-Datei (numpy, Pillow) |
+| `data_glitch(bild, menge, crush)` | behandelt das Bild als rohe Bytes (numpy, Pillow) |
+| `Datamosh(block, reach, leak)` · `.push(bild)` · `.key()` | das alte Bild fließt mit der Bewegung des neuen (numpy, Pillow) |
+| `noise_smear(bild, länge, scale)` | Malerei aus Pixeln, die entlang eines Noise-Feldes verwischt werden (numpy, Pillow) |
+
+```python
+size(800, 800)
+kolonie = EdenGrowth(200, 200, 6, 0.03)
+kolonie.step(30000)
+image(colorize(kolonie.traits(), palette("herbst")), 0, 0, width, height)
+```
+
+Neue Papierformate für kleine Plots: `size("Postkarte")`, `size("Visitenkarte")`, `size("Quadrat 15")`.
+
+- **Quellen:** [SmoothLife, Stephan Rafler 2011](https://arxiv.org/abs/1111.1567) · [Perkolationsschwelle](https://en.wikipedia.org/wiki/Percolation_threshold) · [Skelett aus Voronoi-Kanten, Ogniewicz & Kübler 1995](https://doi.org/10.1016/0031-3203(94)00105-U) · [Line Integral Convolution, Cabral & Leedom 1993](https://doi.org/10.1145/166117.166151)
+- **Beispiele:** Skizzen 150–156.
+
+## Körper, Schrift & Farbharmonien
+
+Was in Processing die Bibliotheken Box2D, toxiclibs, Geomerative, HYPE und Ani leisten. Alles in reinem Python. Der Spickzettel **[Von Processing zu plotart](docs/von-processing.md)** nennt zu jeder Funktion das Gegenstück.
+
+| Funktion | Was sie macht |
+|---|---|
+| `RigidWorld(gravity, bounds)` · `.box()` · `.circle()` · `.polygon()` · `.wall()` · `.pin()` · `.step()` | starre Körper, die fallen, kippen, stapeln und zusammenstoßen |
+| `Physics3D(gravity)` · `.cloth()` · `.sphere()` · `.wind()` · `.step()` · `.mesh()` | Tücher und Federnetze im Raum |
+| `line_text(text, x, y, größe, align)` | eingebaute Schrift aus einzelnen Strichen, ohne Schriftdatei, für Plotter und Gravur |
+| `text_points(text, x, y, größe, abstand)` | Text als gleichmäßige Punkte mit Richtung |
+| `tendrils(punkte, länge, curl, stufen)` | eingerollte Ranken, z. B. für wachsende Schrift |
+| `path_length()` · `path_at()` · `path_part()` · `path_points()` | Linien messen, abfahren, teilen, gleichmäßig abtasten |
+| `harmony(farbe, art, anzahl)` · `vary_color()` · `sort_colors()` | passende Farben, zufällige Spielarten, sortierte Paletten |
+| `arrange(n, art, x, y, größe)` | Raster, Waben, Kreis, Ringe, Spirale, Sonnenblume, Welle, Herz oder eigene Form |
+| `keyframes(t, bilder, ease)` · `stagger(t, i, n)` · `oscillate(t, von, bis)` | Werte über die Zeit: Schlüsselbilder, versetzter Start, Schwingung |
+| `convex_hull(punkte)` | das Gummiband um alle Punkte |
+
+```python
+size(800, 800)
+animation(frames=200)
+welt = RigidWorld(bounds=(0, 0, width, height))
+farben = harmony("#d1495b", "triade", 6)
+for i in range(40):
+    welt.box(random(100, 700), -i * 50, random(30, 90), 40, random(PI)).data = farben[i % 6]
+
+def draw():
+    background("#faf6ee")
+    no_stroke()
+    for k in welt.step().bodies:
+        fill(k.data)
+        polygon(k.points)
+```
+
+- **Quellen:** [Sequential Impulses, Erin Catto 2006](https://box2d.org/files/ErinCatto_SequentialImpulses_GDC2006.pdf) · [Advanced Character Physics, Thomas Jakobsen 2001](https://gamedeveloper.com/programming/advanced-character-physics) · [OKLab, Björn Ottosson](https://bottosson.github.io/posts/oklab/) · [Geomerative](https://github.com/rikrd/geomerative) · [HYPE](https://github.com/hype/HYPE_Processing)
+- **Beispiele:** Skizzen 157–162.
+
 ## Shader (GPU)
 
 Ein Fragment-Shader rechnet **jedes Pixel gleichzeitig auf der Grafikkarte**. Damit sind Effekte in Echtzeit möglich, die Form für Form zu langsam wären: fließende Farbfelder, Fraktale, Verzerrungen, Rückkopplung.
@@ -654,7 +780,7 @@ def draw():
   - **im Browser-Studio und in geteilten Web-Seiten** über WebGL2, ohne Installation.
 - **Fehler** im Shader erscheinen mit Zeilennummer im Shader-Text.
 - **Ergebnis:** ein normales Bild, also SVG, PNG, Video und Blender wie gewohnt. Der Plotter überspringt es, denn es enthält keine Linien.
-- **Neue Skizze mit Shader:** „📁 Meine Skizzen“ › „＋ Neuer Shader (GPU)“.
+- **Neue Skizze mit Shader:** Datei-Menü (Strg/⌘ + O) › „Neuer Shader (GPU)“.
 
 ## GPU-Partikel (WebGPU)
 
@@ -683,6 +809,146 @@ def draw():
 - **Gleicher Seed, gleiches Bild:** gilt auf demselben Gerät. Zwischen verschiedenen Grafikkarten können sich nach vielen Schritten kleine Unterschiede aufbauen.
 - **Ergebnis:** ein Bild (PNG, SVG mit eingebettetem Bild, Video). Der Plotter überspringt es. Riesige Exporte rechnen mit höchstens 8 Millionen Bildpunkten und werden dann vergrößert.
 
+## Kunstdruck
+
+Hochwertige Drucke für das **Fine-Art-Labor**, die **Druckerei** oder den **eigenen Drucker**. plotart rechnet das Bild dafür in voller Druckgröße neu, statt ein kleines Bild zu vergrößern.
+
+**Im Studio:** „Exportieren“ › **Kunstdruck …**
+
+1. Oben wählen, wohin der Druck geht. Dateiart, Farben und Rand stellen sich passend ein.
+2. Papier, Rand und auf Wunsch Passepartout wählen. Links ist das fertige Blatt zu sehen.
+3. **Druck** und **Mit Papierton** zeigen, wie die Farben auf dem Papier wirken, **Farbwarnung** markiert Farben, die sich im Druck sichtbar ändern.
+4. Die Hinweise unter **Prüfung** lesen, dann **Druckdateien erstellen**.
+
+| Ziel | Datei | Warum |
+|---|---|---|
+| **Fine-Art-Labor** | TIFF mit 16 Bit in Adobe RGB, 300 dpi, mit Papierrand | Labore wollen RGB in Endgröße und wandeln selbst um ([Image Science](https://imagescience.com.au/services/fine-art-printing/how-to-prepare-files), [Brooklyn Editions](https://www.brooklyneditions.com/resources/file-prep)); 16 Bit halten Verläufe glatt |
+| **Druckerei** | PDF/X-4 oder PDF/X-1a in Druckfarben (CMYK), 3 mm Beschnitt, höchstens 300 % Farbauftrag | so verlangen es etwa [druck.at](https://cdn.druck.at/sites/default/files/Infoblatt_Druckdatenerstellung.pdf) und [Flyeralarm](https://www.flyeralarm.com/blog/wp-content/uploads/Flyeralarm_Checkliste_Druckdatenerstellung-1.pdf) |
+| **Eigener Drucker** | PDF in RGB | der Druckertreiber rechnet selbst um |
+
+- **Scharf in jeder Größe:** Linien, Flächen und Verläufe bleiben im PDF Vektoren, wo es geht. Sonst wird das Bild in Druckauflösung gerechnet; der Grund steht in der Prüfung.
+- **Farbprofile:** Zwei freie Profile liegen bei (FOGRA39 für gestrichenes, FOGRA47 für ungestrichenes Papier). Die aktuellen Standards [PSO Coated v3](https://registry.color.org/profile-registry/PSOcoated_v3) und [PSO Uncoated v3](https://registry.color.org/profile-registry/PSOuncoated_v3_FOGRA52) darf plotart nicht mitliefern, das Fenster holt sie auf Knopfdruck von der ICC-Seite. Eigene Profile, etwa vom Papierhersteller, lassen sich dazuladen. Alle liegen im Skizzen-Ordner unter `.plotart/profile`.
+- **Edition:** Nummer (z. B. 3/25), Künstlerexemplare und Feld für die Unterschrift unter dem Bild, dazu auf Wunsch ein **Echtheitszertifikat** je Exemplar und ein **Verzeichnis der Auflage** für Excel. Beide tragen denselben Prüfcode aus Skizze, Seed und Reglern.
+- **Probedruck:** ein A4-Blatt mit einem Ausschnitt in Originalgröße, mehreren Helligkeiten und Farbfeldern, bevor das große Blatt in Auftrag geht.
+- **Nichts wird verschickt:** plotart speichert nur Dateien. Hochladen und bestellen machst du selbst.
+
+**Auf der Kommandozeile:**
+
+```bash
+python3 -m plotart druck 240 --papier "30 × 40 cm" --rand 40                    # TIFF fürs Labor
+python3 -m plotart druck 241 --ziel druckerei --format x4 --profil fogra39      # PDF für die Druckerei
+python3 -m plotart druck 243 --exemplar 1/25 --name "Name" --beschriftung bleistift --zertifikat alle --verzeichnis
+python3 -m plotart druck --profil-holen fogra51                                 # aktuelles Profil laden
+```
+
+**Grenzen:**
+
+- Die Druckvorschau ist nur so genau wie der Bildschirm. Ein kalibrierter Bildschirm und ein Probedruck geben Sicherheit.
+- Die PDF/X-Dateien wurden mit freier Software geprüft, nicht mit einem Druckerei-Prüfprogramm wie Adobe Preflight. Beim ersten Auftrag den Datencheck der Druckerei mitbestellen.
+- Der Kunstdruck braucht Pillow und numpy (`pip install -e ".[full]"`) und läuft in der Desktop-Version, nicht in der Web-App.
+
+**Beispiele:** 240–243.
+
+## Plotten, Laser & 3D-Druck
+
+> Die Geräte-Ansteuerung ist bisher **nur an simulierten Steuerungen getestet**, noch nicht an echten Geräten.
+
+**Im Studio:** unter **„Exportieren“**:
+
+- **Plotter › Simulieren und zeichnen …** zeigt das fertige Blatt und spielt den Weg des Stifts ab, mit Zeit je Stift. Gerät, Füllung, Stifte und Lage stehen daneben. **Zeichnen …** startet erst nach deiner Bestätigung; Pause und **Sofort stoppen** sind immer sichtbar, auch bei geschlossenem Fenster.
+- **Laser und Schneideplotter** speichert die Datei oder steuert einen GRBL-Laser an. Leistung, Tempo und Durchgänge wählst du selbst; zum Starten tippst du „laser“ ein.
+- **3D-Druck** speichert 3D-Formen, Reliefs und Lithophanien als STL.
+- Ohne Gerät gibt es den **Probelauf**. Für echte Geräte einmalig `pip install pyserial` ausführen.
+
+**Auf der Kommandozeile** geht alles ebenso:
+
+**Direkt plotten** (AxiDraw, iDraw, Geräte mit GRBL 1.1):
+
+```bash
+python3 -m plotart plot --geraete                                # alle Geräte anzeigen
+python3 -m plotart plot 181 --vorschau plot.html                 # Simulation Strich für Strich, mit Zeiten
+python3 -m plotart plot 181 --anschluss simulation               # Probelauf ohne Gerät
+python3 -m plotart plot 181 --geraet axidraw-a4 --anschluss COM3 # wirklich zeichnen
+python3 -m plotart plot 06 --geraet axidraw-a3 --fuellung schraffur --stiftfarben 4
+python3 -m plotart plot 183 --geraet grbl-laser --schneiden 80 5 2 --ritzen 15 40 --gravieren 25 60
+```
+
+- **Start nur durch dich:** Du bestätigst jeden Lauf im Terminal mit „start“, beim Laser mit „laser“.
+- **Während der Arbeit:** `p` = Pause, `w` = weiter, `s` oder Strg+C = sofort stoppen, jeweils mit Enter. Bei mehreren Farben wartet das Gerät auf den Stiftwechsel.
+- **Prüfung vorab:** Was nicht auf die Arbeitsfläche passt, wird abgelehnt. `--rahmen` fährt nur den Umriss ab, Stift oben bzw. Laser aus.
+- **Einstellungen:** Arbeitsfläche, Tempo, Stifthöhe, Lage, G-Code-Datei: `python3 -m plotart plot --help`. Direkt plotten braucht `pip install pyserial`.
+- **Selbst gebauter Plotter:** [docs/plotter-selbstbau.md](docs/plotter-selbstbau.md)
+
+**Für den Stift:**
+
+```python
+stroke_text("Grüße aus Wien", 20, 40, 10, "schreibschrift")        # Einstrich-Schrift, eine Linie je Strich
+fill_lines(circle_shape(100, 100, 60), "spirale", 1.5)             # schraffur, kreuz, spirale, konturen, punkte
+```
+
+| Funktion | Was |
+|---|---|
+| `stroke_text(s, x, y, size, font, align)` | Text in einer Einstrich-Schrift, mit Umlauten, ß, € und griechischen Buchstaben |
+| `stroke_text_paths(…)` · `stroke_fonts()` | nur die Linien · Namen der zehn Schriften |
+| `fill_lines(form, style, spacing, angle, inset)` | Form mit Strichen füllen, Löcher bleiben frei; „konturen“ braucht shapely |
+
+Die Schriften beruhen auf den **Hershey Fonts** (A. V. Hershey, U.S. National Bureau of Standards; Format von James Hurt, Cognition, Inc.).
+
+**Dateien für andere Maschinen:**
+
+| Befehl | Ergebnis |
+|---|---|
+| `sketch 183 --laser` | SVG in mm: gefüllte Flächen gravieren (schwarz), blaue Linien ritzen, rote schneiden; innen vor außen, doppelte Kanten nur einmal. Andere Linienfarben werden geritzt, `--alles-schneiden` schneidet sie. |
+| `… --schnittbreite 0.15` | gleicht die Breite des Strahls aus (braucht shapely) |
+| `sketch 06 --schneiden` | SVG für Schneideplotter: Konturen, eine Ebene je Folienfarbe, überlappende Formen verschmolzen (braucht shapely); `--spiegeln` für Bügelfolie |
+| `sketch 184 --stl 120` | 3D-Formen als STL, längste Seite 120 mm. Zum Neigen der Ansicht `camera()` nehmen, `rotate_x()` kippt auch den Druck. |
+| `sketch 185 --relief-stl 100` | Bild als Relief, hell = hoch; `--lithophanie` macht Dunkles dick |
+
+## Live-Verbindung: cables und TouchDesigner
+
+Im Studio rechts auf **Verbinden** klicken. plotart legt dort die Dateien für das andere Programm an und zeigt, wer gerade verbunden ist.
+
+| Richtung | Was läuft |
+|---|---|
+| plotart → Programm | Bild als Textur, alle Linien und 3D-Körper als Geometrie, Werte aus `osc_send()`, Seed und Takt |
+| Programm → plotart | Regler, Seed, Abspielen, Werte für `osc()`, Bilder für `live_image()` |
+
+```bash
+python3 -m plotart cables                  # Ordner mit fünf Patches und acht Bausteinen für cables
+python3 -m plotart touchdesigner --live    # Skript, das in TouchDesigner den Baustein „plotart“ baut
+python3 -m plotart live 170                # Skizze ohne Studio laufen lassen, etwa für eine Installation
+```
+
+```python
+bild = live_image("cables")                # das laufende Bild aus cables oder "touchdesigner"
+if bild:
+    image(bild, 0, 0, width, height)
+```
+
+- **Einstieg von null:** [docs/cables.md](docs/cables.md) · [docs/touchdesigner.md](docs/touchdesigner.md)
+- **Stand der Prüfung:** mit cables 0.9.0 ausprobiert; das Skript für TouchDesigner ist bisher nur an einer Nachbildung getestet.
+- **Eigene Programme anbinden:** Das Protokoll (WebSocket, JSON) steht in [docs/live-verbindung.md](docs/live-verbindung.md).
+- **Sicherheit:** Verbinden dürfen sich nur Programme auf demselben Computer, im WLAN nur mit Token. Fremde Web-Seiten werden abgewiesen. Code ausführen kann über die Verbindung niemand.
+
+## Andere Programme: Zeichnen, Musik, Spiele, VS Code, LEDs
+
+Im Studio rechts unter **Verbinden**. Anleitungen, Beispiele und der Stand der Prüfung für jedes Programm: [docs/programme.md](docs/programme.md).
+
+```bash
+python3 -m plotart verbinden               # Liste der Programme
+python3 -m plotart verbinden godot         # Dateien für ein Programm anlegen (figma, ableton, max, unity, unreal, godot, vscode, arduino)
+python3 -m plotart live 222 --leds usb:COM5            # LED-Streifen ohne Studio
+python3 -m plotart studio --osc-in 9000 --osc-out 127.0.0.1:9001,127.0.0.1:9002
+```
+
+```python
+leds([hsb(i * 6, 90, 100) for i in range(60)])         # Farben an einen LED-Streifen
+apply_edits("blume_aenderungen.json")                  # Änderungen aus dem Zeichenprogramm, setzt das Studio selbst ein
+```
+
+- **Echt getestet:** Inkscape 1.2, Godot 4.5 und VS Code (als code-server)
+- **Nur nachgestellt getestet:** Illustrator, Affinity, Figma, Ableton Live, Max, Unity, Unreal und die Boards
+
 ## TouchDesigner & OSC
 
 ```bash
@@ -696,7 +962,7 @@ python3 -m plotart studio --osc-in 9000 --osc-out 127.0.0.1:9001
 
 ## Live & VJ
 
-Für Auftritte und Installationen: Im Studio **🎮 Interaktiv** einschalten (Taste I). Darunter erscheint die Live-Leiste.
+Für Auftritte und Installationen: Im Studio **Interaktiv** einschalten (Taste I). Darunter erscheint die Live-Leiste.
 
 - **♻ Live-Code:** Code-Änderungen werden übernommen, während die Skizze läuft.
   - Funktionen und Klassen werden ausgetauscht; Variablen nur, wenn ihre Zeile geändert wurde oder von einer geänderten Zeile abhängt.
@@ -721,9 +987,9 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 
 - **Beispiele:** 60 (Visuals im Takt), 61 (Live-Coding: der Zustand bleibt).
 
-## Andere Sprachen im Studio: p5.js, Processing, R und Kotlin
+## Andere Sprachen im Studio: p5.js, Processing, R, Kotlin, Hydra, OpenSCAD und openFrameworks
 
-Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**, **Kotlin**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`, `.kt`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele …“ stehen passende Beispiele.
+Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**, **Kotlin**, **Hydra**, **OpenSCAD**, **openFrameworks**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`, `.kt`, `.hydra.js`, `.scad`, `.cpp`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele“ stehen passende Beispiele.
 
 ### p5.js
 
@@ -731,9 +997,52 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 - **Abgeschirmt:** Der Sketch läuft in einem eigenen Rahmen (`sandbox`), ohne Zugriff auf das Studio.
 - **Regler:** `plotart.param("Anzahl", 40, 5, 200)` erzeugt einen Regler (auch Farben `"#1f5fbf"`, Schalter `true`, Auswahl `["a", "b"]`).
   - In `draw()` abgefragt, wirkt er sofort, ohne Neustart; in `setup()` abgefragt, startet der Sketch neu.
-- **Seed:** gilt für `random()` und `noise()` – derselbe Seed ergibt dasselbe Bild; ◀ ▶ blättert durch die Varianten.
+- **Seed:** gilt für `random()` und `noise()` – derselbe Seed ergibt dasselbe Bild; die Pfeile neben dem Seed blättern durch die Varianten.
 - **Fehler** erscheinen mit Zeilennummer, `console.log()` in der Konsole.
-- **Export:** PNG des aktuellen Bildes; **⏺ Video** nimmt eine WebM-Datei auf.
+- **Export:** PNG des aktuellen Bildes; **Video aufnehmen** nimmt eine WebM-Datei auf.
+- **Dateien:** `loadImage("foto.jpg")`, `loadTable()`, `loadSound()` usw. lesen aus dem Bereich „Daten“.
+- **Erweiterungen** lädt das Studio, sobald ihre Befehle im Code vorkommen. Der Bereich **„Bibliotheken“** zeigt sie mit je einem kleinen Beispiel:
+
+| Erweiterung | Befehle | Herkunft |
+|---|---|---|
+| Ton und Musik | `p5.Oscillator`, `p5.PolySynth`, `p5.FFT`, `loadSound()` | [p5.sound](https://github.com/processing/p5.js-sound), LGPL 2.1, mitgeliefert |
+| Spielfiguren | `createFigure()`, `createGroup()`, `createLevel()`, `pixelArt()`, `keys.down("left")`, `world.camera` | eigener Code, Physik von Matter.js |
+| Physik | `Matter.Engine`, `Matter.Bodies` … | [Matter.js](https://github.com/liabru/matter-js), MIT, mitgeliefert |
+| Pinsel und Schraffur | `brush.set()`, `brush.hatch()` … (braucht `WEBGL`) | [p5.brush](https://github.com/acamposuribe/p5.brush), MIT, mitgeliefert |
+| Filmkorn | `applyMonochromaticGrain()` … | [p5.grain](https://github.com/meezwhite/p5.grain), MIT, mitgeliefert |
+| Hydra | `new Hydra({ … })` | wird beim ersten Mal aus dem Netz geladen |
+
+- **Andere Bibliothek:** Zeile `// @lib https://cdn.jsdelivr.net/npm/…` an den Anfang schreiben. Der Code läuft wie der Sketch abgeschirmt.
+- **Nicht dabei:** p5play (eigene Lizenz) und p5.collide2D (nur nichtkommerziell). Dafür gibt es die Spielfiguren.
+
+### Hydra
+
+[Hydra](https://hydra.ojack.xyz) von Olivia Jack erzeugt Live-Visuals aus Befehlsketten: `osc(20).kaleid(6).out()`.
+
+- Läuft im Browser, auch am iPad. Hydra selbst (AGPL 3.0) lädt der Browser beim ersten Mal von [npm/jsDelivr](https://www.jsdelivr.com/package/npm/hydra-synth) und prüft die Datei; es ist nicht Teil von plotart.
+- **Regler:** `osc(() => plotart.param("Streifen", 14, 1, 60))`. Mit den Pfeilen `() =>` wirkt der Regler sofort.
+- **Eigene Bilder und Videos:** `s0.initImage("foto.jpg")`, `s0.initVideo("film.mp4")` aus dem Bereich „Daten“. `a.fft[0]` hört auf das Mikrofon.
+- **Export:** PNG und WebM-Video.
+
+### OpenSCAD
+
+[OpenSCAD](https://openscad.org) beschreibt 3D-Modelle als Code.
+
+- **Ohne Installation:** Der Browser lädt beim ersten Mal [openscad-wasm](https://github.com/DSchroer/openscad-wasm) (rund 14 MB, GPL 2.0). Ein installiertes OpenSCAD wird für `text()` verwendet; gefunden wird es von selbst oder über `PLOTART_OPENSCAD`.
+- **Regler** entstehen aus den Zahlen am Anfang, genau wie im [Customizer](https://en.wikibooks.org/wiki/OpenSCAD_User_Manual/Customizer): `breite = 20; // [5:50]`. Eine Variable `seed` bekommt den Seed des Studios.
+- **Ansicht:** mit der Maus drehen, zoomen; Darstellung, Farbe und Perspektive sind ebenfalls Regler.
+- **Animation:** Kommt `$t` im Code vor, rechnet das Studio so viele Bilder, wie neben „Ausführen“ steht.
+- **Export:** STL, bei flachen Modellen SVG, dazu PNG und Video. **Nach plotart** legt das Modell als Datei ab und schreibt eine Skizze mit `load_mesh()`, zum Beispiel für den Plotter.
+
+### openFrameworks
+
+[openFrameworks](https://openframeworks.cc) (MIT) ist ein C++-Baukasten für Kreative.
+
+- **Voraussetzung:** openFrameworks von der [Download-Seite](https://openframeworks.cc/download/) entpacken und einrichten. Liegt es nicht an einem üblichen Ort, den Ordner in `PLOTART_OF` angeben. Unter Windows die MSYS2-Fassung nehmen (Ordner von MSYS2 bei Bedarf in `PLOTART_MSYS2`).
+- **Erster Start:** übersetzt openFrameworks selbst, das kann mehrere Minuten dauern. Danach braucht eine geänderte Skizze einige Sekunden, ein bewegter Regler keine neue Übersetzung.
+- **Regler und Seed:** `plotart::param("Linien", 60, 10, 200)`, `plotart::color()`, `plotart::choice()`, `plotart::seed()`; `plotart::still()` für ein einzelnes Bild. Die Skizze ist eine Datei mit `class ofApp`.
+- **Addons:** `#include "ofxGui.h"` genügt, wenn das Addon in `addons/` liegt.
+- **Getestet** mit openFrameworks 0.12.1 unter Linux; unter Windows und macOS noch nicht.
 
 ### R
 
@@ -753,7 +1062,7 @@ Kotlin-Programme zeichnen mit **[gȧrt](https://github.com/igr/gart)** von Igor 
   - Der Ordner dafür ist `%LOCALAPPDATA%\plotart\kotlin` (Windows), `~/Library/Caches/plotart/kotlin` (Mac) oder `~/.cache/plotart/kotlin` (Linux); anderer Ort: `PLOTART_KOTLIN_DIR`. Er lässt sich jederzeit löschen.
 - **Regler:** `param("Anzahl", 60, 5, 400)`, auch mit Kommazahlen, `true`/`false`, Text oder `listOf("a", "b")`; `colorParam("Farbe", "#1f5fbf")` für Farben. Die Regler von gȧrt selbst (`pi()`, `pf()`, `ps()`) erscheinen ebenfalls.
 - **Seed:** gilt für `Random`, `Math.random()` und `shuffled()`; `seed` liefert die Zahl. Ausnahme: `ThreadLocalRandom` und Zufall in mehreren Threads.
-- **Bild oder Animation:** `gart.window().showImage(g)` und `gart.saveImage(g)` liefern ein Bild, `gart.window().show { c, d, f -> … }` eine Animation. Das Feld neben ▶ legt die Anzahl der Bilder fest.
+- **Bild oder Animation:** `gart.window().showImage(g)` und `gart.saveImage(g)` liefern ein Bild, `gart.window().show { c, d, f -> … }` eine Animation. Das Feld neben „Ausführen“ legt die Anzahl der Bilder fest.
 - **Fertige gȧrt-Programme** laufen unverändert, solange sie aus einer Datei bestehen. Statt eines Fensters erscheint das Bild im Studio; Tastatur und Maus gibt es dabei nicht. Programme ohne eigenen gȧrt-Import bekommen die wichtigsten Importe automatisch.
 - **Beispiele:** Kreise, Marmorpapier, Strömung mit Buntstift, Pendelwelle (Animation). Kotlin läuft nur am Computer, nicht in der Browser-Version.
 
@@ -763,16 +1072,22 @@ python3 -m plotart kotlin bild.kt -s 7 -p Anzahl=80    # Bilder nach output/bild
 
 ### Processing
 
-- **▶ Ausführen** startet den Sketch mit dem installierten Processing (ab Version 4.4; ältere über `processing-java`).
-  - Die Bilder kommen ins Studio, Animationen laufen im gewohnten Player; das Feld neben ▶ legt die Anzahl der Bilder fest.
+- **Ausführen** startet den Sketch mit dem installierten Processing (ab Version 4.4; ältere über `processing-java`).
+  - Die Bilder kommen ins Studio, Animationen laufen im gewohnten Player; das Feld neben „Ausführen“ legt die Anzahl der Bilder fest.
   - Der Seed gilt auch hier: `random()` und `noise()` liefern beim selben Seed dieselben Bilder.
   - Fehler erscheinen mit Zeilennummer; ein abgestürzter Sketch hinterlässt kein offenes Fenster.
   - Processing wird automatisch gefunden (auch ohne PATH) oder über die Umgebungsvariable `PLOTART_PROCESSING`.
+- **Bibliotheken:** Der Bereich **„Bibliotheken“** zeigt das offizielle Verzeichnis von Processing mit Suche.
+  - **Installieren** legt die Bibliothek in den Ordner `libraries` deines Processing-Skizzenbuchs, dort findet sie auch Processing selbst. **Entfernen** verschiebt sie nach `libraries/old`.
+  - **Verwenden** schreibt die `import`-Zeilen, **Beispiele** öffnet mitgelieferte Skizzen der Bibliothek.
+  - Fehlt beim Ausführen eine bekannte Bibliothek, bietet das Studio die Installation an.
+  - Die Bibliotheken stammen von ihren Autorinnen und Autoren und haben eigene Lizenzen; plotart liefert keine mit.
+- **Dateien** aus dem Bereich „Daten“ stehen als `data/` bereit: `loadImage("foto.jpg")`.
 - **⇄ nach plotart** überträgt den Sketch nach plotart-Python, auch in der Browser-Version:
   - Typen, Schleifen, Arrays, `ArrayList`, `PVector`, Klassen (Felder werden zu `self.…`), Casts, `?:`, Ereignis-Funktionen (`mousePressed()` → `mouse_pressed()`),
   - Ganzzahl-Division wie in Java (`k / 2` → `k // 2`), `global` wo nötig,
   - was sich nicht sicher übertragen lässt, steht als Hinweis oben im Code.
-- **Beispiele:** zwei Processing-Sketches unter „Beispiele …“, sobald Processing gewählt ist.
+- **Beispiele:** drei Processing-Sketches unter „Beispiele …“, sobald Processing gewählt ist; der dritte braucht die Bibliothek toxiclibs.
 
 ```bash
 python3 -m plotart pde mein_sketch.pde          # → mein_sketch.py (plotart)
@@ -783,19 +1098,56 @@ python3 -m plotart pde mein_sketch.pde --run    # mit Processing ausführen, Bil
 
 1. **Konzept:** Der Docstring der Skizze ist ihr Konzept. Die erste Zeile ist der Titel, der Rest die Philosophie. Das Studio zeigt beides im Feld **Konzept**.
 2. **Algorithmus:** Wenige, tiefe Regler; der Rest entsteht aus Seed, Noise und Regeln.
-3. **Seeds erkunden:** Mit ◀ ▶ (Alt + ←/→) Variante für Variante durchgehen, Varianten-Raster, Favoriten.
-4. **Teilen:** **🌐 Als Web-Seite teilen** erzeugt eine einzige HTML-Datei mit Seed-Navigation, Reglern und PNG/SVG-Download (Python läuft im Browser).
+3. **Seeds erkunden:** Mit den Pfeilen neben dem Seed (Alt + ←/→) Variante für Variante durchgehen, Varianten-Raster, Favoriten.
+4. **Teilen:** **„Exportieren › Web-Seite“** erzeugt eine einzige HTML-Datei mit Seed-Navigation, Reglern und PNG/SVG-Download (Python läuft im Browser).
 
 **Musterwerk:** „Geordnete Unruhe“ (Beispiel 32), entstanden mit dem *algorithmic-art*-Skill:
 - [Philosophie](docs/algorithmic-art/geordnete-unruhe.md)
 - [p5.js-Viewer](docs/algorithmic-art/geordnete-unruhe.html)
 
-Weitere Python-Bibliotheken und wie sie mit plotart zusammenspielen (py5, vsketch/vpype, shapely, trimesh …): **[docs/bibliotheken.md](docs/bibliotheken.md)**.
+Weitere Python-Bibliotheken und wie sie mit plotart zusammenspielen (py5, vsketch/vpype, shapely, trimesh …): **[docs/bibliotheken.md](docs/bibliotheken.md)**. Umsteiger von Processing: **[docs/von-processing.md](docs/von-processing.md)**.
+
+## Die Studio-Oberfläche
+
+- **Links** steht der Code (oder die Bausteine), **in der Mitte** das Bild, **rechts** wechselt eine Leiste zwischen Reglern, Favoriten, Daten und Export. Die Trennlinien lassen sich ziehen; ein Klick auf den aktiven Bereich klappt ihn zu.
+- **Bild:** Mausrad oder + / − zoomt, Ziehen verschiebt, 0 zeigt wieder alles. Die Lineale messen in der Einheit der Skizze (px oder mm).
+- **Regler:** Der Wert lässt sich anklicken und eintippen, ein Doppelklick auf den Regler stellt den Standardwert her.
+- **Fehler** stehen über dem Bild und in der Konsole. Ein Klick darauf springt zur Zeile im Code.
+- **Version:** Rechts unten steht die Version, ein Klick zeigt „Was ist neu“. Dieselbe Liste: **[plotart/CHANGELOG.md](plotart/CHANGELOG.md)**.
+- **Aussehen:** hell, dunkel oder wie das System (Symbol neben „Hilfe“). Das Studio merkt sich Aussehen und Aufteilung.
+
+### Alltag im Studio
+
+- **Rückgängig:** Strg/⌘ + Z nimmt Regler, Seed und Würfeln zurück (im Code-Editor weiterhin den Text). Der **Verlauf** im Bereich „Favoriten“ zeigt die letzten Bilder; ein Klick stellt eines wieder her.
+- **Skizzen-Übersicht** (Taste M): Vorschaubilder, Ordner, Umbenennen, Duplizieren. Gelöschtes liegt im Papierkorb und lässt sich zurückholen.
+- **Bild wieder öffnen:** Ein exportiertes PNG oder SVG ins Studio ziehen, schon sind Code, Seed und Regler wieder da. Wer den Code nicht mitgeben will, schaltet im Bereich „Export“ „Code, Seed und Regler ins Bild“ aus. Viele Plattformen entfernen die Daten beim Hochladen.
+- **Farben:** Eigene Paletten anlegen, aus einem Foto holen und mit `palette("Name")` oder im Regler „Palette“ verwenden. Sie liegen im Skizzen-Ordner unter `.plotart/`.
+- **Regler vergleichen** (Taste R): zwei Regler gegeneinander als Raster; ein Klick übernimmt die Werte.
+- **Kurs:** 15 Lektionen vom ersten Kreis bis zur Animation. Das Studio überprüft die Aufgaben beim Schreiben und merkt sich deinen Stand.
+
+### Im Bild arbeiten
+
+- **Bearbeiten** (Taste E): Formen anklicken und ziehen, am Eck vergrößern, Eckpunkte verschieben. Das Studio ändert dabei die Zahlen im Code. Pfeiltasten schieben genau, Umschalt hält beim Ziehen die Richtung, Strg/⌘ + D verdoppelt, Entf löscht, Strg/⌘ + Z nimmt zurück.
+- **Punkte zum Ziehen:** `handle("Sonne", 400, 200)` ist ein verschiebbarer Punkt, `handles("Weg", [(100, 600), (500, 200)])` eine ganze Reihe davon. Ein Doppelklick auf die Linie setzt einen neuen Punkt. Der Ort wird wie ein Regler gemerkt; „In den Code“ trägt ihn fest ein.
+- **Ebenen:** Alles unter `with layer("Himmel"):` lässt sich im Bereich „Ebenen“ ausblenden, sperren, umordnen, durchsichtig machen und mit dem mischen, was darunter liegt. Im SVG bleiben es Ebenen für Inkscape.
+- **Zahlen ziehen:** Eine Zahl im Code anklicken und schieben, oder mit gedrückter Alt-Taste direkt darauf ziehen (Umschalt: zehnfach, Strg: fein). Bei Farben erscheint die Farbauswahl. Der letzte Knopf macht aus der Zahl einen Regler.
+- **Vergleichen** (Taste A): hält das Bild fest. Danach etwas ändern und die Trennlinie ziehen; „A übernehmen“ holt den alten Stand zurück. Geht auch mit jedem Favoriten.
+
+Formen, deren Lage der Code berechnet (etwa in Schleifen), verschieben sich gemeinsam. Lässt sich ein Aufruf nicht sicher ändern, sagt das Studio es und lässt den Code, wie er ist.
+
+### Sichern, weitergeben, anpassen
+
+- **Automatische Sicherungen:** Der Stand wird kurz nach jeder Änderung gesichert. Nach einem Absturz bietet das Studio ihn an; ältere stehen im Datei-Menü. Am Computer liegen sie im Skizzen-Ordner unter `.plotart/sicherung/` (höchstens 80, bis zu 60 Tage), in der Web-App im Browser (höchstens 25).
+- **Laufend in die Datei speichern:** im Datei-Menü einschaltbar, für alle, die nicht an Strg/⌘ + S denken wollen.
+- **Projekt als eine Datei:** „Als Projekt speichern“ packt Skizze, Regler, Favoriten, Paletten und verwendete Bilder und Schriften in eine `.plotart`-Datei. Öffnen: ins Studio ziehen. Der Code darin läuft auf deinem Gerät, also nur Projekte öffnen, denen du vertraust.
+- **Abbrechen:** Rechnet eine Skizze länger, erscheint „Abbrechen“ und wirkt am Computer sofort. Änderst du inzwischen etwas, rechnet das Studio gleich den neuen Stand.
+- **Warteschlange:** Videos, Serien, Kunstdrucke, Großformate und PNGs werden der Reihe nach im Hintergrund fertig (Bereich „Export“, nur am Computer). „Alle als PNG“ bei den Favoriten schickt sie gemeinsam los.
+- **Anpassen** (Knopf für das Aussehen, oben rechts): eigene Tastenkürzel, eigene Codebausteine (einfügen mit Strg/⌘ + J) und Arbeitsbereiche, die sich die Aufteilung des Fensters merken (Alt + 1 bis 4).
 
 ## Am Computer arbeiten
 
-- **Skizzen-Ordner:** Oben links unter **„📁 Meine Skizzen“** liegen deine Dateien aus `./skizzen/` (anderer Ordner: `python3 -m plotart --ordner pfad`). Dort gibt es auch „Neue Skizze“, „Neue Animation“ und „Speichern unter“.
-- **Speichern:** **Strg/⌘ + S** speichert, **Umschalt + Strg/⌘ + S** speichert unter neuem Namen. Ein ● zeigt ungespeicherte Änderungen.
+- **Skizzen-Ordner:** Ein Klick auf den Dateinamen oben links öffnet das **Datei-Menü** mit deinen Dateien aus `./skizzen/` (anderer Ordner: `python3 -m plotart --ordner pfad`). Dort gibt es auch „Neue Skizze“, „Neue Animation“, „Speichern unter“ und die früheren Fassungen.
+- **Speichern:** **Strg/⌘ + S** speichert, **Umschalt + Strg/⌘ + S** speichert unter neuem Namen. Ein gelber Punkt neben dem Dateinamen zeigt ungespeicherte Änderungen.
 - **Eigener Editor:** Öffne die `.py`-Datei zusätzlich in VS Code, PyCharm & Co. Jede Änderung, die du dort speicherst, erscheint sofort im Studio.
 - **Sicherheit:** Skizzen laufen in einem eigenen Prozess. Endlosschleifen werden nach 30 s abgebrochen (`--timeout`).
 
@@ -804,11 +1156,17 @@ Weitere Python-Bibliotheken und wie sie mit plotart zusammenspielen (py5, vsketc
 | Strg/⌘ + Enter | Ausführen |
 | Strg/⌘ + Umschalt + Enter | Neuer Seed |
 | Strg/⌘ + S / + Umschalt | Speichern / Speichern unter |
-| Strg/⌘ + O | Skizzen-Liste öffnen |
+| Strg/⌘ + O | Datei-Menü öffnen |
+| Strg/⌘ + K | Suche: Befehle, Beispiele und eigene Skizzen |
+| B | Beispiele mit Vorschaubildern |
+| Strg/⌘ + B | Editor aus- und einblenden |
+| 0 · + / − | ganzes Bild zeigen · zoomen (auch mit dem Mausrad) |
 | Strg/⌘ + / | Zeile auskommentieren |
 | Strg + Leertaste | Autovervollständigung |
 | Leertaste · ← → · Pos1 | Animation: Play/Pause · Bild zurück/vor · zum Anfang |
 | V · F | Varianten-Raster · als Favorit merken |
+| Strg/⌘ + Z · + Umschalt | Regler und Seed: rückgängig · wiederholen (außerhalb des Editors) |
+| M · R | Skizzen-Übersicht · Regler vergleichen |
 | Alt + ← / → | vorheriger / nächster Seed |
 | I | Interaktiv-Modus (Maus, Tastatur, MIDI) |
 | F1 | Hilfe |
@@ -821,15 +1179,15 @@ plotart bringt deine Skizzen nach Blender (ab Version 4.2). Das geht auf drei We
 
 **1. Add-on mit Live-Verbindung (empfohlen)**
 
-1. Add-on bauen: im Studio rechts **„⬇ Blender-Add-on (ZIP)“** oder `python3 -m plotart blender-addon`.
+1. Add-on bauen: im Studio unter „Exportieren › Blender“ **„Blender-Add-on laden (ZIP)“** oder `python3 -m plotart blender-addon`.
 2. In Blender: **Bearbeiten › Einstellungen › Erweiterungen › ▾ (oben rechts) › „Von Datenträger installieren …“** → ZIP wählen.
 3. Im 3D-Viewport die Seitenleiste öffnen (**Taste N**) → Reiter **„plotart“**.
 4. Skizzen-Datei wählen (z. B. aus `skizzen/`) oder ein Beispiel → **„Importieren / Aktualisieren“**.
-5. Mit **„Automatisch neu laden“** baut Blender die Szene neu, sobald du die Skizze im Studio (💾) oder in VS Code speicherst.
+5. Mit **„Automatisch neu laden“** baut Blender die Szene neu, sobald du die Skizze im Studio oder in VS Code speicherst.
 
 Die Regler aus `param()` erscheinen auch in Blender.
 
-**2. Im Studio:** rechts unter **„Blender“** Relief, Linien, Kamera und Material wählen und **„🧊 Als .blend erzeugen“** klicken. Das braucht ein installiertes Blender.
+**2. Im Studio:** unter **„Exportieren › Blender“** Relief, Linien, Kamera und Material wählen und **„Als .blend speichern“** klicken. Das braucht ein installiertes Blender.
 
 **3. Kommandozeile:**
 
@@ -859,26 +1217,27 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | Bereich | Funktionen |
 |---|---|
 | **Leinwand** | `size(w, h)` · `size("A4", landscape=True)` · `background(farbe)` · `width`, `height`, `seed` |
-| **Farbe & Stil** | `fill()` · `no_fill()` · `stroke()` · `no_stroke()` · `stroke_weight()` · `stroke_cap()` · `stroke_join()` · `blend_mode()` · `color_mode(HSB)` · `color()` · `hsb()` · `lerp_color()` · `color_ramp()` · `palette()` · `palettes()` · `linear_gradient()` · `radial_gradient()` |
+| **Farbe & Stil** | `fill()` · `no_fill()` · `stroke()` · `no_stroke()` · `stroke_weight()` · `stroke_cap()` · `stroke_join()` · `blend_mode()` · `color_mode(HSB)` · `color()` · `hsb()` · `lerp_color()` · `color_ramp()` · `palette()` · `palettes()` · `linear_gradient()` · `radial_gradient()` · `harmony()` · `vary_color()` · `sort_colors()` |
 | **Formen** | `point` · `line` · `rect` · `square` · `ellipse` · `circle` · `arc` · `triangle` · `quad` · `polygon` · `polyline` · `bezier` · `curve` · `rect_mode()` · `ellipse_mode()` |
 | **Eigene Formen** | `begin_shape()` · `vertex()` · `curve_vertex()` · `bezier_vertex()` · `quadratic_vertex()` · `begin_contour()`/`end_contour()` (Löcher) · `end_shape(CLOSE)` |
 | **Transformation** | `push()`/`pop()` bzw. `with push():` · `translate()` · `rotate()` · `scale()` · `shear_x()` · `shear_y()` · `apply_matrix()` · `reset_matrix()` |
 | **Text & Bild** | `text()` · `text_size()` · `text_font()` · `text_align()` · `text_style()` · `image(numpy_array \| PIL-Bild, x, y, w, h)` |
 | **Zufall & Noise** | `random()` · `random_int()` · `random_gaussian()` · `random_choice()` · `chance(p)` · `shuffle()` · `noise(x, y, z)` · `noise_detail()` · `noise_seed()` |
 | **Mathe** | `map_range()` · `lerp()` · `constrain()` · `dist()` · `smoothstep()` · `ease_in_out()` · `radians()` · `degrees()` · `bulge()` · `iso_point()` · `Vector` · `sin`, `cos`, `sqrt`, … · `PI`, `TAU`, `HALF_PI` |
-| **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` · `dashes()` · `morph_shapes()` |
+| **Werkzeuge** | `poisson_disc()` · `voronoi_cells()` · `relax()` · `chaikin()` · `resample()` · `hatch_polygon()` · `polygon_area()` · `centroid()` · `point_in_polygon()` · `grid()` · `dashes()` · `morph_shapes()` · `skeleton()` · `convex_hull()` · `path_length()` · `path_at()` · `path_part()` · `path_points()` · `arrange()` · `line_text()` |
 | **Parameter** | `param(name, standard, min, max, step)` · `param(name, "a", options=[…])` · `param(name, True)` · `param(name, "#1f5fbf")` |
+| **Ebenen & Griffe** | `with layer("Name", opacity=0.6, blend="multiply"):` · `handle(name, x, y)` · `handles(name, [(x, y), …])` |
 | **Geometrie** | `hatch(form, abstand, winkel)` · `circle_shape()` · `rect_shape()` · `shape_union()` · `shape_difference()` · `shape_intersection()` · `offset_shape()` · `draw_geometry()` (shapely) |
-| **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
-| **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` |
-| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` |
-| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` |
-| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` · `dither_colors()` · `hillshade()` |
+| **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `polyhedron()` · `conway()` · `geodesic()` · `minimal_surface()` · `extrude_faces()` · `subdivide_mesh()` · `smooth_mesh()` · `lattice()` · `mesh_edges()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
+| **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` · `EdenGrowth()` · `tendrils()` |
+| **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` · `SmoothLife()` · `RigidWorld()` · `Physics3D()` |
+| **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` · `percolation()` |
+| **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` · `dither_colors()` · `hillshade()` · `jpeg_glitch()` · `data_glitch()` · `Datamosh()` · `noise_smear()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
 | **GPU-Partikel** | `create_gpu_particles()` mit `.curl()` `.attract()` `.swirl()` `.gravity()` `.go_home()` `.clear_forces()` `.step()` · `draw_gpu_particles()` · `create_fractal_form()` · `draw_fractal_cloud()` · `gpu_info()` |
-| **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` |
+| **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` · `leds(farben)` |
 
-Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")`, `fill("#1f5fbf", 128)`, `fill("tomato")`, `fill(color("navy").alpha(0.5))`, `fill(verlauf)`. Die vollständige Liste mit Beschreibungen steht im Studio unter **„? Hilfe“**.
+Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")`, `fill("#1f5fbf", 128)`, `fill("tomato")`, `fill(color("navy").alpha(0.5))`, `fill(verlauf)`. Die vollständige Liste mit Beschreibungen steht im Studio unter **„Hilfe“** (F1).
 
 ## Beispiel-Skizzen
 
@@ -1022,8 +1381,55 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 143 | Plakat: Industrie-Etikett | `rect_tiling()`: Warnband, Codes, Zielscheiben, Nummern |
 | 144 | Plakat: Eine Form, ein Wort | Möbiusband, Rosette, Ringe, Fächer, Knoten (Animation) |
 | 145 | Plakat: Messgeräte | neun Instrumente mit Werten aus der Zeichnung (Animation) |
+| 146 | 3D: Polyeder-Familie aus Kurzschrift | `conway()`: neun Körper aus einem (Animation) |
+| 147 | 3D: Geodätische Kuppel bei Nacht | `geodesic()` + `lattice()` (Animation) |
+| 148 | 3D: Minimalflächen | `minimal_surface()`: Gyroid, Schwarz, Katenoid ↔ Helikoid (Animation) |
+| 149 | 3D: Seeanemone aus gezogenen Flächen | `extrude_faces()` + `subdivide_mesh()` + `lattice()` (Animation) |
+| 150 | Simulation: SmoothLife | `SmoothLife()`: Gleiter, Waben, Labyrinth (Animation) |
+| 151 | Wachstum: Flechten nach Murray Eden | `EdenGrowth()` mit vererbtem Farbton (Animation) |
+| 152 | Muster: Perkolation | `percolation()`: Fahrt über den Umschlagpunkt (Animation) |
+| 153 | Geometrie: Skelett und Rippen | `skeleton()`, plottertauglich |
+| 154 | Glitch: Beschädigte JPEG-Datei und rohe Bytes | `jpeg_glitch()`, `data_glitch()` |
+| 155 | Glitch: Datamosh | `Datamosh()`: Szenenwechsel ohne Schlüsselbild (Animation) |
+| 156 | Material: Malerei aus verwischten Pixeln | `noise_smear()` |
+| 157 | Physik: Starre Körper | `RigidWorld()`: Abrisskugel, Haufen, fallende Ketten (Animation, Maus) |
+| 158 | 3D: Ein Tuch fällt über Kugeln | `Physics3D()`: Tuch, Fahne, Zelt (Animation) |
+| 159 | Typografie: Wachsende Schrift | `text_points()` + `tendrils()`, Ranken plottertauglich |
+| 160 | Typografie: Plakat in Linienschrift | `line_text()`, plottertauglich |
+| 161 | Farbe: Harmonien aus einem Ton | `harmony()`, `vary_color()`, `sort_colors()` |
+| 162 | Bewegung: Anordnungen im Wechsel | `arrange()`, `stagger()`, `oscillate()` (Animation) |
+| 163 | Webcam: Punktspiegel | `webcam()` als Punktraster (Animation) |
+| 164 | Webcam: Farbstaub aus Bewegung | `webcam_motion()` (Animation) |
+| 165 | Sensor: Blüte am Drehregler | `sensor()` mit geglätteten Werten (Animation) |
+| 166 | Sensor: Messschreiber | bis zu vier Messwerte als Kurven (Animation) |
+| 167 | Farbe: Streifen aus der eigenen Palette | eigene Paletten, gewichtete Farben |
+| 168 | Vergleich: Verflochtene Kreise | zum Ausprobieren von „Regler vergleichen“ |
+| 169 | Druck: Ausstellungsplakat mit Beschnitt | Kunstdruck oder `--pdf` in A3 |
+| 170 | Live: Fernsteuerung | alle Regler von cables oder TouchDesigner aus (Animation) |
+| 171 | Live: Linien im Raum | Linien als 3D-Geometrie im anderen Programm (Animation) |
+| 172 | Live: Körper | `box()`, `sphere()` und Farben als Geometrie (Animation) |
+| 173 | Live: Bild zu Linien | `live_image()` mit Schraffur, plottertauglich |
+| 174 | Live: Werte senden | `osc_send()` steuert das andere Programm (Animation) |
+| 175 | Live: Rückkopplung | `live_image()` im Kreis (Animation) |
+| 200 | 3D-Modell aus einer Datei | `load_mesh()` für STL, OBJ und OFF, auch aus OpenSCAD |
+| 220 | Verbinden: Blätter in Ebenen | für Inkscape, Illustrator, Affinity und Figma, `apply_edits()` |
+| 221 | Verbinden: Musik steuert Bild | Ableton Live und Max über `osc()` (Animation) |
+| 222 | Verbinden: LED-Streifen und Sensoren | `leds()`, `sensor()` (Animation) |
+| 223 | Verbinden: Eine Figur für Spiele | 3D-Körper für Unity, Unreal und Godot (Animation) |
+| 180 | Plotter: Testblatt | Maße, Schraffur-Abstände, Stifthub und Ecken prüfen |
+| 181 | Stift: Flächen füllen | `fill_lines()` mit zwei Stiften |
+| 182 | Stift: Text in der Spirale | `stroke_text_paths()`, zehn Einstrich-Schriften |
+| 183 | Laser: Untersetzer | rot schneiden, blau ritzen, schwarz gravieren |
+| 184 | 3D-Druck: Gedrehte Vase | geschlossenes `mesh()` für `--stl` |
+| 185 | 3D-Druck: Mondrelief | Graustufen als Höhe für `--relief-stl` |
+| 186 | Ebenen: Bergsee | `layer()`: ausblenden, umordnen, mischen |
+| 187 | Griffe: Band | `handle()` und `handles()` im Bild verschieben |
+| 240 | Kunstdruck: Morgenlicht | weiche Verläufe, die 16 Bit brauchen |
+| 241 | Kunstdruck: Linienfeld | feine Linien, im PDF als Vektoren |
+| 242 | Kunstdruck: Farbprobe | leuchtende Farben für Druckvorschau und Farbwarnung |
+| 243 | Kunstdruck: Edition | ruhiges Blatt für Nummer, Unterschrift und Zertifikat |
 
-Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
+Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
 ## Exporte
 
@@ -1031,15 +1437,74 @@ Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele …“, od
 |---|---|---|
 | **SVG** | Vektorgrafik mit Farben, Verläufen, Transparenz | Für Illustrator, Inkscape, Web |
 | **PNG** | Rasterbild in wählbarer Auflösung | Bei `size("A3")` z. B. 300 dpi für den Druck |
-| **Plotter** | Nur Linien in mm, optimiert, eine Ebene pro Farbe | Für AxiDraw, iDraw, vpype; Flächen werden als Umriss gezeichnet |
+| **Kunstdruck** | TIFF, JPEG, PDF/X mit Rand, Beschnitt, Beschriftung, Zertifikat | siehe [Kunstdruck](#kunstdruck); einfaches RGB-PDF per `--pdf` |
+| **Plotter** | Nur Linien in mm, optimiert, eine Ebene pro Farbe | Für AxiDraw, iDraw, vpype; Flächen als Umriss oder gefüllt, siehe [Plotten](#plotten-laser--3d-druck) |
+| **Laser / Schneideplotter / STL** | Dateien für andere Maschinen | per Kommandozeile, siehe [Plotten, Laser & 3D-Druck](#plotten-laser--3d-druck) |
 | **MP4 / WebM** | Video der Animation | braucht ffmpeg |
 | **GIF** | Animation als GIF (Endlosschleife) | mit ffmpeg optimierte Farbpalette, sonst Pillow |
 | **PNG-Sequenz** | Jedes Bild als PNG mit Transparenz, als ZIP | Zum Weiterbearbeiten in After Effects, Blender & Co. |
+| **.plotart** | Das ganze Projekt: Skizze, Regler, Favoriten, Bilder, Schriften | Datei-Menü › „Als Projekt speichern“ |
 | **.py** | Die Skizze selbst | Mit 📂 wieder öffnen |
 | **3D (.glb / .obj)** | 3D-Formen der Skizze | für Blender, TouchDesigner, three.js, 3D-Druck-Werkzeuge |
-| **Web-Seite (.html)** | eigenständige Seite mit Seed-Navigation und Reglern | Python läuft im Browser (braucht beim Öffnen Internet) |
+| **Web-Seite (.html)** | eigenständige Seite mit Seed-Navigation und Reglern, reagiert auf Maus, Finger und Tastatur | Python läuft im Browser (braucht beim Öffnen Internet) |
+| **Einbett-Paket** | Werk, Vorschaubild, iframe-Schnipsel, React-Komponente | siehe [In Websites und React einbetten](#in-websites-und-react-einbetten) |
 
 Ein Plotter zeichnet jede Linie, auch verdeckte. Mit **„Verdeckte Linien entfernen“** (CLI: `--verdeckt`) werden Linien unter später gezeichneten, deckenden Flächen entfernt: für 3D-Szenen und überlappende Formen.
+
+## In Websites und React einbetten
+
+### In jede Website (iframe)
+
+```bash
+python3 -m plotart sketch 44 --embed
+```
+
+Das schreibt den Ordner `output/44_muster_truchet_1_einbetten/`. Im Studio geht dasselbe unter **„Exportieren › Website“** mit „Paket zum Einbetten speichern“ und „React-Projekt speichern“ (jeweils als ZIP). Öffne darin **`einbetten.html`**: Die Seite zeigt das Werk und fertige Schnipsel zum Kopieren.
+
+1. `werk.html` auf die eigene Website oder einen Webspace laden.
+2. Die Adresse der Datei in `einbetten.html` eintragen (oder gleich mit `--url https://…/werk.html` angeben).
+3. Den Schnipsel kopieren und auf der Seite einfügen, bei Website-Baukästen in ein Feld für HTML oder eingebetteten Code.
+
+```html
+<iframe src="https://deine-website.at/werk.html?embed=1&amp;controls=1" title="Truchet-Kacheln"
+        style="width: 100%; aspect-ratio: 800 / 800; border: 0"
+        loading="lazy" sandbox="allow-scripts"></iframe>
+```
+
+| Zusatz in der Adresse | Wirkung |
+|---|---|
+| `embed=1` | nur das Werk, ohne Seitenleiste |
+| `controls=1` | Knöpfe „Pause“ und „Neue Variante“ |
+| `start=click` | Python erst nach einem Klick laden |
+| `seed=7` | andere Variante |
+| `params=…` | Regler-Werte als JSON, für Adressen kodiert, z. B. `%7B%22Raster%22%3A9%7D` für `{"Raster":9}` |
+
+- **Ladezeit:** Das Vorschaubild ist sofort da. Python kommt danach vom CDN jsDelivr (rund 10 MB beim ersten Mal, dann aus dem Cache).
+- **Datenschutz:** Die Einbett-Ansicht lädt keine Google-Schriften. Die Verbindung zu jsDelivr entsteht mit `start=click` erst nach dem Klick.
+- **Bewegung:** Wer im System „Bewegung reduzieren“ eingestellt hat, sieht Animationen angehalten. Mit `controls=1` lassen sie sich starten.
+
+### In eine React-App
+
+Im selben Ordner liegt **`PlotartWerk.jsx`** (React 18 oder neuer, keine weiteren Pakete; `PlotartWerk.d.ts` für TypeScript):
+
+```jsx
+import PlotartWerk from "./PlotartWerk.jsx";
+
+<PlotartWerk src="/werk.html" title="Truchet-Kacheln" ratio="1 / 1"
+             seed={seed} params={{ Raster: 9 }} controls
+             onReady={(info) => console.log(info.controls)} />
+```
+
+Ändern sich `seed` oder `params`, zeichnet das Werk neu, ohne Python neu zu laden. Über eine `ref` gibt es `random()`, `reset()`, `play()`, `pause()` und `toImage()` (PNG).
+
+### Startprojekt mit React Three Fiber
+
+```bash
+python3 -m plotart react 25                # Beispiel 25 → output/react-25_3d_saeulenstadt/
+python3 -m plotart react meine_skizze.py -o meine-website
+```
+
+Danach im neuen Ordner `npm install` und `npm run dev` ausführen (braucht [Node.js](https://nodejs.org) ab 22.12). Das Projekt zeigt das Werk mit Reglern aus React und eine generative 3D-Szene mit [React Three Fiber](https://r3f.docs.pmnd.rs/). Enthält die Skizze 3D-Formen, ist ihr Modell als `.glb` dabei. Ein vorhandener Ordner wird nie überschrieben.
 
 ## Kommandozeile
 
@@ -1049,6 +1514,9 @@ python3 -m plotart sketch meine_skizze.py --png      # Skizze → output/meine_s
 python3 -m plotart sketch 03 -s 42 -n 5 --png        # Beispiel 03, Seeds 42–46
 python3 -m plotart sketch 06 -p "Zellgröße=30" --plotter --pen 0.3
 python3 -m plotart sketch 05 -o druck.png --scale 23.6   # 600 dpi (Pixel pro mm)
+python3 -m plotart sketch 169 --pdf --beschnitt 3        # einfaches PDF in RGB mit Beschnitt und Schnittmarken
+python3 -m plotart druck 240 --papier A3 --rand 30       # Kunstdruck, siehe oben
+python3 -m plotart sketch bild.png --png --scale 4       # Bild mit eingebettetem Code neu und größer rechnen
 python3 -m plotart sketch 14 --mp4 --gif             # Animation → output/14_partikel_spuren_1.mp4 + .gif
 python3 -m plotart sketch anim.py --mp4 --frames 600 --fps 60 --scale 2   # 10 s, 60 fps, doppelte Auflösung
 python3 -m plotart sketch anim.py --png-seq          # alle Bilder als PNG (ZIP)
@@ -1057,7 +1525,13 @@ python3 -m plotart studio --osc-in 9000 --osc-out 127.0.0.1:9001   # OSC (TouchD
 python3 -m plotart sketch 25 --plotter --verdeckt    # 3D-Plot ohne verdeckte Linien
 python3 -m plotart sketch 25 --3d glb                # 3D-Formen als glTF
 python3 -m plotart sketch 32 --html                  # Skizze als eigenständige Web-Seite
+python3 -m plotart sketch 44 --embed                 # Paket zum Einbetten in Websites
+python3 -m plotart react 25                          # React-Projekt mit Werk und 3D-Szene
 python3 -m plotart touchdesigner                     # Callbacks-Datei für einen Script TOP
+python3 -m plotart touchdesigner --live              # Skript für den verbundenen Baustein
+python3 -m plotart cables                            # Patches und Bausteine für cables
+python3 -m plotart live 170                          # Skizze ohne Studio live laufen lassen
+python3 -m plotart studio --live-web                 # auch Patches auf cables.gl dürfen sich verbinden
 ```
 
 ## Als Python-Bibliothek
@@ -1089,7 +1563,7 @@ plotart läuft auch **komplett im Browser**. Python wird dabei per [Pyodide](htt
 
 ## Fertige Plotter-Generatoren (ohne Code)
 
-Im Studio oben rechts **„Generatoren“**: sieben fertige Generatoren mit Reglern, optimiert für Stiftplotter.
+Im Studio unter **„Beispiele › Generatoren“**: sieben fertige Generatoren mit Reglern, optimiert für Stiftplotter.
 
 ![Generatoren](examples/gallery.jpg)
 
@@ -1139,26 +1613,42 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, patterns, ornament, mathart, material, glitch
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, meshes, emergence, databend, rigid, lettering, compose, patterns, ornament, mathart, material, glitch
 │   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
-├── touchdesigner/     Renderer + Script-TOP-Vorlage für TouchDesigner
+│   ├── fills.py       Flächen füllen · strokefont.py + hershey.json: Einstrich-Schriften · laser.py, stl.py: Dateien für Maschinen
+│   ├── recipe.py      Code, Seed und Regler in PNG/SVG · palettes.py: eigene Paletten · errors.py: verständliche Fehler
+│   ├── live_inputs.py Webcam und Sensoren · printpdf.py: Druck-PDF mit Beschnitt
+├── course.py          eingebauter Kurs: Lektionen und Prüfung der Aufgaben
+├── prints/            Kunstdruck: Rechnen in Druckgröße, Farbprofile, PDF/X, TIFF, Papier und Rand, Prüfung, Zertifikat
+├── machines/          Plotter und Laser ansteuern: Geräte, Planung, Protokolle, simulierte Platinen, Simulation
+├── live/              Live-Verbindung: WebSocket, Vermittlung, Bild/Linien/Körper, Ordner für die Programme
+├── apps/              andere Programme: Austausch mit Zeichenprogrammen, LED-Streifen, Ordner und Vorlagen (templates/)
+├── cables/            die Bausteine (Ops) für cables
+├── touchdesigner/     Baustein „plotart“ (td_core.py, td_build.py), Renderer und Script-TOP-Vorlage
 ├── osc.py             OSC über UDP (reines Python)
-├── languages/         Processing (processing.py, pde_convert.py), R (r.py), Kotlin (kotlin.py, kotlin_src/); Beispiele (.pde, .js, .R, .kt)
+├── languages/         Processing (processing.py, pde_convert.py), R (r.py), Kotlin (kotlin.py, kotlin_src/), OpenSCAD (scad.py), openFrameworks (openframeworks.py, of_src/), Processing-Bibliotheken (pde_libs.py); Beispiele
 ├── nodes/             Baustein-Editor: catalog.py (Grundbausteine), media.py (Bilder, Ton),
 │                      scenes.py (3D, Simulation, Shader), shaders.py (GLSL), compiler.py (Graph → Skizze)
 ├── tempo.py           Ableton Link für den Live-Modus
 ├── videoout.py        Video live an andere Programme (NDI, Spout)
-├── viewer.py          Skizze als eigenständige Web-Seite
+├── viewer.py          Skizze als eigenständige Web-Seite (mit Einbett-Ansicht)
+├── embed/             Einbetten: component/ (React-Komponente, Kopierseite), react/ (Startprojekt mit React Three Fiber)
 ├── blender/           Blender-Anbindung: Szene, Geometrie, Aufbau (bpy), Add-on, Paket
 ├── generators/        fertige Plotter-Generatoren
-├── static/            Studio, Ausgabefenster, Generator-Seite, Code-Editor (CodeMirror 5, MIT)
+├── static/            Studio (studio.html, studio.css, ui.js, extras.js, druck.js, werkbank.js, inputs.js, course.js), Ausgabefenster, Generator-Seite, Code-Editor (CodeMirror 5, MIT),
+│                      Symbole (icons.svg), Schriften (fonts/), Vorschaubilder der Beispiele (thumbs/), LIZENZEN.txt
 ├── bridge.py          gemeinsame Schnittstelle für Server, Worker-Prozess und Browser
 ├── web.py             lokaler Server (Skizzen in eigenem Prozess mit Zeitlimit, Export-Jobs)
 ├── sketchfiles.py     Skizzen-Ordner (Speichern/Laden)
+├── backups.py         automatische Sicherungen
+├── project.py         Projektdatei .plotart
+├── settings.py        eigene Kürzel, Codebausteine, Arbeitsbereiche
 └── cli.py             Kommandozeile
 tools/build_web.py     baut die Browser-Version (Pyodide)
-docs/                  To-do-Liste (ROADMAP.md), TouchDesigner, Bibliotheken, Algorithmic-Art-Musterwerk
+tools/release.py       legt eine neue Version an (Text aus docs/neu/, Ergebnis in plotart/CHANGELOG.md)
+tools/build_thumbs.py  rechnet fehlende Vorschaubilder für neue Beispiele
+docs/                  To-do-Liste (ROADMAP.md), andere Programme (programme.md), cables, TouchDesigner, Live-Verbindung, Sensoren (Arduino), Bibliotheken, Spickzettel von-processing.md, Algorithmic-Art-Musterwerk
 ```
 
 ## Ausblick
@@ -1170,10 +1660,8 @@ docs/                  To-do-Liste (ROADMAP.md), TouchDesigner, Bibliotheken, Al
 - ~~Stufe 10 – GPU-Shader~~ ✓ · ~~Algorithmen-Baukasten~~ ✓ · ~~Mathe-Kunst~~ ✓ · ~~Live & VJ~~ ✓ · ~~Editionen & Großformat~~ ✓
 - Alles Weitere steht in der **[To-do-Liste](docs/ROADMAP.md)**:
   - Website-Anbindung
-  - Plotter direkt ansteuern
   - KI-Assistent
-  - neue Eingaben und Ausgabemaschinen
-  - Kurs
+  - weitere Eingaben (Körper-Tracking, Live-Daten) und Ausgabemaschinen
   - Desktop-App
 
 ## Tests

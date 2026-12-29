@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; padding: 14px; font: 12px/1.45 Inter, system-ui, sans-serif; color: var(--figma-color-text); background: var(--figma-color-bg); }
+  h1 { font-size: 13px; margin: 0 0 2px; } p { margin: 0 0 10px; color: var(--figma-color-text-secondary); min-height: 17px; }
+  button { width: 100%; margin: 0 0 8px; padding: 8px; border-radius: 6px; border: 1px solid var(--figma-color-border); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  button.main { background: var(--figma-color-bg-brand); color: var(--figma-color-text-onbrand); border: 0; }
+  button:disabled { opacity: .45; cursor: default; }
+  label { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin: 8px 0; } label input[type=range], label select { grid-column: 1 / 3; width: 100%; }
+  output { color: var(--figma-color-text-secondary); }
+</style>
+<h1 id="title">plotart</h1>
+<p id="state" role="status">Verbinde …</p>
+<button class="main" id="get" disabled>Zeichnung einsetzen oder aktualisieren</button>
+<button id="send" disabled>Änderungen an plotart schicken</button>
+<p>Aktualisieren ersetzt den Rahmen. Was du hier geändert hast, zuerst an plotart schicken, dann bleibt es erhalten.</p>
+<div id="params"></div>
+<script>
+const URL_ = "ws://localhost:__PORT__", KEY = "__KEY__";
+const $ = (id) => document.getElementById(id);
+let ws = null, sketch = null, ask = 0, waiting = false, again = false, placed = false, timer = 0;
+const say = (t) => { $("state").textContent = t; };
+const toFigma = (m) => parent.postMessage({ pluginMessage: m }, "*");
+const send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+
+function get() {                                  // immer nur eine Anfrage unterwegs, die letzte zählt
+  if (waiting) { again = true; return; }
+  waiting = true; send({ type: "get", what: "svg", id: ++ask });
+}
+function connect() {
+  ws = new WebSocket(URL_);
+  ws.onopen = () => send({ type: "hello", name: "figma", key: KEY, want: [] });
+  ws.onclose = (e) => {
+    $("get").disabled = $("send").disabled = true; waiting = false;
+    say(e.code === 1008 ? "Dieses Plugin gehört zu einem anderen Skizzen-Ordner. Bitte im Studio unter „Verbinden“ neu anlegen."
+      : "Keine Verbindung. Läuft plotart auf diesem Computer?"); setTimeout(connect, 2000);
+  };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === "sketch") { sketch = m; $("title").textContent = m.title || "plotart"; say("Verbunden."); $("get").disabled = $("send").disabled = false; build(m.params); }
+    else if (m.type === "param") { const f = document.querySelector(`[data-name="${CSS.escape(m.name)}"]`); if (f) f.set(m.value); }
+    else if (m.type === "file") {
+      waiting = false;
+      if (again) { again = false; get(); return; }
+      if (m.error) say(m.error); else { placed = true; toFigma({ type: "place", svg: m.data, title: m.title || "plotart" }); }
+    }
+    else if (m.type === "taken") say(m.error || (m.file ? `Gespeichert als ${m.file}. In der Skizze: draw_svg("${m.file}")` : `Übernommen: ${m.summary}.`));
+    else if (m.type === "error" && m.message) say(m.message);
+  };
+}
+function change(name, value) {
+  send({ type: "param", name, value });
+  if (placed) { clearTimeout(timer); timer = setTimeout(get, 250); }
+}
+function build(params) {
+  const key = JSON.stringify(params.map((p) => [p.name, p.min, p.max, p.choices]));
+  if (build.key === key) { for (const p of params) document.querySelector(`[data-name="${CSS.escape(p.name)}"]`)?.set(p.value); return; }
+  build.key = key;
+  $("params").replaceChildren(...params.map((p) => {
+    const l = document.createElement("label"), t = document.createElement("span"), o = document.createElement("output");
+    t.textContent = p.label || p.name; l.dataset.name = p.name; l.append(t, o);
+    let f;
+    if (p.choices && p.choices.length) {
+      f = document.createElement("select"); for (const [v, text] of p.choices) f.add(new Option(text, v));
+      f.onchange = () => change(p.name, f.value); l.set = (v) => { f.value = v; };
+    } else if (typeof p.value === "boolean") {
+      f = document.createElement("input"); f.type = "checkbox"; f.onchange = () => change(p.name, f.checked); l.set = (v) => { f.checked = v; };
+    } else if (typeof p.value === "number" && p.min != null && p.max != null) {
+      f = document.createElement("input"); f.type = "range"; f.min = p.min; f.max = p.max; f.step = p.step || "any";
+      f.oninput = () => { o.value = (+f.value).toLocaleString("de-AT", { maximumFractionDigits: 3 }); change(p.name, +f.value); };
+      l.set = (v) => { f.value = v; o.value = (+v).toLocaleString("de-AT", { maximumFractionDigits: 3 }); };
+    } else {
+      f = document.createElement("input"); f.onchange = () => change(p.name, f.value); l.set = (v) => { f.value = v; };
+    }
+    l.append(f); l.set(p.value);
+    return l;
+  }));
+}
+$("get").onclick = () => { say("Zeichnung wird geholt …"); get(); };
+$("send").onclick = () => toFigma({ type: "send" });
+onmessage = (e) => {
+  const m = e.data.pluginMessage; if (!m) return;
+  if (m.type === "note") say(m.text);
+  else if (m.type === "svg") send({ type: "svg", title: m.title, data: m.svg });
+};
+connect();
+</script>

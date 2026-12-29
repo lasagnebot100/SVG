@@ -20,7 +20,7 @@ Vorher: 118 Tests unter Windows 11 und Python 3.14, davon 3 Fehlschläge und 1 F
 - ✅ **Umgeleitete Ausgabe unter Windows:** `plotart` und `tools/build_web.py` stürzten bei Ausgabe in Datei, Pipe oder CI-Log an „✓“ und „→“ ab (cp1252). Behoben in 1.11.0, mit Test.
 - ✅ **Studio über „localhost“ unter Windows (gefunden bei Block E):** jede Anfrage dauerte ~300 ms, weil der Browser zuerst IPv6 (`::1`) versucht; der Live-Modus lief mit 3 Bildern/s. Der Server antwortet jetzt auch auf `::1` – 2 ms pro Anfrage. Behoben in 1.12.0, mit Test.
 - ✅ **PNG-Export ohne Pillow:** freundliche Meldung „PNG-Export braucht Pillow: pip install Pillow“ statt Traceback; das SVG wird trotzdem geschrieben.
-- ⬜ **Offen:** `text_paths()` in der Browser-Version (Pyodide) hat keine Systemschriften. Eine freie Schrift (z. B. DejaVu Sans) mitliefern.
+- ⬜ **Offen:** `text_paths()` in der Browser-Version (Pyodide) hat keine Systemschriften. Eine freie Schrift (z. B. DejaVu Sans) mitliefern. Teilweise gelöst (1.28.0): `text_points()` und `line_text()` nutzen dort die eingebaute Linienschrift.
 
 ## ⬜ Neue Wünsche (Oktober 2026) – noch nicht begonnen, Reihenfolge wird abgestimmt
 
@@ -43,9 +43,15 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
   - ✅ Kotlin-Programme mit gȧrt und Skia im Studio: Seed, Regler, Animationen, Fehlerzeile; braucht nur Java 21 oder neuer
   - ✅ gȧrt statt OPENRNDR, weil OPENRNDR zum Zeichnen ein OpenGL-Fenster braucht und Skia direkt Bilder liefert
   - ⬜ Kotlin-Farbhervorhebung im Editor, SVG-Export aus Kotlin, Maus und Tastatur
-- ⬜ **React:**
-  - React-Komponente `<PlotartWerk>`, um interaktive Werke in Websites und React-Apps einzubetten (passt zur Website-Anbindung)
-  - Vorlage für React Three Fiber (3D-Generativkunst)
+- ✅ **Processing-Bibliotheken und p5-Erweiterungen** (Dezember 2026), `languages/pde_libs.py`, `static/langs.js`:
+  - ✅ Verzeichnis von Processing durchsuchen, installieren, Beispiele öffnen; fehlende Bibliotheken anbieten
+  - ✅ p5.js: Ton, Physik, Spielfiguren, Pinsel, Filmkorn, `// @lib` für andere
+- ✅ **Hydra, OpenSCAD, openFrameworks** (Dezember 2026), mit Reglern, Seed und Beispielen
+  - ⬜ openFrameworks unter Windows (MSYS2) und macOS am echten Rechner testen
+- ✅ **React** – Version 1.27.0, `plotart/embed/`:
+  - ✅ React-Komponente `<PlotartWerk>` mit Seed, Reglern, Pause und PNG (`plotart sketch … --embed`)
+  - ✅ Startprojekt mit React Three Fiber (`plotart react`): generative 3D-Szene und 3D-Modell der Skizze
+  - ✅ Knöpfe im Studio unter Exportieren › Website (seit 1.29.0)
 
 ### ✅ II – Mathe-Kunst (Version 1.11.0, Modul `algorithms/mathart.py`, Beispiele 51–59)
 
@@ -119,17 +125,33 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ Bausteine für Bilder, Ton, 3D, Simulationen und Shader (107 insgesamt)
 - ⬜ Eigene Bausteine aus einer Gruppe machen; Vorschau direkt im Baustein
 
-### III – Weitere Algorithmen (Ergänzung zu B)
+### ✅ XIX – Polyeder, Kuppeln & Gitter (Version 1.28.0, Modul `algorithms/meshes.py`, Beispiele 146–149)
+
+- ✅ `polyhedron()`, `conway()`, `geodesic()`, `minimal_surface()`, `subdivide_mesh()`, `smooth_mesh()`, `extrude_faces()`, `lattice()`, `mesh_edges()`
+
+### ✅ XX – Kolonien, Inseln & kaputte Daten (Version 1.28.0, Module `algorithms/emergence.py` und `databend.py`, Beispiele 150–156)
+
+- ✅ `SmoothLife()`, `EdenGrowth()`, `percolation()`, `skeleton()`
+- ✅ `jpeg_glitch()`, `data_glitch()`, `Datamosh()`, `noise_smear()`
+
+### ✅ XXI – Körper, Schrift & Farbharmonien (Version 1.28.0, Module `algorithms/rigid.py`, `lettering.py`, `compose.py`, Beispiele 157–162)
+
+- ✅ `RigidWorld()`, `Physics3D()`, `convex_hull()`
+- ✅ `line_text()`, `text_points()`, `tendrils()`, `path_at()`, `path_part()`, `path_points()`, `path_length()`
+- ✅ `harmony()`, `vary_color()`, `sort_colors()`, `arrange()`, `keyframes()`, `stagger()`, `oscillate()`
+
+### ✅ III – Weitere Algorithmen (Ergänzung zu B)
 
 - ✅ Physarum (Schleimpilz-Simulation) – Version 1.17.0, Klasse `Physarum`, Beispiel 64
 - ✅ Langtons Ameise und Turmiten (1.22.0)
 - ✅ Aquarell-Simulation (geschichtete, verformte Polygone) – siehe Block VII
-- ⬜ Glitch-Baukasten:
+- ✅ Glitch-Baukasten:
   - ✅ Pixel-Sortierung als Funktion (Block X)
   - ✅ Kanalverschiebung, Slit-Scan (Block X)
-  - JPEG- und Daten-Glitch, Datamosh
-- ⬜ „Pixel-Noise-Malerei“
-- ⬜ Kleinformat-Plots: Postkarte, A6, Visitenkarte; Presets für feine Stifte
+  - ✅ JPEG- und Daten-Glitch, Datamosh (Block XX)
+- ✅ „Pixel-Noise-Malerei“: `noise_smear()` (Block XX)
+- ✅ Kleinformat-Plots: Postkarte, A6, Visitenkarte, Quadrat 15 (Block XX)
+- ⬜ Presets für feine Stifte
 
 ### IV – Wissen & Ressourcen (r/generative-Wiki)
 
@@ -139,69 +161,55 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
   - Houdini
   - SuperCollider, TidalCycles, VCV Rack
 
-### V – Morphogenese (nach jasonwebb/morphogenesis-resources)
+### ✅ V – Morphogenese (nach jasonwebb/morphogenesis-resources)
 
 Schon vorhanden: DLA, Differential Growth, L-Systeme, Reaktion-Diffusion, Space Colonization, Zellautomaten, Boids, Verlet/Stoff, Delaunay/Voronoi, Lloyd, Marching Squares, WFC, Flow Fields.
 
-- ⬜ **Wachstum:**
+- ✅ **Wachstum:**
   - ✅ Dielectric Breakdown (Lichtenberg-Figuren, 1.20.0)
-  - Eden-Wachstum
+  - ✅ Eden-Wachstum (Block XX)
   - ✅ Particle Life (1.19.0)
   - ✅ Primordial Particle System (1.19.0)
   - ✅ Physarum (1.17.0)
   - ✅ Spinodale Entmischung (Cahn-Hilliard, 1.22.0)
-- ⬜ **Kontinuierliche Automaten:** ✅ Lenia (1.19.0), SmoothLife
-- ⬜ **Mathe & Physik:**
+- ✅ **Kontinuierliche Automaten:** Lenia (1.19.0), SmoothLife (Block XX)
+- ✅ **Mathe & Physik:**
   - ✅ Phyllotaxis (goldener Winkel, 1.21.0)
-  - Fourier-Reihen
+  - ✅ Fourier-Reihen (`Epicycles`, `fourier_approx()`, 1.11.0)
   - ✅ Chladni-Figuren (1.19.0)
   - ✅ Metaballs (1.21.0); Signed Distance Fields über `isosurface()`
-  - Perkolation
+  - ✅ Perkolation (Block XX)
   - ✅ Kinematik (Arme, Ketten, Tentakel, 1.22.0)
-  - Medial-Achse (Skelett einer Form)
-- ⬜ **Code-Muster:**
+  - ✅ Medial-Achse: `skeleton()` (Block XX)
+- ✅ **Code-Muster:**
   - ✅ gewichtetes Voronoi-Stippling (1.19.0)
   - ✅ Fluid-Simulation (1.20.0)
   - ✅ Soft-Body-Physik (1.20.0)
-  - Polygon-Clipping und CSG
-  - Kollisionen, ✅ Metaballs (1.21.0)
-- ⬜ **3D-Morphogenese:**
+  - ✅ Polygon-Clipping über `shape_difference()` & Co. (shapely)
+  - ✅ Kollisionen (Block XXI), Metaballs (1.21.0)
+  - ⬜ CSG in 3D (Körper voneinander abziehen)
+- ✅ **3D-Morphogenese:**
   - ✅ Isoflächen (1.21.0, Surface Nets statt Marching Cubes)
-  - Laplace-Glättung von Meshes
-  - Polyeder und Conway-Operatoren
-  - Geodätische Kuppeln
-  - Minimalflächen
+  - ✅ Laplace-Glättung, Polyeder und Conway-Operatoren, geodätische Kuppeln, Minimalflächen (Block XIX)
 - ⬜ Lern-Abschnitt in `docs/ressourcen.md` mit den Original-Papers und Links
 
-### VI – Processing-Bibliotheken als plotart-Gegenstücke
+### ✅ VI – Processing-Bibliotheken als plotart-Gegenstücke
 
 Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch geben, mit ähnlicher Bedienung.
 
-- ⬜ **Geomerative** (Schrift und Vektorformen):
-  - Schrift-Konturen in Punkte und Segmente zerlegen, gleichmäßig neu abtasten
-  - Punkte auf Pfaden, Pfade teilen
-  - Formen aus SVG verändern
-  - „Caligraft“-artige wachsende Schrift
-- ⬜ **toxiclibs:**
-  - *verletphysics:* 3D-Physik, Verhalten (Anziehung, Schwerkraft-Zonen), Federnetze
-  - *geom:* Meshes, Unterteilung, Splines, Wellen-Generatoren
-  - *volumeutils:* Voxel, Isoflächen
-  - *colorutils:* Farbharmonien, Farbtheorie, Sortieren, Farblisten-Strategien
-- ⬜ **HE_Mesh:** Mesh-Modellierung mit Unterteilen, Extrudieren, Gittern und Conway-Operatoren; Export als GLB/OBJ
-- ⬜ **HYPE:**
-  - Layouts: Raster, Kreis, Schwarm, Form
-  - Oszillatoren, Farb-Pools
-  - Tweens und Proxy-Objekte
-- ⬜ **Weitere:**
-  - Box2D (Starrkörper-Physik)
-  - Mesh (Lee Byron: Voronoi, Delaunay, Hülle)
-  - Ani (Tweening)
-  - PostFX (Nachbearbeitung, gibt es schon über Shader)
+- ✅ **Geomerative:** Schrift und Pfade zerlegen, abtasten, teilen; wachsende Schrift (Block XXI)
+- ✅ **toxiclibs:** 3D-Physik mit Tüchern, Farbharmonien und Sortierung (Block XXI); Meshes (Block XIX), Isoflächen (1.21.0)
+  - ⬜ NURBS-Flächen
+- ✅ **HE_Mesh:** Unterteilen, Extrudieren, Gitter, Conway-Operatoren (Block XIX)
+  - ⬜ Körper schneiden, biegen, verdrehen
+- ✅ **HYPE** und **Ani:** Anordnungen, Oszillatoren, Übergänge (Block XXI)
+- ✅ **Box2D:** starre Körper mit Kollisionen und Gelenken (Block XXI)
+- ✅ **Mesh** (Lee Byron): Voronoi, Delaunay, Hülle
 - ✅ Schon abgedeckt:
   - PeasyCam → `orbit_control()`
   - ControlP5 → `param()`-Regler
   - Minim/Sound → `load_audio()`
-- ⬜ Spickzettel „Von Processing zu plotart“: welche Bibliotheksfunktion welcher plotart-Funktion entspricht
+- ✅ Spickzettel [Von Processing zu plotart](von-processing.md)
 
 ### Offene Fragen
 
@@ -213,21 +221,21 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
   - ✅ Serie mit `galerie.html`, `edition.json` und Metadaten je Werk (Titel, Konzept-Text, Seed, Merkmale) – Block D
   - ⬜ Bilder zusätzlich in Web-Größe (Vorschaubilder), Datum
   - ⬜ Favoriten als Galerie-Paket
-- ⬜ **Einbettbare Werke:** Web-Seite einer Skizze als `<iframe>`-Schnipsel zum Kopieren
+- ✅ **Einbettbare Werke** – Version 1.27.0: `<iframe>`-Schnipsel zum Kopieren (`einbetten.html`), Vorschaubild, Start auf Klick, Maus und Finger
 - ⬜ **Automatisch veröffentlichen**, je nach Plattform:
   - GitHub Pages / Netlify: per Git-Push
   - WordPress: über die REST-API
   - sonst: ZIP zum Hochladen
 
-## ⬜ A – Plotter zu Ende denken
+## 🔄 A – Plotter zu Ende denken (Version 1.28.0, Paket `plotart/machines`, Beispiele 180–182)
 
-- ⬜ Direkt plotten aus dem Studio (AxiDraw, iDraw, GRBL):
-  - Start, Pause, Fortsetzen
-  - Stiftwechsel pro Farbe
-  - Zeitschätzung pro Ebene
-- ⬜ Plot-Simulation: Vorschau Strich für Strich, inklusive Leerfahrten
-- ⬜ Flächen automatisch füllen: Schraffur, Kreuzschraffur, Spirale, Stippling (pro Farbe einstellbar)
-- ⬜ Einstrich-Schriften (Hershey) für Text
+- ✅ Direkt plotten (AxiDraw, iDraw, GRBL) per Kommandozeile und Server-Befehl: Start mit Bestätigung, Pause, Fortsetzen, Sofortstopp, Stiftwechsel pro Farbe, Zeitschätzung pro Ebene
+- ✅ Bedienung im Studio (seit 1.29.0, `static/machines.js`): Simulation, Probelauf ohne Gerät, Start nur mit Bestätigung, Stopp jederzeit
+- ⬜ Test an echten Geräten (bisher nur simuliert)
+- ✅ Plot-Simulation: Vorschau Strich für Strich, inklusive Leerfahrten (`--vorschau`)
+- ✅ Flächen automatisch füllen: Schraffur, Kreuzschraffur, Spirale, Konturen, Punkte (pro Farbe einstellbar), `fill_lines()`
+- ✅ Einstrich-Schriften (Hershey) für Text: `stroke_text()`
+- ✅ Ähnliche Farben auf wenige Stifte zusammenlegen
 
 ## ⬜ C – KI-Assistent im Studio (Claude)
 
@@ -250,23 +258,84 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Syphon (macOS) – fehlt noch, ohne Mac nicht testbar
 - ⬜ Spout unter Python 3.14 – sobald es SpoutGL-Pakete dafür gibt
 
-## ⬜ F – Neue Eingaben
+## 🔄 F – Neue Eingaben (Beispiele 163–166)
 
-- ⬜ Webcam als Bildquelle, auch live
+- ✅ Webcam als Bildquelle, live, mit Bewegungserkennung
 - ⬜ Körper- und Hand-Tracking
-- ⬜ Sensoren über Arduino (seriell)
+- ✅ Sensoren über Arduino & Co. (Web Serial im Browser, `docs/sensoren.md`); ⬜ Test mit echtem Board
 - ⬜ Live-Daten: Wetter, Uhrzeit, APIs
 
-## ⬜ G – Weitere Ausgabemaschinen
+## 🔄 G – Weitere Ausgabemaschinen (Version 1.28.0, Beispiele 183–185)
 
-- ⬜ Laser-Cutter und Schneideplotter (SVG mit Schneid- und Gravurfarben)
+- ✅ Laser-Cutter und Schneideplotter (SVG mit Schneid- und Gravurfarben, Schnittfugen-Ausgleich), Laser mit GRBL direkt
 - ⬜ Stickmaschine (DST/PES)
 - ⬜ CNC (G-Code)
-- ⬜ 3D-Druck (STL aus 3D-Formen und Reliefs)
+- ✅ 3D-Druck (STL aus 3D-Formen, Reliefs und Lithophanien)
 
-## ⬜ H – Lernen im Studio
+## ✅ H – Lernen im Studio (Modul `plotart/course.py`)
 
-- ⬜ Eingebauter Kurs: 15 bis 20 Lektionen mit Aufgaben, vom ersten Kreis bis zum Shader
+- ✅ Eingebauter Kurs: 15 Lektionen mit Aufgaben, die das Studio überprüft
+
+## ✅ XXII – Neue Studio-Oberfläche (Version 1.29.0)
+
+- ✅ Klarer Aufbau: Code links, Bild in der Mitte, rechts Regler, Favoriten, Daten und Export
+- ✅ Helles und dunkles Aussehen, eigene Schrift, einheitliche Symbole statt Emojis
+- ✅ Beispiel-Galerie mit Vorschaubildern und Suche, Befehlssuche (Strg/⌘ + K)
+- ✅ Zoomen und Verschieben, Lineale, Regler-Werte eintippen, Fehler über dem Bild
+- ⬜ Test auf dem Rechner und dem iPad des Nutzers
+
+## 🔄 XXIII – Live-Verbindung mit cables und TouchDesigner (Version 2.0.0, Paket `plotart/live`, Beispiele 170–175)
+
+- ✅ Verbindung über WebSocket in beide Richtungen: Bild, Regler, Werte, Linien, 3D-Körper
+- ✅ cables: acht Bausteine, fünf fertige Patches, mit cables 0.9.0 getestet
+- ✅ TouchDesigner: Skript baut den Baustein „plotart“, an einer Nachbildung getestet
+- ⬜ TouchDesigner: Test im echten Programm auf dem Rechner des Nutzers
+- ✅ Bereich „Verbinden“ im Studio, `live_image()`, `plotart live`
+- ✅ Anleitungen von null: `docs/cables.md`, `docs/touchdesigner.md`
+- ⬜ cables im Browser (cables.gl): eingebaut, aber nicht getestet
+
+## ✅ XXIV – Alltag im Studio (Version 2.0.0, Beispiele 163–169)
+
+- ✅ Rückgängig für Regler und Seed, Verlauf der letzten Bilder
+- ✅ PNG und SVG mit Code, Seed und Reglern wieder öffnen (abschaltbar)
+- ✅ Eigene Farbpaletten, auch aus einem Foto
+- ✅ Verständliche Fehler auf Deutsch mit „Meinst du …?“
+- ✅ Skizzen-Übersicht mit Ordnern und Papierkorb
+- ✅ Regler-Vergleich, Druck-PDF mit Beschnitt und Schnittmarken
+
+## 🔄 XXV – Andere Programme (Version 2.0.0, Paket `plotart/apps`, Beispiele 220–223)
+
+- ✅ Inkscape, Illustrator, Affinity: Ebenen, Änderungen zurück in die Skizze; mit Inkscape 1.2 getestet
+- ✅ Figma: Kopieren als Vektoren, eigenes Plugin
+- ✅ Ableton Live (Remote Script) und Max (Patch) über OSC
+- ✅ Godot (mit 4.5 getestet), Unity, Unreal
+- ✅ VS Code: Erweiterung mit Vorschau, Reglern, Fehlern und Vorschlägen; mit code-server getestet
+- ✅ LED-Streifen über USB und WLAN (`leds()`), Sensoren über WLAN
+- ✅ Bereich „Verbinden“ im Studio, `plotart verbinden`, Anleitung `docs/programme.md`
+- ⬜ Test in Illustrator, Affinity, Figma, Ableton Live, Max, Unity und Unreal
+- ⬜ Test mit echtem Arduino, ESP32 und LED-Streifen
+
+## ✅ XXVII – Werkbank im Studio (Version 2.0.0, Beispiele 186, 187)
+
+- ✅ Automatische Sicherungen, Wiederherstellen nach einem Absturz
+- ✅ Flüssige Vorschau beim Ziehen, sofortiger Abbruch, mehrere Rechnungen gleichzeitig
+- ✅ Projekt als eine Datei (`.plotart`)
+- ✅ Zahlen und Farben im Code mit der Maus verändern
+- ✅ Formen und Punkte im Bild verschieben
+- ✅ Ebenen, Vergleich mit Schieber, Export-Warteschlange
+- ✅ Eigene Tastenkürzel, Codebausteine und Arbeitsbereiche
+- ⬜ Formen auch in Skizzen mit `apply_edits()` im Bild anfassen
+
+## 🔄 XXVI – Kunstdruck (Version 2.0.0, Paket `plotart/prints`, Beispiele 240–243)
+
+- ✅ Bild in voller Druckgröße mit 16 Bit, Adobe RGB, TIFF und JPEG
+- ✅ PDF/X-4 und PDF/X-1a mit Beschnitt, Vektoren wo möglich
+- ✅ Farbprofile, Druckvorschau mit Papierton, Farbwarnung, begrenzter Farbauftrag
+- ✅ Papierformate, Rand, Passepartout und Rahmen, Beschriftung
+- ✅ Prüfung vor dem Druck, Probedruck auf A4
+- ✅ Nummerierte Edition mit Zertifikat und Verzeichnis
+- ⬜ PDF/X mit einem Druckerei-Prüfprogramm testen
+- ⬜ Erster echter Druck
 
 ## ⬜ Stufe 9 – Desktop-App
 

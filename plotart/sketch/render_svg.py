@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import html
 import json
+import re
 
 from ..svg import _fmt
 from .color import Color, Gradient
@@ -12,6 +13,25 @@ from .core import Sketch
 _CAPS = {"round": "round", "square": "butt", "project": "square"}
 _VALIGN = {"top": "hanging", "center": "central", "bottom": "text-after-edge", "baseline": None}
 _ANCHOR = {"left": "start", "center": "middle", "right": "end"}
+
+
+def _layer_open(layer, ids: set) -> str:
+    """Opening tag of a layer: a group that Inkscape shows as a layer with its name."""
+    gid = base = "ebene-" + (re.sub(r"[^\w-]+", "_", layer).strip("_") or "x")
+    n = 1
+    while gid in ids:
+        n += 1
+        gid = f"{base}-{n}"
+    ids.add(gid)
+    return _group_open(layer, gid, layer)
+
+
+def _group_open(name: str, gid: str, layer=None) -> str:
+    css = [f"mix-blend-mode:{layer.blend}"] if layer is not None and layer.blend != "normal" else []
+    if layer is not None and layer.opacity < 0.999:
+        css.append(f"opacity:{_fmt(layer.opacity)}")
+    style = f' style="{";".join(css)}"' if css else ""
+    return f'<g id="{html.escape(gid, quote=True)}" inkscape:groupmode="layer" inkscape:label="{html.escape(name, quote=True)}"{style}>'
 
 
 class _Defs:
@@ -83,20 +103,37 @@ def _path_d(subpaths, closed) -> str:
     return "".join(out)
 
 
-def render_svg(sk: Sketch, meta: dict | None = None, items=None) -> str:
-    """SVG of the sketch (or of `items`, e.g. one animation frame, on the sketch's canvas)."""
+def render_svg(sk: Sketch, meta: dict | None = None, items=None, marks: dict | None = None, layers=None) -> str:
+    """SVG of the sketch (or of `items`, e.g. one animation frame, on the sketch's canvas).
+
+    marks: {id(item): number} adds data-c="number" to the element, see codeedit.Tracer.
+    layers: [(name, id, [(item, element id), …]), …] writes named layers (see layered.py) instead of the ones of the sketch.
+    """
+    ids: list = []
+    if layers is not None:
+        items = [it for _n, _i, members in layers for it, _id in members]
+        ids = [eid for _n, _i, members in layers for _it, eid in members]
     w, h, unit = _fmt(sk.width), _fmt(sk.height), sk.unit
     size_unit = "mm" if unit == "mm" else ""
     defs = _Defs()
     cache: dict = {}
     body: list[str] = []
     seam = max(sk.width, sk.height) / 1500
+    layer, layer_ids = None, set()
     for it in (sk.items if items is None else items):
+        if layers is None and it.layer != layer:
+            if layer is not None:
+                body.append("</g>")
+            layer = it.layer
+            if layer is not None:
+                body.append(_layer_open(layer, layer_ids))
         d = it.data
         tr = ""
         if it.matrix is not None:
             # matrix entries need more precision than coordinates
             tr = ' transform="matrix(' + " ".join(f"{v:.6g}" for v in it.matrix) + ')"'
+        if marks and id(it) in marks:
+            tr += f' data-c="{marks[id(it)]}"'
         k = it.kind
         if k == "background":
             fill, fo = defs.paint(d["paint"])
@@ -146,8 +183,20 @@ def render_svg(sk: Sketch, meta: dict | None = None, items=None) -> str:
             rule = ' fill-rule="evenodd"' if d.get("evenodd") else ""
             body.append(f'<path d="{_path_d(d["subpaths"], d["closed"])}"{rule} {attrs}{tr}/>')
 
+    if layer is not None:
+        body.append("</g>")
+    if layers is not None:                     # every item above has written exactly one element
+        named = [e.replace(" ", f' id="{i}" ', 1) for e, i in zip(body, ids, strict=True)]
+        body, at = [], 0
+        for name, gid, members in layers:
+            body.append(_group_open(name, gid, members[0][0].layer if members else None))
+            body += named[at:at + len(members)]
+            body.append("</g>")
+            at += len(members)
+    ink = 'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ' if layer_ids or layers is not None else ""
+
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
-           f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+           f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" {ink}'
            f'width="{w}{size_unit}" height="{h}{size_unit}" viewBox="0 0 {w} {h}">']
     if meta:
         out.append(f"<metadata><plotart>{html.escape(json.dumps(meta, ensure_ascii=False))}</plotart></metadata>")

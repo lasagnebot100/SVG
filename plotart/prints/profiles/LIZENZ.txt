@@ -1,0 +1,6 @@
+FOGRA39L_coated.icc und FOGRA47L_uncoated.icc
+Quelle: colord, https://github.com/hughsie/colord (data/profiles)
+Lizenz: CC0-1.0, https://creativecommons.org/publicdomain/zero/1.0/
+
+Die Profile der ECI (PSO Coated v3, PSO Uncoated v3) liegen nicht bei: Sie dürfen frei verwendet und in Dateien
+eingebettet, aber nicht weitergegeben werden. plotart lädt sie auf Wunsch von der ICC-Registratur.

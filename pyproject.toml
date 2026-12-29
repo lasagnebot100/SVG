@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plotart"
-version = "1.26.0"
+dynamic = ["version"]
 description = "Generative Kunst mit Python – p5-ähnliche Skizzen-Sprache, Live-Studio, SVG/PNG/Plotter-Export"
 requires-python = ">=3.11"
 readme = "README.md"
@@ -12,8 +12,9 @@ dependencies = []
 
 [project.optional-dependencies]
 png = ["Pillow"]
-full = ["Pillow", "numpy", "imageio-ffmpeg", "shapely", "moderngl", "wgpu"]
+full = ["Pillow", "numpy", "imageio-ffmpeg", "shapely", "moderngl", "wgpu", "pyserial"]
 geometry = ["shapely"]
+machines = ["pyserial", "shapely"]
 gpu = ["moderngl", "wgpu", "numpy"]
 video = ["Pillow", "imageio-ffmpeg"]
 live = ["LinkPython-extern", "ndi-python", "numpy", "Pillow"]
@@ -22,8 +23,43 @@ spout = ["SpoutGL; sys_platform == 'win32' and python_version < '3.14'", "modern
 [project.scripts]
 plotart = "plotart.cli:main"
 
+[tool.setuptools.dynamic]
+version = { attr = "plotart.__version__" }     # one place for the number: plotart/__init__.py
+
 [tool.setuptools.packages.find]
 include = ["plotart*"]
 
 [tool.setuptools.package-data]
-plotart = ["static/*.html", "static/*.js", "static/*.css", "static/vendor/*", "sketch/examples/*.py", "languages/examples/*.pde", "languages/examples/*.js", "languages/examples/*.R", "languages/examples/*.kt", "languages/kotlin_src/*"]
+plotart = [
+    "CHANGELOG.md",
+    "static/*.html",
+    "static/*.js",
+    "static/*.css",
+    "static/icons.svg",
+    "static/LIZENZEN.txt",
+    "static/fonts/*",
+    "static/thumbs/*",
+    "static/vendor/*",
+    "sketch/examples/*.py",
+    "prints/profiles/*",
+    "languages/examples/*.pde",
+    "languages/examples/*.js",
+    "languages/examples/*.R",
+    "languages/examples/*.kt",
+    "languages/examples/*.scad",
+    "languages/examples/*.cpp",
+    "languages/of_src/*",
+    "languages/*.json",
+    "languages/kotlin_src/*",
+    "embed/component/*",
+    "embed/react/*",
+    "embed/react/src/*",
+    "embed/react/src/three/*",
+    "sketch/*.json",
+    "machines/*.html",
+    "cables/ops/*/*",
+    "touchdesigner/*.py",
+    "apps/templates/*/*",
+    "apps/templates/*/*/*",
+    "apps/templates/*/*/*/*",
+]

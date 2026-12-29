@@ -5,7 +5,7 @@ plotart ist ein Werkzeug für **generative und algorithmische Kunst** in Python.
 - Export als PNG, SVG, Video, 3D, Blender und Web-Seite,
 - Plotter-Export als Zusatz-Feature.
 
-Version 1.26.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
+Die aktuelle Version steht in `plotart/__init__.py`, ihr Inhalt in **`plotart/CHANGELOG.md`**. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
 
 ## Vorgaben des Nutzers (immer einhalten)
 
@@ -29,10 +29,18 @@ Version 1.26.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsüb
 ## Git
 
 - Basis für Pull Requests: `main` (angelegt am 28. Dezember 2026 vom Stand 1.16.0). Neue Arbeit kommt auf einen eigenen Branch und per PR nach `main`.
-- Standard-Branch auf GitHub ist noch `claude/svg-plotter-art-generator-4fkngt`; nur von dort wird die Web-App veröffentlicht.
+- Standard-Branch auf GitHub ist `main` (seit 28. Dezember 2026); jeder Push dorthin veröffentlicht die Web-App.
 - Commit-Nachrichten auf Deutsch, kurz und mit Aufzählung der Änderungen.
 - Nach dem Push den GitHub-Actions-Lauf prüfen (`.github/workflows/pages.yml`):
   - Jobs: build, compat 3.11/3.13 (mit Mesa-OpenGL für Shader-Tests), blender, deploy.
+
+## Versionen (Vorgabe des Nutzers: immer dokumentieren, was neu ist)
+
+- **Eine Quelle:** `plotart/CHANGELOG.md` speist „Was ist neu“ im Studio (rechts unten auf die Version klicken) und die Versionen auf GitHub. Keine zweite Liste anlegen.
+- **Bei jeder Änderung,** die man im Programm bemerkt: eine Zeile in `docs/neu/<thema>.md`, verständlich für Nutzer (Aufbau in `docs/neu/LIESMICH.md`).
+- **Nummern:** 2.x.0 für neue Funktionen, 2.0.x nur für Korrekturen, 3.0.0 für einen großen Schritt. Die Nummer vergibt nur, wer zusammenführt. Parallele Branches lassen sie unverändert.
+- **Neue Version:** `python tools/release.py 2.1.0 "Titel"` sammelt `docs/neu/`, schreibt den Eintrag und die Nummer. Die Nummer steht nur in `plotart/__init__.py`.
+- **GitHub:** Nach der Übernahme in `main` legt der Workflow aus demselben Eintrag die Version (`v2.1.0`) an, wenn alle Prüfungen bestanden sind.
 
 ## Befehle
 
@@ -52,24 +60,48 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `animation.py`: `setup()`/`draw()`, Live-Eingaben, Aufnahme
   - `render_svg.py`, `export.py`: Renderer und Exporte, PNG über Pillow
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
-  - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py
+  - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, meshfile.py (`load_mesh`), emergence.py, databend.py, rigid.py, lettering.py, compose.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–145` (frei: 118, 119, 125–129): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–175`, `180–187`, `200`, `220–223`, `240–243` (frei: 118, 119, 125–129, 176–179, 188–199; vergeben: 201–219 Sprachen, 224–239 andere Programme, 244–249 Kunstdruck): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
-- **`plotart/static/studio.html`:** das gesamte Studio in einer Datei, mit CodeMirror 5.
+- **`plotart/static/`** – das Studio:
+  - `studio.html`: Aufbau und Logik, mit CodeMirror 5
+  - `studio.css`: das gesamte Aussehen (Farben als Variablen für hell und dunkel; Gelb nur für Hauptaktion und aktiven Zustand)
+  - `ui.js` (`window.UI`): Menü, Dialog `ask()`, Hinweise, Suche (Strg+K), Beispiel-Galerie, Lineale, Trennlinien
+  - `machines.js` (`Machines`): Fenster „Zeichnen/Lasern“, Laser-, STL- und Einbett-Exporte; `plot_start` nur nach dem Bestätigungsdialog
+  - `extras.js` (`Extras`): Rückgängig, Verlauf, Rezept im Bild, Paletten, Skizzen-Übersicht, Regler-Vergleich; `druck.js` (`Druck`): Fenster „Kunstdruck“ mit `druck.css`; `inputs.js` (`Inputs`): Webcam, Sensoren (Web Serial), Leinwand-Aufnahme; `course.js` (`Course`): Kurs; Aussehen in `extras.css`
+  - `icons.svg`: Symbole (Lucide), Verwendung `<svg class="ic"><use href="icons.svg#name"/></svg>`, keine Emojis in der Oberfläche
+  - `thumbs/`: Vorschaubilder der Beispiele, erzeugt mit `python tools/build_thumbs.py`
+  - Neue Bereiche rechts: Knopf in `.rail` und `<section>` in `.side`; neue Exporte: `<details class="exp">` im Bereich Export; Befehle zusätzlich in `openPalette()`
 - **`plotart/nodes/`:** Baustein-Editor. `catalog.py` = Grundbausteine, `media.py` = Bilder und Ton, `scenes.py` = 3D, Simulation, Shader (`@node(…)`, der Dekorator genügt für einen neuen), `shaders.py` = GLSL-Texte, `compiler.py` = Graph → Skizze, Graph steht als Kommentar am Ende der `.py`; Oberfläche in `static/nodes.js` und `static/nodes.css` (Haken in `studio.html`: `NodeEditor.codeLoaded()`, `.markLine()`). Beispiele 130–139.
+- **`plotart/machines/`:** Plotter und Laser. `profiles.py` (Geräte), `motion.py` (Tempo), `job.py` (Prüfung, Zeiten), `drivers.py` (EBB, GRBL, DrawCore), `virtual.py` (simulierte Platinen), `runner.py` (Start, Pause, Stopp), `setup.py` (Optionen → Auftrag), `console.py` (`plotart plot`), `player.html` (Simulation). Regeln: Nichts bewegt sich ohne `start(bestätigung)`, `stop()` wirkt immer. Nur simuliert getestet.
+- **`plotart/prints/`:** Kunstdruck. `raster.py` und `coverage.py` (eigener Renderer in Gleitkommazahlen, unabhängig von `export.py`), `color.py` (ICC, Druckvorschau, Farbwarnung, CMYK), `layout.py` (Papier, Passepartout), `compose.py` (Blatt, Beschnitt), `tiff.py`, `pdfx.py`, `check.py` (Prüfung), `sheets.py` (Probedruck, Zertifikat, Verzeichnis), `job.py` (`Settings` → Dateien), `console.py` (`plotart druck`). Befehle im Server: `print_preview`, `print_options`, `print_profile_fetch`, `print_profile_add`, Export-Format `print`. PSO-Profile (FOGRA51/52) nie ins Repo legen, die Lizenz verbietet die Weitergabe. Neue Formen im SVG-Renderer auch in `raster.py` und `pdfx.py` nachziehen.
+- **Dateien für Maschinen:** `sketch/fills.py`, `sketch/strokefont.py` + `hershey.json` (Lizenzhinweis muss dabei bleiben), `sketch/laser.py`, `sketch/stl.py`.
+- **Alltag im Studio:** `sketch/recipe.py` (Code im PNG/SVG), `sketch/palettes.py` (eigene Paletten, `.plotart/` im Skizzen-Ordner), `sketch/errors.py` (deutsche Fehler), `sketch/live_inputs.py` (letzter Stand von Kamera und Sensoren), `sketch/printpdf.py`, `course.py` (Lektionen; jede braucht Startcode, der nicht besteht, und eine Lösung, die besteht). Paletten, Kamera und Sensoren reisen bei jedem Befehl mit: `bridge.apply_context()`.
+- **Werkbank im Studio:** `static/werkbank.js` (`Werkbank`) und `werkbank.css`: Zwischenspeicher, Sicherungen, Projektdatei, Zahlen ziehen, Bearbeiten im Bild, Ebenen, A/B-Vergleich, Warteschlange, Fenster „Anpassen“ (neue Kürzel in `ACTIONS` eintragen). Python-Seite:
+  - `sketch/layers.py` (Ebenen; Einstellungen reisen als `params["__layers__"]`), `sketch/codeedit.py` (`Tracer` merkt sich, welcher Aufruf welche Form zeichnet, `edit()` ändert Zahlen im Code)
+  - `backups.py`, `settings.py`, `project.py`; alles in `.plotart/` im Skizzen-Ordner
+  - `sketch/worker.py`: `SketchWorker` mit Ersatz-Prozess (sofortiger Abbruch), `WorkerPool` für Vorschaubilder. `FRONT_COMMANDS` in `web.py` laufen im Haupt-Prozess und lassen sich abbrechen, `sketch_view` rechnet ein zweites Bild daneben
+  - `ExportQueue` in `web.py`: wartende Aufträge melden `state: "running"` und `waiting: true`
 - **Weitere Module:**
   - `plotart/blender/`: Brücke zu Blender
-  - `plotart/touchdesigner/`: Script-TOP-Renderer
+  - `plotart/live/`: Live-Verbindung über WebSocket auf dem Studio-Port. `websocket.py` (RFC 6455, reines Python), `hub.py` (wer verbunden ist, wer was bekommt, wer darf), `stream.py` (Linien, Körper), `kit.py` (Ordner und Patches für cables, Skript für TouchDesigner; veränderte Patches nie überschreiben). Protokoll: `docs/live-verbindung.md`, nur zusammen mit `cables/ops/` und `touchdesigner/td_core.py` ändern. Verbundene Programme können nie Code schicken; `do_POST` in `web.py` weist fremde Web-Seiten ab
+  - `plotart/cables/ops/`: acht Ops für cables 0.9.0. Kern-Ops in den Patches (`CORE_OPS` in `kit.py`) müssen in der veröffentlichten Version existieren
+  - `plotart/touchdesigner/`: `td_core.py` (Logik) und `td_build.py` (baut den Baustein „plotart“), getestet nur an `tests/td_mock.py`; dazu der Script-TOP-Renderer
+  - `plotart/apps/`: andere Programme, nutzt die Live-Verbindung mit. `vector.py` (Austausch mit Zeichenprogrammen), `leds.py`, `commands.py` (Befehle `app_…` im Server), `kits.py` + `templates/<programm>/` (Dateien für die Programme; von Nutzern geänderte nie überschreiben). Dazu `sketch/layered.py` (SVG mit Ebenen, jede Form heißt `form<Nummer>`) und `sketch/edits.py` (Änderungen vergleichen, zusammenführen, anwenden). Origin „null“ (Figma) nur mit dem Schlüssel aus `.plotart/verbindung.key`. Oberfläche: `static/apps.js` (`Apps`)
+  - `plotart/static/connect.js` (`Connect`): Bereich „Verbinden“ im Studio
   - `plotart/osc.py`: OSC über UDP
   - `plotart/tempo.py`: Ableton Link (im Server-Prozess); `plotart/videoout.py`: NDI/Spout (im Worker)
   - `plotart/static/ausgabe.html`: Ausgabefenster, bekommt die Bilder per BroadcastChannel vom Studio
   - Live-Coding: `Animation.hot_swap()` in `animation.py`, angestoßen von `anim_live` mit `hot: true`
   - `plotart/sketch/edition.py`: Merkmale, Seltenheiten, Metadaten, `galerie.html`; `plotart/sketch/tiles.py`: Großformat
-  - `plotart/viewer.py`: Web-Seiten-Export
+  - `plotart/viewer.py`: Web-Seiten-Export; mit `?embed=1` Einbett-Ansicht, Nachrichten an die umgebende Seite mit `plotart: "ready"` usw.
+  - `plotart/embed/`: Einbett-Paket (`sketch --embed`) und React-Startprojekt (`plotart react`), Befehl `embed_package`; `component/PlotartWerk.jsx` und das Nachrichten-Protokoll in `viewer.py` immer gemeinsam ändern. Echter npm-Build mit `PLOTART_TEST_REACT=1`
   - p5.js-Modus: `runP5()`/`p5Doc()` in `studio.html`, Sketch im sandbox-iframe `#p5View`, Nachrichten mit `plotartP5`
   - R: `plotart/languages/r.py` (Befehl `r_run` im Server); im Browser `webRCall()` in `studio.html` mit webR 0.6.0 vom CDN
+  - `static/langs.js` (`Langs`): Hydra, OpenSCAD, openFrameworks, p5-Erweiterungen (`P5_EXT`), Bereich „Bibliotheken“; `figuren.js` (Spielfiguren), `viewer3d.js` (3D-Ansicht im iframe). Hydra (AGPL) und openscad-wasm (GPL) lädt der Browser mit SHA-256-Prüfung vom CDN, nie mitliefern
+  - `languages/desktop.py`: Befehle, die nur der Server kann (`pde_run`, `pde_lib_*`, `scad_run`, `of_run`, `asset_get`); `scad.py` (Regler aus Kommentaren, auch im Browser über `scad_prepare`), `openframeworks.py` + `of_src/`, `pde_libs.py` (Paketnamen in `pde_imports.json`, erzeugt mit `tools/build_pde_imports.py`). Echter Test mit `PLOTART_TEST_OF=1`
   - Kotlin: `plotart/languages/kotlin.py` (Befehle `kotlin_run`, `kotlin_status`), Kotlin-Teil in `kotlin_src/`: `Host.kt` (Hilfsprozess mit Compiler), `Studio.kt` (Regler, Bilder), `Window.kt`/`media.kt`/`params.kt` ersetzen Dateien von gȧrt, `gart-src.zip` ist gȧrt (Commit in `GART`) ohne die ersetzten Dateien, `hotreload/`, `sweeper/` und `video/`. Echte Tests mit `PLOTART_TEST_KOTLIN=1`
   - `plotart/languages/`: Processing ausführen (`processing.py`, Befehl `pde_run` im Server) und nach plotart übertragen (`pde_convert.py`, Befehl `pde_convert`); Studio-Sprachwahl `state.lang`
 
@@ -82,7 +114,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **Zufall immer über `sk.rng`** bzw. `needs_rng=True`, damit derselbe Seed dasselbe Bild ergibt.
 - **Namen und Texte:** Texte für Nutzer und Funktionsbeschreibungen auf Deutsch; die API-Namen auf Englisch (snake_case).
 - **Neue Funktionen bekommen immer:**
-  - eine Beispiel-Skizze (fortlaufende Nummer, also als Nächstes 146),
+  - eine Beispiel-Skizze (fortlaufende Nummer, also als Nächstes 176, ab 180 belegt) samt Vorschaubild (`python tools/build_thumbs.py`),
   - Tests in `tests/`,
   - einen Eintrag im README.
 - **Browser-Version:** Braucht eine neue Funktion ein Pyodide-Paket (numpy, shapely, Pillow), die Erkennung in `tools/build_web.py` und `plotart/viewer.py` ergänzen.
@@ -94,7 +126,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   1. ✅ II – Mathe-Kunst (1.11.0)
   2. ✅ E – Live/VJ (1.12.0): Live-Coding ohne Neustart, Takt (Tap, Ableton Link), Ausgabefenster, NDI/Spout
   3. ✅ D – Editionen (1.13.0): feature(), Seltenheiten, Metadaten, Galerie-Seite, Großformat in Kacheln
-  4. I – Mehrsprachen-Studio: ✅ Processing (1.14.0), ✅ p5.js (1.15.0), ✅ R (1.16.0, Rscript bzw. webR), ✅ Kotlin (1.26.0, gȧrt); offen: React
+  4. I – Mehrsprachen-Studio: ✅ Processing (1.14.0), ✅ p5.js (1.15.0), ✅ R (1.16.0, Rscript bzw. webR), ✅ Kotlin (1.26.0, gȧrt), ✅ React (1.27.0)
   5. C – KI-Assistent: wartet auf die Entscheidung des Nutzers zum (kostenpflichtigen) Anthropic-API-Schlüssel
 - **Werkzeuge am Rechner des Nutzers** (geprüft 21. Oktober 2026): Processing 4.5.7 unter `C:\Program Files\Processing` (CLI geht); R 4.6.1 unter `C:\Program Files\R\R-4.6.1`, nicht im PATH, ohne Pakete (ggplot2, aRtsy, jsonlite fehlen); Java nur 8 (Kotlin/OPENRNDR braucht 17+ und Gradle); Node über nvm, aber keine Version aktiv.
 - **Entscheidungen Block I** (21. Oktober 2026): p5.js 1.11.13 mitgeliefert (`static/vendor/p5.min.js`, wird ins iframe eingebettet, weil ein sandbox-iframe nicht von localhost laden darf); R-Pakete jsonlite, ggplot2, aRtsy, svglite in die R-Bibliothek des Nutzers installiert; Node 24 kommt über scoop (`%USERPROFILE%\scoop\apps\nodejs-lts\current`), nvm wurde nicht verändert; für Kotlin/Gradle gibt es ein JDK 25 in IntelliJ IDEA (`scoop\apps\idea\current\IDE\jbr`), Gradle 9.8 und Kotlin 2.4 über scoop.
@@ -110,7 +142,17 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **XVII GPU-Partikel** (28. Dezember 2026, 1.26.0): Modul `sketch/gpu.py`, Beispiele 120–124. Jede Änderung an einem WGSL-Kernel auch in der numpy-Fassung nachziehen; `tests/test_gpu.py` vergleicht beide Bilder.
 - **XVIII Baustein-Editor** (28. Dezember 2026, 1.26.0): Paket `plotart/nodes`, Beispiele 130–139.
 - **1.26.0** führt außerdem Kotlin (Block I) mit allen anderen Teilen zusammen.
-- **III, V, VI** (weitere Algorithmen, Morphogenese, Processing-Bibliotheken) sind noch nicht eingeplant.
+- **III, V, VI** (28. Dezember 2026, 1.28.0) sind gebaut:
+  - **XIX Polyeder, Kuppeln & Gitter:** Modul `meshes.py`, Beispiele 146–149
+  - **XX Kolonien, Inseln & kaputte Daten:** Module `emergence.py`, `databend.py`, Beispiele 150–156
+  - **XXI Körper, Schrift & Farbharmonien:** Module `rigid.py`, `lettering.py`, `compose.py`, Beispiele 157–162, Spickzettel `docs/von-processing.md`
+- **A & G Plotten, Laser, 3D-Druck** (28. Dezember 2026, 1.28.0): Paket `machines`, Beispiele 180–185, Selbstbau-Seite `docs/plotter-selbstbau.md`. Bedienung im Studio seit 1.29.0. Offen: Test an echten Geräten.
+- **XXII Neue Studio-Oberfläche** (29. Dezember 2026, 1.29.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.29.0 führt auch Einbettung (1.27.0), neue Algorithmen und Plotten (beide 1.28.0) zusammen.
+- **XXIII Live-Verbindung mit cables und TouchDesigner** (29. Dezember 2026, 2.0.0): Paket `live`, Beispiele 170–175, Bereich „Verbinden“. cables 0.9.0 echt getestet. Offen: Test in TouchDesigner auf dem Rechner des Nutzers.
+- **XXIV Alltag im Studio** (29. Dezember 2026, 2.0.0): Rückgängig, Bild wieder öffnen, Paletten, Fehlertexte, Skizzen-Übersicht, Webcam und Sensoren, Kurs, Regler-Vergleich, Druck-PDF; Beispiele 163–169. Offen: Test mit echter Kamera und echtem Arduino.
+- **XXV Andere Programme** (29. Dezember 2026, 2.0.0): Paket `apps`, Beispiele 220–223, `docs/programme.md`. Echt getestet: Inkscape 1.2, Godot 4.5, VS Code (code-server). Offen: alle anderen Programme und echte Boards.
+- **XXVI Kunstdruck** (29. Dezember 2026, 2.0.0): Paket `prints`, Beispiele 240–243 (244–249 frei); ersetzt den Bereich „Druck-PDF“ im Studio, `--pdf` bleibt. Offen: PDF/X mit einem Druckerei-Prüfprogramm testen, erster echter Druck.
+- **XXVII Werkbank** (29. Dezember 2026, 2.0.0): automatische Sicherungen, sofortiger Abbruch, Projektdatei, Zahlen ziehen, Bearbeiten im Bild, Ebenen, A/B-Vergleich, Export-Warteschlange, Kürzel, Codebausteine, Arbeitsbereiche; Beispiele 186, 187. Grenze: Formen in Skizzen mit `apply_edits()` lassen sich im Bild nicht anfassen.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
 - **Stufe 9 (Desktop-App mit Installer)** kommt bewusst später.

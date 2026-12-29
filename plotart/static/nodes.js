@@ -7,7 +7,7 @@ window.NodeEditor = (() => {
   const MARK = "# plotart-bausteine ";
   const COLORS = { zahl: "#7b818c", farbe: "#d9822b", punkte: "#2a9d5c", linien: "#1f5fbf", ebene: "#8b4fbf",
                    bild: "#c0397b", ton: "#0f8b8d", koerper: "#b5532a" };
-  const CAT_COLORS = { Ausgabe: "#1d1d1f", Zeichnen: "#8b4fbf", Ebenen: "#b48ad6", Punkte: "#2a9d5c",
+  const CAT_COLORS = { Ausgabe: "var(--ink)", Zeichnen: "#8b4fbf", Ebenen: "#b48ad6", Punkte: "#2a9d5c",
                        "Linien & Formen": "#1f5fbf", Werte: "#7b818c", Mathe: "#a9aeb7", Farbe: "#d9822b",
                        Bilder: "#c0397b", "Ton & Eingabe": "#0f8b8d", "3D": "#b5532a", Simulation: "#6a8f1f", Shader: "#4a4ad0" };
   const FILES = { bild: /\.(png|jpe?g|gif|webp|bmp|tiff?)$/i, ton: /\.(wav|mp3|ogg|flac|m4a)$/i, svg: /\.svg$/i };
@@ -64,13 +64,15 @@ window.NodeEditor = (() => {
   function buildBar() {
     const bar = el("div", "nw-bar");
     const btn = (label, title, fn, cls = "") => {
-      const b = el("button", "btn " + cls, label); b.title = title; b.onclick = fn; bar.appendChild(b); return b;
+      const b = el("button", "btn " + cls), [sym, text] = label; b.innerHTML = UI.icon(sym) + (text || "");
+      if (!text) { b.classList.add("icon"); b.setAttribute("aria-label", title); }
+      b.title = title; b.onclick = fn; bar.appendChild(b); return b;
     };
-    btn("＋ Baustein", "Baustein hinzufügen (Doppelklick auf die Fläche oder Tabulator)", () => openMenu({ x: 10, y: 50 }), "primary");
-    btn("↶", "Rückgängig (Strg/⌘ + Z)", () => step(undo, redo)).id = "nwUndo";
-    btn("↷", "Wiederholen (Strg/⌘ + Y)", () => step(redo, undo)).id = "nwRedo";
-    btn("⤢", "Alles zeigen", fit).setAttribute("aria-label", "Alles zeigen");
-    btn("Ordnen", "Bausteine übersichtlich anordnen", arrange);
+    btn(["plus", "Baustein"], "Baustein hinzufügen (Doppelklick auf die Fläche oder Tabulator)", () => openMenu({ x: 10, y: 50 }), "primary");
+    btn(["undo-2"], "Rückgängig (Strg/⌘ + Z)", () => step(undo, redo)).id = "nwUndo";
+    btn(["redo-2"], "Wiederholen (Strg/⌘ + Y)", () => step(redo, undo)).id = "nwRedo";
+    btn(["maximize"], "Alles zeigen", fit);
+    btn(["layout-grid", "Ordnen"], "Bausteine übersichtlich anordnen", arrange);
     const t = el("input"); t.type = "text"; t.id = "nwTitle"; t.placeholder = "Titel"; t.setAttribute("aria-label", "Titel der Skizze");
     t.oninput = () => { remember("title"); g.title = t.value; compileSoon(400); };
     bar.appendChild(t);
@@ -637,7 +639,7 @@ window.NodeEditor = (() => {
     active = on;
     $("nodeWrap").hidden = !on;
     $("editorWrap").hidden = on;
-    $("nodesBtn").classList.toggle("on", on);
+    $("nodesBtn").setAttribute("aria-pressed", on); $("codeBtn").setAttribute("aria-pressed", !on);
     document.body.classList.toggle("nodes", on);
     if (!on) { clearTimeout(timer); req++; if (menu) closeMenu(); if (cm) cm.refresh(); }
     window.dispatchEvent(new Event("resize"));                       // Bild an die neue Breite anpassen
@@ -661,14 +663,14 @@ window.NodeEditor = (() => {
       if (!r.graph) { show(false); return; }
       if (r.modified) {
         if (!ask) { show(false); toast("Der Code dieser Baustein-Skizze wurde von Hand geändert, daher die Code-Ansicht.", 5000); return; }
-        if (!confirm("Der Code wurde von Hand geändert. In der Baustein-Ansicht gehen diese Änderungen verloren. Trotzdem öffnen?")) return;
+        if (!await UI.ask({ title: "Der Code wurde von Hand geändert", text: "In der Baustein-Ansicht gehen diese Änderungen verloren.", ok: "Trotzdem öffnen" })) return;
       }
       setGraph(r.graph);
       compileSoon(0);                                                // Zeilen den Bausteinen zuordnen, Code auffrischen
     } catch (e) { show(false); toast("Baustein-Ansicht: " + e.message, 5000); }
   }
   function codeLoaded(src) {                                         // setCode() im Studio: anderes Beispiel, andere Datei …
-    if (applying) return;
+    if (applying) return true;                                       // true = nur ein Baustein geändert, dieselbe Skizze
     req++; clearTimeout(timer);
     if (state.lang === "python" && src.includes("\n" + MARK)) openCode(src, false);
     else if (active) show(false);
@@ -678,14 +680,14 @@ window.NodeEditor = (() => {
     state.file = null; state.savedSource = null; state.params = {}; state.specSig = null; state.keys = {};
     setCode(ex.source); updateFileLabel(); persist(); run(0); loadFavorites(); refreshHistory();
   }
-  function toggle() {
+  async function toggle() {
     if (active) {                                                    // vor dem Wechsel noch Offenes übersetzen
       if (timer) compileNow().then(() => show(false)); else show(false);
       return;
     }
     const src = getCode();
     if (src.includes("\n" + MARK)) openCode(src, true);
-    else if (confirmDiscard()) startNew();
+    else if (await confirmDiscard()) startNew();
   }
   function markLine(line) {                                          // Laufzeitfehler beim verursachenden Baustein zeigen
     if (!active || !cat) return;
