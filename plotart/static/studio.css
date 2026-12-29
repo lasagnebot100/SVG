@@ -131,8 +131,9 @@ body.no-editor #splitEdit, body.no-side #splitSide { display: none; }
 .desktop-only { } body.standalone .desktop-only { display: none !important; }
 body:not(.standalone) .web-only { display: none !important; }
 body:not([data-lang="python"]) .py-only, body:not([data-lang="processing"]) .pde-only,
-body:not([data-lang="p5"]) .p5-only,
-body:not([data-lang="processing"], [data-lang="kotlin"]) .frames-only { display: none !important; }
+body:not([data-lang="p5"], [data-lang="hydra"], [data-lang="openscad"]) .p5-only, body:not([data-lang="openscad"]) .scad-only,
+body:not([data-lang="processing"], [data-lang="p5"]) .libs-only,
+body:not([data-lang="processing"], [data-lang="kotlin"], [data-lang="openframeworks"], [data-lang="openscad"]) .frames-only { display: none !important; }
 
 /* ------------------------------------------------------------------ 4 Editor */
 .editor-col { background: var(--code-bg); border-right: 1px solid var(--line); }
@@ -292,6 +293,12 @@ body.midi-learn .field[data-param] { outline: 1px dashed var(--mark); outline-of
 .asset { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 9px; border: 0; background: none; color: inherit; font: 13px var(--sans); border-radius: 7px; cursor: pointer; text-align: left; }
 .asset:hover { background: var(--hover); } .asset small { color: var(--muted); white-space: nowrap; }
 .asset span { overflow: hidden; text-overflow: ellipsis; }
+/* Bibliotheken */
+.librow { display: flex; align-items: flex-start; gap: 6px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.librow > div { flex: 1; min-width: 0; } .librow b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.librow small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.librow a { color: inherit; } .librow em { color: var(--ok); font-style: normal; white-space: nowrap; }
+#libBox > :is(input, select) { width: 100%; margin-bottom: 8px; }
 /* Export: ein Eintrag offen, die anderen zusammengeklappt */
 .exp { border-bottom: 1px solid var(--line); margin: 0 -16px; }
 .exp > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 20px 1fr 16px; gap: 0 11px; align-items: center; padding: 11px 16px; }

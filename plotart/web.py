@@ -35,14 +35,15 @@ FILES = {"/nodes.js": ("nodes.js", "text/javascript; charset=utf-8"),
          "/machines.js": ("machines.js", "text/javascript; charset=utf-8"),
          "/icons.svg": ("icons.svg", "image/svg+xml"),
          **{f"/fonts/{p.name}": (f"fonts/{p.name}", "font/woff2") for p in (STATIC / "fonts").glob("*.woff2")},
-         "/vendor/codemirror.js": ("vendor/codemirror.js", "text/javascript; charset=utf-8"),
          "/vendor/codemirror.css": ("vendor/codemirror.css", "text/css; charset=utf-8"),
-         "/vendor/p5.min.js": ("vendor/p5.min.js", "text/javascript; charset=utf-8")}
+         **{f"/{n}": (n, "text/javascript; charset=utf-8") for n in
+            ("langs.js", "figuren.js", "viewer3d.js", *(f"vendor/{p.name}" for p in (STATIC / "vendor").glob("*.js")))}}
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 EXTENSIONS = {"mp4": "mp4", "webm": "webm", "gif": "gif", "png": "zip", "blend": "blend", "series": "zip",
               "tiles": "zip"}
 ASSET_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".csv", ".json", ".txt",
-               ".svg", ".ttf", ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a"}
+               ".svg", ".ttf", ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a", ".mp4", ".webm",
+               ".stl", ".obj", ".off", ".scad"}
 MAX_ASSET_BYTES = 50 * 1024 * 1024
 MIME = {".mp4": "video/mp4", ".webm": "video/webm", ".gif": "image/gif", ".zip": "application/zip",
         ".svg": "image/svg+xml", ".png": "image/png", ".blend": "application/x-blender"}
@@ -232,15 +233,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _desktop_command(self, cmd: str, req: dict):
         """Commands that only exist in the desktop server (files, export jobs, Processing, R, Kotlin)."""
-        if cmd == "pde_run":
-            from .languages.processing import ProcessingError, frames_as_svg, run_pde
-            try:
-                r = run_pde(req.get("source", ""), req.get("frames"), int(req.get("seed") or 1))
-            except ProcessingError as exc:
-                return {"error": str(exc)}
-            return {"frames": [{"svg": s, "clears": True} for s in frames_as_svg(r["frames"])],
-                    "width": r["width"], "height": r["height"], "fps": 30, "log": r["log"], "ms": r["ms"],
-                    "sketch_error": r["error"]}
+        from .languages import desktop
+        if cmd in desktop.COMMANDS:
+            return desktop.run_command(cmd, req, self.sketches.dir / "daten")
         if cmd == "r_run":
             from .languages.processing import frames_as_svg
             from .languages.r import RError, run_r

@@ -843,8 +843,22 @@ class Converter:
                         methods.add(mt[mt.index("(") - 1])
                 self.classes[cname] = {"fields": fields, "init": init, "methods": methods}
 
+    def imports(self, nodes):
+        """Drop import lines: Java's own classes are translated anyway, Processing libraries have no Python side."""
+        rest = []
+        for n in nodes:
+            words = _texts(n.toks) if n.kind == "stmt" else []
+            if words[:1] != ["import"]:
+                rest.append(n)
+                continue
+            name = "".join(w for w in words[1:] if w != "static")
+            if not name.startswith(("java.", "processing.core.")):
+                self.warn(n.toks[0].line, f"Die Processing-Bibliothek „{name.removesuffix('.*')}“ gibt es in Python nicht; "
+                                          "was damit gezeichnet wird, bitte durch plotart-Befehle ersetzen")
+        return rest
+
     def convert(self, source: str, title: str = "") -> dict:
-        nodes = parse(tokenize(source))
+        nodes = self.imports(parse(tokenize(source)))
         for n in nodes:                             # classes first, so their names count as types
             if n.kind == "block" and "class" in _texts(n.toks):
                 tx = _texts(n.toks)

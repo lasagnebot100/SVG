@@ -214,7 +214,7 @@ window.UI = (() => {
     return hit ? hit[0] : "Weitere";
   }
   const gal = { lang: "python", cat: "Alle", list: {}, open: null, thumb: null, queue: [], busy: false, made: new Map() };
-  const LANGS = { python: "Python", p5: "p5.js", processing: "Processing", r: "R", kotlin: "Kotlin" };
+  const LANGS = { python: "Python", p5: "p5.js", processing: "Processing", r: "R", kotlin: "Kotlin", hydra: "Hydra", openscad: "OpenSCAD", openframeworks: "openFrameworks" };
   const nr = (ex) => parseInt(/\d+/.exec(ex.name)?.[0] ?? 0, 10);
   const seen = "IntersectionObserver" in window && new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) { seen.unobserve(e.target); gal.queue.push(e.target); makeThumbs(); }

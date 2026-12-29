@@ -15,7 +15,7 @@ from plotart import bridge, changelog, web
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "plotart" / "static"
-PAGES = ("studio.html", "generators.html", "nodes.js", "ui.js", "machines.js")
+PAGES = ("studio.html", "generators.html", "nodes.js", "ui.js", "machines.js", "langs.js")
 
 
 def text(name):

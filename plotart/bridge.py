@@ -170,7 +170,15 @@ def sketch_examples(req: dict) -> dict:
     from .languages import list_examples as language_examples
     from .sketch import list_examples
     return {"examples": list_examples(), "pde": language_examples(".pde"), "p5": language_examples(".js"),
-            "r": language_examples(".R"), "kotlin": language_examples(".kt")}
+            "r": language_examples(".R"), "kotlin": language_examples(".kt"),
+            "more": {"hydra": language_examples(".hydra.js"), "openscad": language_examples(".scad"),
+                     "openframeworks": language_examples(".cpp")}}
+
+
+def scad_prepare(req: dict) -> dict:
+    """Sliders and definitions of an OpenSCAD model (computed by the browser or by scad_run in the desktop server)."""
+    from .languages.scad import prepare
+    return prepare(req.get("source", ""), req.get("params") or {}, int(req.get("seed") or 1))
 
 
 def sketch_reference(req: dict) -> dict:
@@ -382,6 +390,7 @@ COMMANDS = {
     "sketch_plotter": sketch_plotter,
     "sketch_png": sketch_png,
     "sketch_examples": sketch_examples,
+    "scad_prepare": scad_prepare,
     "sketch_reference": sketch_reference,
     "anim_frames": anim_frames,
     "sketch_thumb": sketch_thumb,

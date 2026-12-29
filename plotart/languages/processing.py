@@ -84,6 +84,8 @@ def prepare_sketch(source: str, folder: str | Path) -> int:
     if not _ACTIVE.search(source):
         code = "void setup() {\n" + code + "}\n"
         offset = 1
+    if not has_draw(source):                             # without draw() Processing stops before a picture is saved
+        code += "void draw() { noLoop(); }\n"
     (folder / f"{SKETCH_NAME}.pde").write_text(code + _CAPTURE, encoding="utf-8")
     return offset
 
@@ -99,7 +101,7 @@ def copy_data(source: str, sketch: Path, assets=None, example=None):
     if assets and Path(assets).is_dir():
         for path in Path(assets).iterdir():
             if path.is_file() and not path.name.startswith(".") and path.name in source:
-                (sketch / "data").mkdir(exist_ok=True)
+                (sketch / "data").mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, sketch / "data" / path.name)
 
 

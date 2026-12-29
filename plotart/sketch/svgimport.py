@@ -304,4 +304,5 @@ def parse_svg(text: str) -> SvgDrawing:
 
 def load_svg(path: str) -> SvgDrawing:
     """SVG-Datei laden → Formen (Punktlisten mit Füllung/Kontur)."""
-    return parse_svg(read_text(path))
+    text = str(path)
+    return parse_svg(text if text.lstrip().startswith(("<svg", "<?xml")) else read_text(path))   # auch direkt als Text

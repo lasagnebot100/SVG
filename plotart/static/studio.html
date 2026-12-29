@@ -55,7 +55,7 @@
     <div class="stage" id="stage"><canvas class="ruler" id="rulerX" aria-hidden="true"></canvas><canvas class="ruler" id="rulerY" aria-hidden="true"></canvas>
       <div class="busy" id="busy" role="status"><div><span id="busyMsg">rechnet …</span><button class="btn small" id="cancel" hidden><svg class="ic"><use href="icons.svg#x"/></svg>Abbrechen</button></div></div>
       <button id="stageErr" title="Zur Zeile im Code springen" hidden><svg class="ic"><use href="icons.svg#triangle-alert"/></svg><span></span></button>
-      <div class="sheet" id="sheet"><div id="svgView"></div><canvas id="animView" hidden></canvas><iframe id="p5View" sandbox="allow-scripts" title="p5.js-Sketch" hidden></iframe></div>
+      <div class="sheet" id="sheet"><div id="svgView"></div><canvas id="animView" hidden></canvas><iframe id="p5View" sandbox="allow-scripts" aria-label="Bild der Skizze" hidden></iframe></div>
       <div class="stagetools"><button class="btn icon" id="editorBtn" title="Editor aus- und einblenden (Strg/⌘ + B)"><svg class="ic"><use href="icons.svg#panel-left"/></svg></button></div>
       <div class="zoom"><button class="btn icon" id="zoomOut" title="Verkleinern (−)"><svg class="ic"><use href="icons.svg#zoom-out"/></svg></button><button class="btn" id="zoomVal" title="Originalgröße (1 px = 1 px)">100 %</button><button class="btn icon" id="zoomIn" title="Vergrößern (+)"><svg class="ic"><use href="icons.svg#zoom-in"/></svg></button><button class="btn icon" id="zoomFit" title="Ganzes Bild zeigen (0)"><svg class="ic"><use href="icons.svg#maximize"/></svg></button></div></div>
     <div class="timeline" id="timeline">
@@ -128,7 +128,7 @@
 
     <div class="panel" id="panel-data">
       <div class="panelhead"><h2>Daten</h2><button class="btn small" id="assetUp" title="Bilder, Ton, CSV, JSON, SVG, Schriften hochladen"><svg class="ic"><use href="icons.svg#upload"/></svg>Datei hinzufügen</button></div>
-      <input type="file" id="assetIn" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.csv,.json,.txt,.svg,.ttf,.ttc,.otf,.wav,.mp3,.ogg,.flac,.m4a">
+      <input type="file" id="assetIn" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.csv,.json,.txt,.svg,.ttf,.ttc,.otf,.wav,.mp3,.ogg,.flac,.m4a,.mp4,.webm,.stl,.obj,.off,.scad">
       <div class="assets" id="assets"></div>
       <p class="empty" id="assetHint">Dateien kannst du auch auf das Bild ziehen. Ein Klick fügt den passenden Befehl
         (z. B. <code>load_image("foto.jpg")</code>) in den Code ein.</p>
@@ -357,6 +357,7 @@
 <script src="vendor/codemirror.js"></script>
 <script src="backend.js"></script>
 <script src="ui.js"></script>
+<script src="langs.js"></script>
 <script src="nodes.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -501,6 +502,7 @@ async function runNow() {
   if (state.lang === "p5") return runP5();
   if (state.lang === "r") return runR();
   if (state.lang === "kotlin") return runKotlin();
+  if (Langs.has(state.lang)) return Langs.run(state.lang);      // Hydra, OpenSCAD, openFrameworks: langs.js
   const id = ++state.req;
   $("seed").value = state.seed;
   setBusy(true);
@@ -841,7 +843,7 @@ function buildParams(specs) {
       const ks = state.keys[p.name];
       if (state.animated && ks) { const k = ks.find(x => x[0] === anim.cur + 1); if (k) { k[1] = val; renderKeys(p.name); } }
       persist();
-      if (state.lang === "p5") {               // read in draw(): change it live, otherwise start again
+      if (Langs.framed(state.lang)) {          // read in draw(): change it live, otherwise start again
         const spec = p5state.specs.find(sp => sp.name === p.name);
         if (spec && spec.live) p5Post({ type: "set", name: p.name, value: val }); else run(120);
         return;
@@ -966,13 +968,13 @@ $("expSvg").onclick = () => {
 };
 
 $("expPng").onclick = () => {
-  if (state.lang === "p5") { p5Post({ type: "png" }); return; }   // the iframe sends its canvas back
+  if (Langs.framed(state.lang)) { p5Post({ type: "png" }); return; }   // the iframe sends its canvas back
   if (state.animated) {          // snapshot of what is on screen (includes accumulated trails)
     canvas.toBlob(b => b && deliver(b, `${fileStem()}_${state.seed}_bild${anim.cur + 1}.png`), "image/png");
     return;
   }
   if (!state.svg) return;
-  if (["processing", "r", "kotlin"].includes(state.lang)) {   // Processing, R and Kotlin render the PNG themselves
+  if (["processing", "r", "kotlin"].includes(state.lang) || Langs.png(state.lang)) {   // Processing, R and Kotlin render the PNG themselves
     const png = pdeFramePng();
     if (png) deliver(new Blob([png], { type: "image/png" }), `${fileStem()}_${state.seed}.png`);
     return;
@@ -1541,7 +1543,7 @@ async function openFile(name) {
 
 async function save(saveAs) {
   if (state.lang !== "python") {                 // .pde / .js: download (the sketch folder holds plotart sketches)
-    const ext = { processing: ".pde", p5: ".js", r: ".R", kotlin: ".kt" }[state.lang];
+    const ext = { processing: ".pde", p5: ".js", r: ".R", kotlin: ".kt" }[state.lang] || Langs.ext(state.lang);
     deliver(new Blob([getCode()], { type: "text/plain" }), fileStem() + ext);
     return;
   }
@@ -1634,7 +1636,7 @@ $("fileIn").onchange = async () => {
   const text = await f.text();
   if (!await confirmDiscard()) { $("fileIn").value = ""; return; }
   const fname = f.name.toLowerCase();
-  setLang(fname.endsWith(".pde") ? "processing" : fname.endsWith(".js") ? "p5" : fname.endsWith(".r") ? "r"
+  setLang(Langs.fromName(fname) ? Langs.fromName(fname) : fname.endsWith(".pde") ? "processing" : fname.endsWith(".js") ? "p5" : fname.endsWith(".r") ? "r"
           : fname.endsWith(".kt") ? "kotlin" : "python", text);
   state.file = null; state.savedSource = null; updateFileLabel(); loadFavorites(); refreshHistory();
   $("fileIn").value = ""; state.params = {}; state.specSig = null; run(0);
@@ -1689,7 +1691,7 @@ async function loadExample(ex, lang = "python") {
   if (lang !== state.lang) setLang(lang, ex.source); else setCode(ex.source);
   updateFileLabel(); persist(); run(0); loadFavorites(); refreshHistory();
 }
-const exampleLists = () => ({ python: state.examples, p5: state.p5Examples, processing: state.pdeExamples, r: state.rExamples, kotlin: state.kotlinExamples });
+const exampleLists = () => ({ python: state.examples, p5: state.p5Examples, processing: state.pdeExamples, r: state.rExamples, kotlin: state.kotlinExamples, ...Langs.examples });
 function allExamples() { return Object.values(exampleLists()).flatMap(l => l || []); }
 async function exampleThumb(ex) {
   const r = await backend.call("sketch_thumb", { source: ex.source, params: {}, seed: 1, size: 320 });
@@ -1745,10 +1747,11 @@ function openPalette() {
     { label: "Nur das Bild zeigen", icon: "maximize", fn: UI.soloImage, words: "editor ausblenden vollbild fokus" },
     { label: "Ganzes Bild einpassen", icon: "maximize", kbd: "0", fn: zoomFit, words: "zoom" },
     ...THEMES.map(([k, label, ic]) => ({ label: "Aussehen: " + label.toLowerCase(), icon: ic, fn: () => UI.setTheme(k), words: "theme farbschema dark light" })),
+    ...Langs.commands(),
     { label: "Hilfe und Tastenkürzel", icon: "circle-help", kbd: "F1", fn: () => $("help").click(), words: "funktionen shortcuts" },
     { label: "Was ist neu?", icon: "sparkles", fn: openNews, words: "version neuigkeiten changelog update" },
   ].filter(Boolean);
-  const names = { python: "", p5: "p5.js", processing: "Processing", r: "R", kotlin: "Kotlin" };
+  const names = { python: "", p5: "p5.js", processing: "Processing", r: "R", kotlin: "Kotlin", ...Langs.names() };
   UI.palette([{ head: "Befehle", items: cmds },
     { head: "Meine Skizzen", more: true, items: (state.files || []).map(f => ({ label: f, icon: "file", fn: () => openFile(f) })) },
     { head: "Beispiele", more: true, items: Object.entries(exampleLists()).flatMap(([l, list]) => (list || []).map(ex =>
@@ -2089,10 +2092,11 @@ function setLang(lang, code = null, silent = false) {
   UI.checkPanel();
   if (cm) cm.setOption("mode", lang === "python" ? "python" : "null");
   clearErrorLine();
-  if (lang !== "p5") { $("p5View").hidden = true; $("p5View").srcdoc = ""; $("svgView").hidden = false; }
-  setCode(code ?? state.sources[lang] ?? (lang === "processing" ? PDE_TEMPLATE : lang === "p5" ? P5_TEMPLATE
+  if (!Langs.framed(lang)) { $("p5View").hidden = true; $("p5View").srcdoc = ""; $("svgView").hidden = false; }
+  setCode(code ?? state.sources[lang] ?? Langs.template(lang) ?? (lang === "processing" ? PDE_TEMPLATE : lang === "p5" ? P5_TEMPLATE
           : lang === "r" ? R_TEMPLATE : lang === "kotlin" ? KOTLIN_TEMPLATE : (state.examples[0] || {}).source || ""));
   persist();
+  Langs.changed();
 }
 $("lang").onchange = () => { setLang($("lang").value); run(0); };
 // Processing and R run outside the browser (desktop server); their frames come back as PNG in SVG
@@ -2110,6 +2114,7 @@ async function runExternal({ label, cmd, payload, call }) {
       const e = r.sketch_error;
       appendLog(`${e.line ? "Zeile " + e.line + ": " : ""}${e.message}\n`, "err");
       markErrorLine(e.line);
+      Langs.offerMissing(r.missing_libs);
       return;
     }
     Object.assign(state, { svg: r.frames[0].svg, width: r.width, height: r.height, unit: "px",
@@ -2133,7 +2138,7 @@ function runPde() {
       "„Nach plotart“ funktioniert auch hier.</span>";
     return;
   }
-  return runExternal({ label: "Processing", cmd: "pde_run", payload: { frames: parseInt($("pdeFrames").value, 10) || null } });
+  return runExternal({ label: "Processing", cmd: "pde_run", payload: { frames: parseInt($("pdeFrames").value, 10) || null, ...Langs.pdePayload() } });
 }
 const R_TEMPLATE = `# R-Skript – „Ausführen“ startet es mit deinem installierten R.
 # plotart_param("Name", Standard, Min, Max) erzeugt einen Regler, plotart_canvas(Breite, Höhe) die Bildgröße.
@@ -2329,7 +2334,7 @@ const p5state = { specs: [], lastErr: null, recording: false };
 // the document inside the iframe: seed, plotart.param(), error/log forwarding, PNG and WebM export
 const P5_RUNTIME = `
 const __post = (m) => parent.postMessage(Object.assign({ plotartP5: true }, m), "*");
-const __specs = []; let __drawing = false, __timer = null, __rec = null;
+const __specs = []; let __told = false, __drawing = false, __timer = null, __rec = null;
 function __kind(def, min, step) {
   if (typeof def === "boolean") return "bool";
   if (typeof def === "string") return def.startsWith("#") ? "color" : "text";
@@ -2348,14 +2353,15 @@ window.plotart = {
                choices: opts ? opts.map((o) => [String(o), String(o)]) : null,
                min: num ? lo : null, max: num ? hi : null,
                step: num ? (step ?? (kind === "int" ? 1 : (+((hi - lo) / 200).toFixed(6) || 0.001))) : null };
-      __specs.push(spec);
+      __specs.push(spec); __told = false;
     }
-    if (__drawing) spec.live = true;
-    clearTimeout(__timer);
-    __timer = setTimeout(() => __post({ type: "params", specs: __specs }), 60);
+    if (__drawing && !spec.live) { spec.live = true; __told = false; }
+    // tell the Studio only about news: draw() asks 60 times a second and would postpone the message forever
+    if (!__told) { __told = true; clearTimeout(__timer); __timer = setTimeout(() => __post({ type: "params", specs: __specs }), 60); }
     return name in PLOTART.params ? PLOTART.params[name] : def;
   },
 };
+addEventListener("load", () => setTimeout(() => { if (!__specs.length) __post({ type: "params", specs: [] }); }, 80));
 window.onerror = (msg, src, line) => { __post({ type: "error", message: String(msg), line: line ? line - PLOTART.line0 : null }); };
 window.addEventListener("unhandledrejection", (e) => __post({ type: "error", message: String(e.reason) }));
 for (const k of ["log", "info", "warn", "error"]) {
@@ -2368,7 +2374,7 @@ for (const k of ["log", "info", "warn", "error"]) {
 addEventListener("message", (e) => {
   const m = e.data || {}, c = document.querySelector("canvas");
   if (m.type === "set") PLOTART.params[m.name] = m.value;
-  else if (m.type === "png" && c) __post({ type: "png", url: c.toDataURL("image/png") });
+  else if (m.type === "png" && c) __post({ type: "png", url: window.__shot ? window.__shot() : c.toDataURL("image/png") });
   else if (m.type === "rec" && c && m.on && !__rec) {
     const type = ["video/webm;codecs=vp9", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
     const chunks = [];
@@ -2405,7 +2411,7 @@ async function p5Library() {
   }
   return P5_LIB;
 }
-function p5Doc(code, lib) {
+function p5Doc(code, lib, extras = { libs: "", hooks: "" }) {        // extras: Erweiterungen und Dateien, langs.js
   const close = "</" + "script>";
   const before = [
     "<!DOCTYPE html><html><head><meta charset=\"utf-8\">",
@@ -2413,18 +2419,18 @@ function p5Doc(code, lib) {
     "canvas{display:block;width:100%!important;height:100%!important}</style>",
     "<script>const PLOTART = __SETUP__;" + P5_RUNTIME + close,
     "<script>" + lib + close,
-    "<script>" + P5_HOOKS + close,
+    extras.libs, "<script>" + P5_HOOKS + close, extras.hooks,
     "</head><body><script>",
   ].join("\n") + "\n";
   const line0 = before.split("\n").length - 1;           // lines in front of the user's code
   const setup = JSON.stringify({ seed: state.seed, params: state.params, line0 });
-  return before.replace("__SETUP__", setup) + code.replace(/<\/script/gi, "<\\/script") + "\n" + close + "</body></html>";
+  return before.replace("__SETUP__", () => setup) + code.replace(/<\/script/gi, "<\\/script") + "\n" + close + "</body></html>";
 }
 
 async function runP5() {
   persist();
-  let lib;
-  try { lib = await p5Library(); }
+  let lib, extras;
+  try { lib = await p5Library(); extras = await Langs.p5Extras(getCode()); }
   catch (e) { $("console").innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
   p5state.lastErr = null;
   clearErrorLine();
@@ -2433,7 +2439,7 @@ async function runP5() {
   $("p5View").hidden = false;
   fitSheet();                          // the sheet needs a size – a 0×0 iframe gets no animation frames
   $("console").innerHTML = "";
-  $("p5View").srcdoc = p5Doc(getCode(), lib);
+  $("p5View").srcdoc = p5Doc(getCode(), lib, extras);
   $("status").innerHTML = `<span>p5.js</span><span>Seed <b>${state.seed}</b></span>`;
   $("seed").value = state.seed; updateConcept(""); showFeatures({}); $("exp3d").hidden = true;
 }
@@ -2442,6 +2448,7 @@ function p5Post(msg) { const w = $("p5View").contentWindow; if (w) w.postMessage
 window.addEventListener("message", (e) => {
   if (e.source !== $("p5View").contentWindow || !e.data || !e.data.plotartP5) return;
   const m = e.data;
+  if (Langs.message(m)) return;
   if (m.type === "params") { p5state.specs = m.specs; buildParams(m.specs); }
   else if (m.type === "log") appendLog(m.text + "\n", m.level === "error" || m.level === "warn" ? "err" : "");
   else if (m.type === "error") {
@@ -2451,11 +2458,12 @@ window.addEventListener("message", (e) => {
     appendLog(`${m.line ? "Zeile " + m.line + ": " : ""}${m.message}\n`, "err");
     markErrorLine(m.line);
   } else if (m.type === "frame") {
+    $("sheet").classList.remove("stale");
     if (m.w !== state.width || m.h !== state.height) {
       Object.assign(state, { width: m.w, height: m.h, unit: "px" });
       fitSheet();
     }
-    $("status").innerHTML = `<span>p5.js</span><span>Leinwand <b>${m.w} × ${m.h} px</b></span>` +
+    $("status").innerHTML = `<span>${Langs.label(state.lang)}</span>${Langs.status()}<span>Leinwand <b>${m.w} × ${m.h} px</b></span>` +
       (m.looping || m.frame > 1 ? `<span>Bild <b>${m.frame}</b>${m.looping ? "" : " (angehalten)"}</span>` : "<span>Standbild</span>") +
       `<span>Seed <b>${state.seed}</b></span>`;
   } else if (m.type === "png") {
@@ -2574,7 +2582,7 @@ $("rarityResult").onclick = (e) => {
 };
 
 // ================================================================== data files (stage 4)
-const ASSET_SNIPPETS = { png: "load_image", jpg: "load_image", jpeg: "load_image", gif: "load_image", webp: "load_image",
+const ASSET_SNIPPETS = { stl: "load_mesh", obj: "load_mesh", off: "load_mesh", png: "load_image", jpg: "load_image", jpeg: "load_image", gif: "load_image", webp: "load_image",
   bmp: "load_image", tif: "load_image", tiff: "load_image", csv: "load_csv", json: "load_json", txt: "load_text",
   svg: "load_svg", wav: "load_audio", mp3: "load_audio", ogg: "load_audio", flac: "load_audio", m4a: "load_audio" };
 async function refreshAssets() {
@@ -2645,6 +2653,7 @@ if (DESKTOP) {
     state.p5Examples = ex.p5 || [];
     state.rExamples = ex.r || [];
     state.kotlinExamples = ex.kotlin || [];
+    Langs.examples = ex.more || {};
     state.reference = ref.reference;
   } catch (e) {
     $("loadingMsg").textContent = "Fehler beim Laden: " + e.message;
@@ -2665,7 +2674,7 @@ if (DESKTOP) {
     } catch (e) { state.file = null; }
   }
   state.sources = saved.sources || {};
-  if (["processing", "p5", "r", "kotlin"].includes(saved.lang)) { state.sources.python = src; setLang(saved.lang, null, true); }
+  if (["processing", "p5", "r", "kotlin"].includes(saved.lang) || Langs.has(saved.lang)) { state.sources.python = src; setLang(saved.lang, null, true); }
   else setCode(src);
   updateFileLabel();
   run(0);

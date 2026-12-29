@@ -148,7 +148,7 @@ window.PLOTART_BACKEND = (() => {
 
 def python_files() -> dict[str, str]:
     files = {}
-    for path in sorted([*PKG.rglob("*.py"), PKG / "CHANGELOG.md", PKG / "sketch/hershey.json", PKG / "machines/player.html", *PKG.glob("languages/examples/*.pde"), *PKG.glob("languages/examples/*.js"), *PKG.glob("languages/examples/*.R"), *PKG.glob("languages/examples/*.kt")]):
+    for path in sorted([*PKG.rglob("*.py"), PKG / "CHANGELOG.md", PKG / "sketch/hershey.json", PKG / "machines/player.html", *(p for e in ("pde", "js", "R", "kt", "scad", "cpp") for p in PKG.glob(f"languages/examples/*.{e}"))]):
         if "__pycache__" in path.parts:
             continue
         files[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")
@@ -225,7 +225,7 @@ def build(out: Path, pyodide_url: str) -> Path:
         html = html.replace("</head>", "\n".join(head) + "\n</head>", 1)
         (out / dst).write_text(html, encoding="utf-8")
     shutil.copy2(STATIC / "ausgabe.html", out / "ausgabe.html")    # output window: no Python needed
-    for name in ("nodes.js", "nodes.css", "studio.css", "ui.js", "machines.js", "icons.svg", "LIZENZEN.txt"):
+    for name in ("nodes.js", "nodes.css", "studio.css", "ui.js", "machines.js", "langs.js", "figuren.js", "viewer3d.js", "icons.svg", "LIZENZEN.txt"):
         shutil.copy2(STATIC / name, out / name)
     for folder in ("fonts", "thumbs"):                             # typefaces, preview images of the gallery
         shutil.copytree(STATIC / folder, out / folder, dirs_exist_ok=True)
