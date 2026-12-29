@@ -1,0 +1,45 @@
+name: Windows-App
+
+# baut den Installer und probiert ihn auf einem echten Windows aus; aufgerufen von pages.yml
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "8.0.x"
+      - run: pip install pefile playwright Pillow
+      - name: Inno Setup
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Installer bauen
+        run: python desktop/build.py
+      - name: Installer hochladen
+        uses: actions/upload-artifact@v5
+        with:
+          name: plotart-setup
+          path: desktop/build/plotart-setup.exe
+          compression-level: 0
+          retention-days: 30
+      - name: Installieren, bedienen, aktualisieren, deinstallieren
+        run: python -u desktop/test_app.py desktop/build/plotart-setup.exe bilder
+      - name: Bilder vom Test
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: windows-app-bilder
+          path: bilder
+          if-no-files-found: ignore
+          retention-days: 14

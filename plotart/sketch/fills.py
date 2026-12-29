@@ -63,16 +63,16 @@ class _Inside:
         return sorted(out)
 
 
-def clip_inside(path, rings) -> list:
-    """The parts of a polyline that lie inside the rings."""
-    test, out, cur = _Inside(rings), [], []
+def clip_inside(path, rings, outside: bool = False) -> list:
+    """The parts of a polyline that lie inside the rings (or outside). rings may be a prepared _Inside."""
+    test, out, cur = rings if isinstance(rings, _Inside) else _Inside(rings), [], []
     for a, b in zip(path, path[1:]):
         marks = [0.0, *test.cuts(a, b), 1.0]
         for t0, t1 in zip(marks, marks[1:]):
             if t1 - t0 < 1e-9:
                 continue
             p, q = ((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in (t0, t1))
-            if test((p[0] + q[0]) / 2, (p[1] + q[1]) / 2):
+            if test((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) != outside:
                 if not cur:
                     cur = [p]
                 cur.append(q)
@@ -84,21 +84,65 @@ def clip_inside(path, rings) -> list:
     return out
 
 
-def _joined(lines, rings, spacing):
-    """Neighbouring hatch lines become one zigzag stroke if the way between them stays inside."""
+def step_inside(p, q, d):
+    """From p towards q by d, at most half the way."""
+    n = math.dist(p, q)
+    k = min(0.5, d / n) if n else 0.0
+    return p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k
+
+
+def passable(test, tip, before, start, after, slack) -> bool:
+    """May the pen go from tip straight to start? Both lie on the outline, so the way is judged a little further inside:
+    a link that runs along the edge, or leaves the shape by less than slack, is fine."""
+    a, b = step_inside(tip, before, slack), step_inside(start, after, slack)
+    return not test.cuts(a, b) and test((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+
+
+def _joined(lines, rings, spacing, angle):
+    """Hatch lines of neighbouring rows become zigzag strokes wherever the way between them stays inside.
+
+    Every row may consist of many pieces (holes, several shapes); each piece goes on with the closest stroke.
+    """
     if not lines:
         return []
-    test, out = _Inside(rings), []
-    cur = [*lines[0]]
-    for a, b in lines[1:]:
-        gap = math.dist(cur[-1], a)
-        if gap <= 2.5 * spacing and not test.cuts(cur[-1], a) \
-                and test((cur[-1][0] + a[0]) / 2, (cur[-1][1] + a[1]) / 2):
-            cur += [a, b]
-        else:
-            out.append(cur)
-            cur = [a, b]
-    return out + [cur]
+    test, reach = _Inside(rings), 6 * spacing
+    c, s = math.cos(angle), math.sin(angle)
+
+    def slot(p):
+        return math.floor((p[0] * c + p[1] * s) / reach)
+
+    rows, last = [], None
+    for a, b in lines:
+        v = a[1] * c - a[0] * s
+        if last is None or abs(v - last) > spacing / 2:
+            rows.append([])
+            last = v
+        rows[-1].append((a, b))
+    done, active, before = [], [], None
+    for row in rows:
+        v = row[0][0][1] * c - row[0][0][0] * s
+        if before is not None and abs(v - before) > 1.5 * spacing:         # an empty row lies between
+            done += active
+            active = []
+        before = v
+        tips: dict[int, list[int]] = {}
+        for i, stroke in enumerate(active):
+            tips.setdefault(slot(stroke[-1]), []).append(i)
+        links = sorted((math.dist(active[i][-1], piece[end]), i, j, end) for j, piece in enumerate(row) for end in (0, 1)
+                       for k in (-1, 0, 1) for i in tips.get(slot(piece[end]) + k, ()))
+        used, took = set(), {}
+        for d, i, j, end in links:
+            if d > reach:
+                break
+            start = row[j][end]
+            if i in used or j in took or not passable(test, active[i][-1], active[i][-2], start, row[j][1 - end], spacing / 4):
+                continue
+            used.add(i)
+            took[j] = active[i]
+            active[i] += [start, row[j][1 - end]]
+        done += [stroke for i, stroke in enumerate(active) if i not in used]
+        active = [took.get(j) or [a, b] for j, (a, b) in enumerate(row)]
+    return done + active
 
 
 def _inset(lines, d):
@@ -130,7 +174,7 @@ def fill_paths(rings, style: str = "schraffur", spacing: float = 1.0, angle: flo
         out = []
         for a in ((angle,) if style == "schraffur" else (angle, angle + 90)):
             lines = _inset(hatch_lines(rings, spacing, math.radians(a)), inset)
-            out += _joined(lines, rings, spacing)
+            out += _joined(lines, rings, spacing, math.radians(a))
         return out
     if style == "spirale":
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2

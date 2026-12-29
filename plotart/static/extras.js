@@ -115,7 +115,7 @@ window.Extras = (() => {
   }
 
   // ================================================================== Rezept im Bild (Format: plotart/sketch/recipe.py)
-  const KEY = "plotart", LANGS = { python: 1, p5: 1, processing: 1, r: 1, kotlin: 1, hydra: 1, openscad: 1, openframeworks: 1 };
+  const KEY = "plotart", LANGS = { python: 1, p5: 1, processing: 1, r: 1, kotlin: 1, hydra: 1, openscad: 1, openframeworks: 1, typescript: 1, three: 1 };
   const SIGN = [137, 80, 78, 71, 13, 10, 26, 10];
   const recipeOn = () => store("plotart-recipe") !== false;
   let crcTable = null;

@@ -50,14 +50,14 @@ self.onmessage = async (e) => {
         if (/load_image|webcam\(|create_image|to_image\(|capture\(|pixel_sort\(|channel_shift\(|slice_shift\(|jpeg_glitch\(|data_glitch\(|Datamosh\(|noise_smear\(|SlitScan\(|stipple\(|snapshot\(|apply_shader|filter\(|load_svg|draw_svg|text_paths|text_shape/.test(source)) {
           await py.loadPackage("pillow", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
-        if (/reaction_diffusion\(|mandelbrot\(|julia\(|newton_fractal\(|Physarum\(|ParticleLife\(|PrimordialParticles\(|Lenia\(|SmoothLife\(|Lightning\(|Fluid\(|minimal_surface\(|metaballs\(|isosurface\(|SurfaceGrowth\(|PhaseSeparation\(|Photogram\(|InkPaper\(|surface_points\(|glass_lights\(|pixel_sort\(|channel_shift\(|slice_shift\(|jpeg_glitch\(|data_glitch\(|Datamosh\(|noise_smear\(|SlitScan\(|stipple\(|domain_coloring\(|domain_warp\(|density\(|colorize\(/.test(source)) {
+        if (/reaction_diffusion\(|mandelbrot\(|julia\(|newton_fractal\(|Physarum\(|ParticleLife\(|PrimordialParticles\(|Lenia\(|SmoothLife\(|Automaton\(|Automaton3D\(|FallingSand\(|sandpile\(|Snowflake\(|voxel_mesh\(|Terrain\(|planet_image\(|Lightning\(|Fluid\(|minimal_surface\(|metaballs\(|isosurface\(|SurfaceGrowth\(|PhaseSeparation\(|Photogram\(|InkPaper\(|surface_points\(|glass_lights\(|pixel_sort\(|channel_shift\(|slice_shift\(|jpeg_glitch\(|data_glitch\(|Datamosh\(|noise_smear\(|SlitScan\(|stipple\(|domain_coloring\(|domain_warp\(|density\(|colorize\(/.test(source)) {
           await py.loadPackage("numpy", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
         if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry|fill_lines\(/.test(source)) {
           await py.loadPackage("shapely", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
         }
         // GPU particles: numpy, and the graphics card must be requested before the (synchronous) sketch runs
-        if (/gpu_?(particles|info)|fractal_?(form|cloud)/i.test(source)) {
+        if (/gpu_?(particles|info)|fractal_?(form|cloud)|_galaxy/i.test(source)) {
           gpu = true;
           await py.loadPackage("numpy", { messageCallback: (msg) => self.postMessage({ progress: msg }) });
           await py.runPythonAsync("from plotart.sketch import gpu as _gpu; await _gpu.prepare()");
@@ -148,7 +148,7 @@ window.PLOTART_BACKEND = (() => {
 
 def python_files() -> dict[str, str]:
     files = {}
-    for path in sorted([*PKG.rglob("*.py"), PKG / "CHANGELOG.md", PKG / "sketch/hershey.json", PKG / "machines/player.html", *(p for e in ("pde", "js", "R", "kt", "scad", "cpp") for p in PKG.glob(f"languages/examples/*.{e}"))]):
+    for path in sorted([*PKG.rglob("*.py"), PKG / "CHANGELOG.md", PKG / "sketch/hershey.json", PKG / "machines/player.html", *(p for e in ("pde", "js", "R", "kt", "scad", "cpp", "ts") for p in PKG.glob(f"languages/examples/*.{e}"))]):
         if "__pycache__" in path.parts:
             continue
         files[path.relative_to(ROOT).as_posix()] = path.read_text(encoding="utf-8")

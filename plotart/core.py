@@ -34,7 +34,7 @@ class Drawing:
         self.pen_width = float(pen_width)
         self.layers: dict[int, list[Path]] = {}
         self.colors: dict[int, str] = {1: "#1f5fbf", 2: "#d2412f"}
-        self.meta: dict = {}
+        self.meta: dict = {}             # "paper": colour of the sheet, for previews
 
     # --- geometry of the sheet -------------------------------------------------
     @property

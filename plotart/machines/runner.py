@@ -24,6 +24,7 @@ class PlotRunner:
         self.job, self.port, self.mode = job, port, mode
         self.driver = driver
         self.state, self.message, self.layer = "bereit", "", 0
+        self.stroke = 0                        # strokes of this pen that are finished
         self.changed = threading.Condition()
         self.resume_flag = threading.Event()
         self.stop_flag = threading.Event()
@@ -91,8 +92,14 @@ class PlotRunner:
         return {"state": self.state, "message": self.message, "progress": round(part, 4),
                 "seconds_left": round(left, 1), "time_left": clock(left), "layer": self.layer,
                 "layer_name": self.job.layers[self.layer].name, "color": self.job.layers[self.layer].color,
+                "pen": self.job.layers[self.layer].number, "line": self.next_line(),
                 "position": [round(c, 2) for c in d.pos] if d else None, "machine": self.job.machine.key,
                 "version": d.version if d else "", "confirm": self.confirm_word, "mode": self.mode}
+
+    def next_line(self) -> int:
+        """Number of the line at which a new job could go on (first_line), counted from 1."""
+        la = self.job.layers[self.layer]
+        return min(self.stroke, len(la.paths) - 1) + la.first + 1
 
     # ------------------------------------------------------------- the thread
     def _set(self, state: str, message: str = ""):
@@ -169,7 +176,7 @@ class PlotRunner:
     def _draw(self, d: Driver):
         job, m = self.job, self.job.machine
         for i, la in enumerate(job.layers):
-            self.layer = i
+            self.layer, self.stroke = i, 0
             if i and m.tool == "stift":
                 d.settle()
                 self._hold("stiftwechsel", f"Bitte {la.name} ({la.color}) einsetzen")
@@ -183,6 +190,7 @@ class PlotRunner:
                 if draws:
                     d.pen(False)
                     self.done += 2 * m.pen_time
+                    self.stroke += 1
                 pos = pts[-1]
             d.end_layer()
             self._speed = m.travel_speed

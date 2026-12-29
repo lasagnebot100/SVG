@@ -62,11 +62,13 @@ def sketch_plotter(req: dict) -> dict:
 
 
 def plot_options(req: dict) -> dict:
-    """Everything a dialog for machines offers: devices, fill styles, single-line fonts."""
+    """Everything a dialog for machines offers: devices, fill styles, single-line fonts, sets of pens."""
     from .machines.profiles import MACHINES
     from .sketch.fills import STYLES
+    from .sketch.pens import PEN_SETS
     from .sketch.strokefont import fonts
-    return {"machines": [m.to_json() for m in MACHINES.values()], "fills": STYLES, "fonts": fonts()}
+    return {"machines": [m.to_json() for m in MACHINES.values()], "fills": STYLES, "fonts": fonts(),
+            "pen_sets": [p.to_json() for p in PEN_SETS.values()]}
 
 
 def sketch_plot(req: dict) -> dict:
@@ -182,7 +184,8 @@ def sketch_examples(req: dict) -> dict:
     return {"examples": list_examples(), "pde": language_examples(".pde"), "p5": language_examples(".js"),
             "r": language_examples(".R"), "kotlin": language_examples(".kt"),
             "more": {"hydra": language_examples(".hydra.js"), "openscad": language_examples(".scad"),
-                     "openframeworks": language_examples(".cpp")}}
+                     "openframeworks": language_examples(".cpp"),
+                     "typescript": language_examples(".ts"), "three": language_examples(".three.js")}}
 
 
 def scad_prepare(req: dict) -> dict:
