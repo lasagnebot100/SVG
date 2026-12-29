@@ -5,7 +5,7 @@ plotart ist ein Werkzeug für **generative und algorithmische Kunst** in Python.
 - Export als PNG, SVG, Video, 3D, Blender und Web-Seite,
 - Plotter-Export als Zusatz-Feature.
 
-Version 1.29.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
+Die aktuelle Version steht in `plotart/__init__.py`, ihr Inhalt in **`plotart/CHANGELOG.md`**. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
 
 ## Vorgaben des Nutzers (immer einhalten)
 
@@ -34,6 +34,14 @@ Version 1.29.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsüb
 - Nach dem Push den GitHub-Actions-Lauf prüfen (`.github/workflows/pages.yml`):
   - Jobs: build, compat 3.11/3.13 (mit Mesa-OpenGL für Shader-Tests), blender, deploy.
 
+## Versionen (Vorgabe des Nutzers: immer dokumentieren, was neu ist)
+
+- **Eine Quelle:** `plotart/CHANGELOG.md` speist „Was ist neu“ im Studio (rechts unten auf die Version klicken) und die Versionen auf GitHub. Keine zweite Liste anlegen.
+- **Bei jeder Änderung,** die man im Programm bemerkt: eine Zeile in `docs/neu/<thema>.md`, verständlich für Nutzer (Aufbau in `docs/neu/LIESMICH.md`).
+- **Nummern:** 2.x.0 für neue Funktionen, 2.0.x nur für Korrekturen, 3.0.0 für einen großen Schritt. Die Nummer vergibt nur, wer zusammenführt. Parallele Branches lassen sie unverändert.
+- **Neue Version:** `python tools/release.py 2.1.0 "Titel"` sammelt `docs/neu/`, schreibt den Eintrag und die Nummer. Die Nummer steht nur in `plotart/__init__.py`.
+- **GitHub:** Nach der Übernahme in `main` legt der Workflow aus demselben Eintrag die Version (`v2.1.0`) an, wenn alle Prüfungen bestanden sind.
+
 ## Befehle
 
 ```bash
@@ -54,7 +62,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
   - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, emergence.py, databend.py, rigid.py, lettering.py, compose.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–162`, `170–175`, `180–185` (frei: 118, 119, 125–129, 163–169, 176–179): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–162`, `170–175`, `180–185` (frei: 118, 119, 125–129, 163–169, 176–179; vergeben: 163–169 Alltag, 186–199 Studio schneller, 200–219 Sprachen, 220–239 andere Programme, 240–249 Kunstdruck): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/`** – das Studio:
