@@ -174,7 +174,7 @@ PROGRAMS: dict[str, dict] = {
     "openframeworks": {"name": "openFrameworks", "use": "C++-Skizzen. Unter Windows die Fassung für „msys2“ laden und nach C:\\ entpacken",
                        "check": _openframeworks, "winget": None, "url": "https://openframeworks.cc/download/"},
     "msys2": {"name": "MSYS2", "use": "gehört zu openFrameworks unter Windows", "check": _msys, "winget": "MSYS2.MSYS2", "url": "https://www.msys2.org", "only": "win32"},
-    "touchdesigner": {"name": "TouchDesigner", "use": "Live-Verbindung mit TouchDesigner, eingerichtet unter „Verbinden“",
+    "touchdesigner": {"name": "TouchDesigner", "use": "Live-Verbindung mit TouchDesigner, eingerichtet unter „Verbindungen“",
                       "check": _simple(_touchdesigner, "TouchDesigner"), "winget": None, "url": "https://derivative.ca/download"},
 }
 
