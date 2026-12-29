@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "plotart" / "static"
 PAGES = ("studio.html", "generators.html", *sorted(p.name for p in STATIC.glob("*.js")))
 SCRIPTS = PAGES[2:]
+STUDIO = [name for name in SCRIPTS if not name.startswith("lernen")]       # lernen.js belongs to the page lernen.html
 
 
 def text(name):
@@ -46,7 +47,8 @@ class Served(unittest.TestCase):
 
     def test_static_files(self):
         for path, kind in (("/", "text/html"), ("/studio.css", "text/css"), ("/icons.svg", "image/svg+xml"),
-                           ("/generatoren", "text/html"), ("/thumbs/01_erste_schritte.webp", "image/webp")):
+                           ("/generatoren", "text/html"), ("/lernen", "text/html"), ("/kurse.json", "application/json"),
+                           ("/fehler.json", "application/json"), ("/kurse/plotter.webp", "image/webp"), ("/thumbs/01_erste_schritte.webp", "image/webp")):
             status, got, body = self.get(path)
             self.assertEqual((status, got), (200, kind), path)
             self.assertTrue(body, path)
@@ -79,9 +81,14 @@ class Consistency(unittest.TestCase):
         html = text("studio.html")
         ids = re.findall(r'\bid="([\w-]+)"', html)
         self.assertEqual(len(ids), len(set(ids)), "doppelte id")
-        used = set(re.findall(r'(?<![\w.])\$\("([\w-]+)"\)', html + "".join(map(text, SCRIPTS))))
-        made = re.findall(r'(?:\bid=|\.id = )"([\w-]+)"', "".join(map(text, SCRIPTS)))      # built by the scripts themselves
+        used = set(re.findall(r'(?<![\w.])\$\("([\w-]+)"\)', html + "".join(map(text, STUDIO))))
+        made = re.findall(r'(?:\bid=|\.id = )"([\w-]+)"', "".join(map(text, STUDIO)))      # built by the scripts themselves
         self.assertEqual(used - set(ids) - set(made), set())
+
+    def test_ids_of_the_course_page_exist(self):
+        html, js = text("lernen.html"), text("lernen.js") + text("fehler.js")
+        have = set(re.findall(r'\bid="([\w-]+)"', html + js))
+        self.assertEqual(set(re.findall(r'(?<![\w.])\$\("([\w-]+)"\)', text("lernen.js"))) - have, set())
 
     def test_no_function_is_defined_twice(self):
         """Classic scripts share one namespace: a second definition silently replaces the first."""
