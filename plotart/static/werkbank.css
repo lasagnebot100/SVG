@@ -59,3 +59,10 @@ body.editing #svgView [data-c] { cursor: move; } body.editing #svgView [data-c]:
 .tunerow .key { min-width: 120px; } .tunerow.snip2 { display: grid; grid-template-columns: 1fr 26px; padding: 10px 0; }
 .tunerow textarea { grid-column: 1 / -1; padding: 9px 11px; border: 1px solid var(--line2); border-radius: 7px; background: var(--code-bg); color: var(--ink); font: 12px/1.55 var(--mono); resize: vertical; }
 .tunebox .acts { display: flex; gap: 8px; }
+
+/* Code läuft mit (codesync.js) */
+.cm-sync { background: var(--accent); color: var(--on-accent) !important; border-radius: 3px; box-shadow: 0 2px var(--accent), 0 -2px var(--accent); }
+.cm-sync.fade { animation: cm-sync-out .7s ease-out forwards; }
+@keyframes cm-sync-out { to { background: transparent; box-shadow: 0 2px transparent, 0 -2px transparent; } }
+.cm-sync-at { background: var(--accent-soft); border-radius: 3px; box-shadow: 0 2px var(--accent-soft), 0 -2px var(--accent-soft); }
+@media (prefers-reduced-motion: reduce) { .cm-sync.fade { animation: none; } }

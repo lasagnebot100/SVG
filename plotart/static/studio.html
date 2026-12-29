@@ -563,6 +563,7 @@
 <script src="extras.js"></script>
 <script src="inputs.js"></script>
 <script src="course.js"></script>
+<script src="codesync.js"></script>
 <script src="werkbank.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -615,12 +616,13 @@ const state = { seed: 1, params: {}, specs: [], live: true, svg: "", width: 800,
 
 function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
 function persist() {
+  CodeSync.mirror();                             // was sich rechts geändert hat, steht auch links im Code
   try {
     state.sources[state.lang] = getCode();
     Extras.noteState();
     localStorage.setItem(STORE, JSON.stringify({ source: state.sources.python ?? getCode(), seed: state.seed,
       params: state.params, live: state.live, file: state.file, keys: state.keys,
-      lang: state.lang, sources: state.sources, works: state.works, time: Date.now() }));
+      lang: state.lang, base: CodeSync.bases(), sources: state.sources, works: state.works, time: Date.now() }));
   } catch (e) {}
   Werkbank.noteState();
 }
@@ -640,7 +642,7 @@ function setCode(src, keep = false) {
   silent = false;
   // building blocks stored in the sketch? → node view; another sketch → its own undo
   const same = NodeEditor.codeLoaded(src) || keep;
-  if (!same) Extras.resetUndo();
+  if (!same) { CodeSync.reset(); Extras.resetUndo(); }
   Werke.fresh(src, same);
 }
 
@@ -683,8 +685,8 @@ function hintApi(editor) {
 }
 
 let codeTimer = null;
-function onCodeChange() {
-  if (silent) return;
+function onCodeChange(editor, change) {
+  if (silent || CodeSync.edited(change)) return;             // vom Regler geschrieben: der rechnet selbst neu
   clearErrorLine();
   persist();
   updateFileLabel();
@@ -985,8 +987,9 @@ function takeFrames(frames) { for (const f of frames) { anim.frames.push(f); ani
 async function bufferFull(gen) {
   while (gen === anim.gen && anim.seekTo == null && anim.cost < 700 / anim.fps && anim.frames.length - anim.cur > 120) await new Promise(r => setTimeout(r, 120));
   if (gen !== anim.gen) return true;
-  if (anim.bytes < 400e6) return false;
-  appendLog("Vorschau-Puffer voll (400 MB) – für die ganze Animation bitte exportieren.\n", "muted");
+  const limit = (navigator.deviceMemory || 4) >= 8 ? 900 : 400;
+  if (anim.bytes < limit * 1e6) return false;
+  appendLog(`Vorschau-Puffer voll (${limit} MB) – für die ganze Animation bitte exportieren.\n`, "muted");
   anim.total = anim.frames.length; $("tlScrub").max = anim.total - 1; anim.done = anim.failed = true; updateTimeline();
   return true;
 }
@@ -1136,6 +1139,7 @@ function fmtVal(p, v) {
 }
 
 function buildParams(specs) {
+  specs = CodeSync.settle(specs, state.specs);
   const sig = JSON.stringify(specs);
   if (sig === state.specSig) return;          // unchanged → keep the DOM (slider focus)
   state.specSig = sig;
@@ -1202,6 +1206,8 @@ function buildParams(specs) {
       input = document.createElement("input"); input.type = "text"; input.value = value; input.onchange = () => set(input.value);
     }
     if (input) wrap.appendChild(input);
+    wrap.onpointerenter = () => CodeSync.point("param", p.name);           // zeigt links die Stelle im Code
+    wrap.onpointerleave = () => CodeSync.point("param", p.name, false);
     if (p.help) { const h = document.createElement("div"); h.className = "help"; h.textContent = p.help; wrap.appendChild(h); }
     box.appendChild(wrap);
     if (p.kind === "int" || p.kind === "float") renderKeys(p.name);
@@ -1861,6 +1867,7 @@ async function refreshFiles() {
 
 // Beispiele und Vorlagen, an denen nichts verändert ist, darf man ohne Rückfrage verlassen
 function untouched(src = getCode()) {
+  src = CodeSync.plain(src);                      // nur an Reglern gedreht zählt nicht als eigener Code
   return !src.trim() || src === starter(state.lang) || Object.values(TEMPLATES).includes(src) || allExamples().some(e => e.source === src);
 }
 async function confirmDiscard() {
@@ -2555,7 +2562,7 @@ function runKotlin() {
     const timer = setInterval(show, 1500);
     show();
     try {
-      return await backend.call("kotlin_run", { source: getCode(), seed: state.seed, params: state.params,
+      return await backend.call("kotlin_run", { source: CodeSync.plain(), seed: state.seed, params: state.params,
                                                 frames: parseInt($("pdeFrames").value, 10) || null });
     } finally { open = false; clearInterval(timer); }
   } });
@@ -3036,6 +3043,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
   state.sources = saved.sources || {}; state.works = saved.works || {};
   if (["processing", "p5", "r", "kotlin"].includes(saved.lang) || Langs.has(saved.lang)) { state.sources.python = src; setLang(saved.lang, null, true); }
   else setCode(src);
+  CodeSync.reset(saved.base);
   updateFileLabel();
   run(0);
   loadFavorites();

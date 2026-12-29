@@ -404,7 +404,7 @@ window.Werkbank = (() => {
       b("line", "code-xml", "Zum Code", "Zur Zeile im Editor springen") + b("copy", "copy", "Duplizieren", "Verdoppeln (Strg/⌘ + D)") + b("del", "trash-2", "Löschen", "Löschen (Entf)");
     else if (h) html = `<b>${esc(h.name)}</b><small>${h.points[editor.sel.index]?.map(v => fmtNum(v)).join(" / ") || ""}</small>` +
       (h.many && h.points.length > 2 ? b("del", "trash-2", "Punkt löschen", "Diesen Punkt entfernen (Entf)") : "") +
-      (h.name in state.params ? b("bake", "code-xml", "In den Code", "Die verschobenen Punkte als neue Ausgangswerte eintragen") + b("reset", "rotate-ccw", "Zurücksetzen", "Zurück auf die Werte im Code") : "");
+      (h.name in state.params ? (CodeSync.has(h.many ? "handles" : "handle", h.name) ? "" : b("bake", "code-xml", "In den Code", "Die verschobenen Punkte als neue Ausgangswerte eintragen")) + b("reset", "rotate-ccw", "Zurücksetzen", "Zurück auf die Werte im Code") : "");
     else html = `<span>${n ? "Punkte oder Formen mit der Maus ziehen" : "Form anklicken und ziehen"}</span>`;
     bar.innerHTML = html + `<button class="btn small primary" data-do="done" title="Fertig (E oder Esc)">Fertig</button>`;
     UI.nameButtons(bar);
@@ -597,7 +597,7 @@ window.Werkbank = (() => {
   }
   function patchLayer(name, patch, soon) {
     const s = layerSet(), own = layers.find(l => l.name === name)?.own || {}, v = { ...s.set[name], ...patch };
-    if (!v.hidden) delete v.hidden;
+    if (!v.hidden && own.visible !== false) delete v.hidden;
     if (v.opacity === own.opacity) delete v.opacity;
     if (v.blend === own.blend) delete v.blend;
     s.set[name] = v; writeLayers(s, soon);
@@ -606,7 +606,7 @@ window.Werkbank = (() => {
     const doc = state.file || titleOf(getCode());
     if (doc !== layerOf) { locked.clear(); layerOf = doc; }
     const sig = JSON.stringify([list, state.params[LAY], [...locked]]), box = $("layList");
-    layers = list;
+    layers = list = list.map(l => ({ ...l, own: CodeSync.layerOwn(l.name) || l.own }));      // Ausgangswerte, nicht die gerade von rechts geschriebenen
     if (box.dataset.sig === sig || box.querySelector(".drag, input:active")) return;
     box.dataset.sig = sig;
     $("layEmpty").hidden = list.length > 0; $("layHint").hidden = !list.length; $("layReset").hidden = !state.params[LAY];
@@ -620,10 +620,11 @@ window.Werkbank = (() => {
         <div class="lmore"><div class="field"><label><span>Deckkraft</span><span class="v">${Math.round(l.opacity * 100)} %</span></label><input type="range" min="0" max="100" step="1" value="${Math.round(l.opacity * 100)}" aria-label="Deckkraft von ${esc(l.name)}"></div>
         <div class="field"><label><span>Mischen mit dem, was darunter liegt</span></label><select aria-label="Mischmodus von ${esc(l.name)}">${Object.entries(BLENDS).map(([k, t]) => `<option value="${k}"${k === l.blend ? " selected" : ""}>${t}</option>`).join("")}</select></div></div></div>`);
       row.dataset.name = l.name;
+      row.onpointerenter = () => CodeSync.point("layer", l.name); row.onpointerleave = () => CodeSync.point("layer", l.name, false);
       const [grip, eye, name, lock] = row.querySelectorAll("button"), range = row.querySelector("input");
       eye.onclick = () => patchLayer(l.name, { hidden: l.visible });
       // im Code ausgeblendet (visible=False): das lässt sich nur dort ändern
-      if (!l.visible && l.own?.visible === false) eye.onclick = () => toast(`„${l.name}“ ist im Code ausgeblendet (visible=False)`, 4000);
+      if (!l.visible && l.own?.visible === false && !CodeSync.has("layer", l.name)) eye.onclick = () => toast(`„${l.name}“ ist im Code ausgeblendet (visible=False)`, 4000);
       name.onclick = () => { const on = row.classList.toggle("open"); name.setAttribute("aria-expanded", on); };
       lock.onclick = () => { locked.has(l.name) ? locked.delete(l.name) : locked.add(l.name); if (editor.on) { lockLayers(); editor.sel = null; drawEditor(); } drawLayers(layers); };
       UI.fillRange(range);

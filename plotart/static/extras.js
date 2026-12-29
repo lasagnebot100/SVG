@@ -282,6 +282,7 @@ window.Extras = (() => {
         for (const x of spots) {
           const at = x.index + x[0].length - 1 - x[2].length;
           cm.replaceRange(name, cm.posFromIndex(at), cm.posFromIndex(at + x[2].length));
+          CodeSync.flash("palette:" + at, cm.posFromIndex(at), cm.posFromIndex(at + name.length));
         }
       });
       if (!state.live) run(0);

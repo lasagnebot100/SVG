@@ -39,7 +39,8 @@ const Werke = (() => {
 
   /** Nummer und Art des offenen Werks: „Beispiel Nr. 44 in Python“, „Werk Nr. 7“ */
   function label(src = getCode()) {
-    const lang = names()[state.lang] || state.lang, ex = !state.file && (exampleLists()[state.lang] || []).find(e => e.source === src);
+    const lang = names()[state.lang] || state.lang, own = state.file ? src : CodeSync.plain(src);
+    const ex = !state.file && (exampleLists()[state.lang] || []).find(e => e.source === own);
     if (ex) return `Beispiel Nr. ${UI.nr(ex)} in ${lang}`;
     const nr = state.file && state.numbers?.[state.file];
     return (nr ? `Werk Nr. ${nr}` : state.file ? "Gespeichert" : "Noch nicht gespeichert") + ", " + lang;
@@ -77,12 +78,13 @@ const Werke = (() => {
   const KEEP = ["params", "keys", "seed", "file", "fileMtime", "savedSource"];
   function swap(to, code = null) {
     const works = state.works ||= {};
-    works[state.lang] = Object.fromEntries(KEEP.map(k => [k, state[k]]));
+    works[state.lang] = { ...Object.fromEntries(KEEP.map(k => [k, state[k]])), base: CodeSync.bases() };
     const back = code === null && state.sources[to] != null ? works[to] || {} : {};
     Object.assign(state, { params: back.params || {}, keys: back.keys || {}, seed: back.seed || state.seed, file: back.file || null,
       fileMtime: back.fileMtime || 0, savedSource: back.savedSource ?? null, specSig: null });
     view.scale = null;
     setLang(to, code);
+    CodeSync.reset(back.base);
     updateFileLabel(); persist(); run(0); loadFavorites(); refreshHistory();
   }
   async function translate(to) {

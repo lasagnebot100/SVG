@@ -294,7 +294,7 @@ onmessage = async (e) => {
       let open = true;                         // der erste Bau dauert Minuten: zeigen, was gerade geschieht
       const show = async () => { const s = await backend.call("of_status", {}).catch(() => null); if (open && s && state.lang === "openframeworks") setBusy(true, s.message); };
       const timer = setInterval(show, 1500); show();
-      try { return await backend.call("of_run", { source: getCode(), seed: state.seed, params: state.params, frames: parseInt($("pdeFrames").value, 10) || null }); }
+      try { return await backend.call("of_run", { source: CodeSync.plain(), seed: state.seed, params: state.params, frames: parseInt($("pdeFrames").value, 10) || null }); }
       finally { open = false; clearInterval(timer); }
     } });
   }

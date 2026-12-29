@@ -166,6 +166,7 @@ class Sketch:
         self.input_track = self._param_values.pop("__input__", None) or []
         # layers: name → Layer in order of appearance; the Studio's settings come along as a hidden parameter
         self._layer_set = clean_layers(self._param_values.pop(LAYER_PARAM, None))
+        self._layer_order: list[str] = []        # layer_order() in the code
         self.layers: dict[str, Layer] = {}
         self._layer: Layer | None = None
         self._hid_background = False         # an opaque background() on a hidden layer still clears the frame
@@ -277,15 +278,20 @@ class Sketch:
         self._layer = lay
         return LayerContext(self, before)
 
+    @api("Leinwand")
+    def layer_order(self, *names):
+        """Reihenfolge der Ebenen von unten nach oben: layer_order("Himmel", "Berge", "Vögel"). Schreibt auch das Studio, wenn du Ebenen ziehst."""
+        self._layer_order = [str(n) for n in names]
+
     def arranged(self) -> list:
         """The shapes so far with every layer collected at its place."""
-        return arrange(self.items, self.layers, self._layer_set["order"])
+        return arrange(self.items, self.layers, self._layer_set["order"] or self._layer_order)
 
     def layer_info(self) -> list[dict]:
         """All layers from bottom to top, for the Studio."""
         return [{"name": str(n), "opacity": self.layers[n].opacity, "blend": self.layers[n].blend,
                  "visible": self.layers[n].visible, "own": self.layers[n].own}
-                for n in ordered(self.layers, self._layer_set["order"])]
+                for n in ordered(self.layers, self._layer_set["order"] or self._layer_order)]
 
     def _take_picture(self, scale=None):
         """What filter() and apply_shader() work on as a picture: the current layer, or without one the whole canvas."""
