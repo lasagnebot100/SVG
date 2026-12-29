@@ -758,7 +758,7 @@ def draw():
 | `create_galaxy(n, arms, …)` · `draw_galaxy(g)` | Spiralgalaxie mit Millionen Sternen, Staub und Nebeln; am Prozessor weniger Sterne (braucht numpy) |
 | `galaxy_control(g)` | hindurchfliegen mit Maus und Tastatur, Doppelklick fliegt zu einem Stern |
 | `g.camera(abstand, neigung, winkel)` · `g.turn(dt)` · `g.stars(n, w, h)` | Kamera, Zeit, einzelne Sterne als Punkte für den Plotter |
-| `City(größe, stil, height, harbour)` · `.view(w, h, angle, pitch)` | Stadt mit Häusern, Türmen, Kränen und Schiffen; Stile `"raster"`, `"gewachsen"`, `"stern"` |
+| `City(größe, stil, height, harbour, traffic=…)` · `.view(w, h, angle, pitch, zoom)` | Stadt mit Häusern, Türmen, Kränen, Schiffen, Autos und Straßenbäumen; `zoom` ab 2.3 füllt das Blatt; Stile `"raster"`, `"gewachsen"`, `"stern"` |
 | `Terrain(cols, rows, art)` · `.image()` · `.rivers()` · `.height` | Gelände, in das Regen Täler schneidet: `"gebirge"`, `"insel"`, `"inseln"`, `"huegel"`, `"schlucht"` (numpy) |
 | `planet_image(größe, art, seed=…)` | Planet mit Wolken, Lufthülle und Ringen: `"erde"`, `"wueste"`, `"eis"`, `"lava"`, `"gas"`, `"fremd"` (numpy) |
 | `caves(cols, rows)` · `dungeon(cols, rows)` | Höhlen und Verliese, in denen jeder Raum erreichbar ist |
@@ -778,7 +778,7 @@ for teil in stadt.view(width, height, angle=0.7):
 ```
 
 - **Galaxie steuern** (im Live-Modus): ziehen = umkreisen, Mausrad = näher, W A S D = fliegen, Leertaste und C = hoch und runter, Q und E = rollen, Umschalttaste = schneller, X = Stern loslassen.
-- **Stadt plotten:** `plotart sketch 272 --plotter --hidden-lines` entfernt verdeckte Linien und legt für jede Stiftfarbe eine Ebene an.
+- **Stadt plotten:** `plotart sketch 272 --plotter --hidden-lines` entfernt verdeckte Linien und legt für jede Stiftfarbe eine Ebene an. Der Regler „Ausschnitt“ wechselt zwischen ganzer Insel und blattfüllender Ansicht.
 - **Gehaltene Tasten** in eigenen Skizzen: `if key_is_down("w"):`
 - **Vorbilder:** [Galaxcelerate](https://chrisbenjaminsen.com/labs/galaxcelerate) und [Plotropolis](https://plotropolis.app). Nur die Idee stammt von dort, Code und Gestaltung sind eigenständig.
 - **Quellen:** [Dichtewellen, Lin & Shu 1964](https://doi.org/10.1086/147955) · [Binäre Raumteilung, Fuchs, Kedem & Naylor 1980](https://doi.org/10.1145/965105.807481) · [Flusserosion, Braun & Willett 2013](https://doi.org/10.1016/j.geomorph.2012.10.008) · [Gelände aus Hebung und Erosion, Cordonnier et al. 2016](https://doi.org/10.1111/cgf.12820) · [Priority-Flood, Barnes et al. 2014](https://doi.org/10.1016/j.cageo.2013.04.024)

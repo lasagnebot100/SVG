@@ -122,20 +122,22 @@ class City:
     for teil in stadt.view(width, height, angle=PI / 4): fill("white"); polygon(teil.points) (Linien: teil.closed ist False)
 
     style: "raster", "gewachsen" (schiefe Gassen) oder "stern" (Alleen zur Mitte). height: höchste Häuser,
-    harbour: Anteil Wasser 0 … 0.6, density: wie viele Grundstücke bebaut sind. buildings = {"turm": 2, "park": 0}
+    harbour: Anteil Wasser 0 … 0.6, density: wie viele Grundstücke bebaut sind,
+    traffic: Autos, Laternen und Bäume in den Straßen. buildings = {"turm": 2, "park": 0}
     ändert die Häufigkeit von: haus, block, hochhaus, turm, park, kirche, lager, silo, kran, schiff, container, leuchtturm.
     teil.kind: "wasser", "welle", "boden", "strasse", "park", "wand", "dach", "fenster", "schatten", "ziegel", "baum",
-    "neon", "schiff", "detail". Die Teile kommen von hinten nach vorne.
+    "neon", "schiff", "auto", "detail". Die Teile kommen von hinten nach vorne.
     """
 
-    def __init__(self, size=34, style="raster", height=9.0, harbour=0.3, density=0.92, buildings=None, neon=0.3, rng=None):
+    def __init__(self, size=34, style="raster", height=9.0, harbour=0.3, density=0.92, buildings=None, neon=0.3, traffic=0.5,
+                 rng=None):
         rng = self.rng = rng or _random.Random(1)
         if style not in STYLES:
             raise ValueError(f"City(): style ist {', '.join(STYLES)}")
         if not 8 <= size <= 120 or not 0 <= harbour <= 0.6:
             raise ValueError("City(): size liegt zwischen 8 und 120, harbour zwischen 0 und 0.6")
         self.size, self.style, self.height = float(size), style, max(0.5, float(height))
-        self.density, self.neon = float(density), float(neon)
+        self.density, self.neon, self.traffic = float(density), float(neon), max(0.0, float(traffic))
         self.types = {**BUILDINGS, **HARBOUR}
         for name, v in (buildings or {}).items():
             if name not in self.types:
@@ -172,6 +174,7 @@ class City:
         """Cut along a line through a point; a street of width gap remains."""
         c = nx * at[0] + ny * at[1]
         front, back = _clip(poly, nx, ny, c + gap / 2), _clip(poly, -nx, -ny, -c + gap / 2)
+        street = ()
         if gap > 0.4 and front and back:
             on = [p[0] * -ny + p[1] * nx for p in poly]
             base = at[0] * -ny + at[1] * nx
@@ -182,9 +185,38 @@ class City:
             inside = self._inside(ends, poly)
             if inside:
                 self.streets.append((*inside[0], *inside[1], gap))
+                road = _clip(_clip(poly, nx, ny, c - gap / 2), -nx, -ny, -c - gap / 2)
+                street = ((nx, ny, c, gap, road, self._traffic(*inside, gap)),)
         if not front or not back:
             return then(front or back) if (front or back) else None
-        return ("schnitt", (nx, ny), then(front), then(back))
+        return ("schnitt", (nx, ny), then(front), then(back), *street)
+
+    def _traffic(self, p, q, gap):
+        """Cars, lamps and trees along a street from p to q → [(x, y, index)]."""
+        rng, long, out = self.rng, math.dist(p, q), []
+        if not self.traffic or long < 2.5 or gap < 0.7:
+            return out
+        ux, uy = (q[0] - p[0]) / long, (q[1] - p[1]) / long
+
+        def put(kind, along, across, *more):
+            x, y = p[0] + ux * along - uy * across, p[1] + uy * along + ux * across
+            self.solids.append((kind, [(kind, (x, y), (ux, uy, *more))]))
+            out.append((x, y, len(self.solids) - 1))
+        for side in (-1, 1):
+            t = rng.uniform(0.5, 1.5)
+            while t < long - 0.6:                         # driving on the right, now and then a van
+                if rng.random() < 0.75 * self.traffic:
+                    put("auto", t, side * gap * 0.2, side, rng.random() < 0.2)
+                t += rng.uniform(0.75, 1.9)
+            t = rng.uniform(0.6, 1.4)
+            while t < long - 0.5:
+                if rng.random() < self.traffic:
+                    if rng.random() < 0.3:
+                        put("laterne", t, side * gap * 0.46, side)
+                    else:
+                        put("strassenbaum", t, side * gap * 0.46, rng.uniform(0.15, 0.23))
+                t += rng.uniform(1.0, 2.0)
+        return out
 
     @staticmethod
     def _inside(ends, poly):
@@ -582,17 +614,21 @@ class City:
         self._parts.append(("aufbau", bridge, (deck, rows, long, w, x0, y0, y1 - bow)))
 
     # ------------------------------------------------------------ drawing
-    def view(self, width, height, angle=math.pi / 4, pitch=0.62, margin=0.06, light=-0.9, shading=1.0, detail=1.0):
+    def view(self, width, height, angle=math.pi / 4, pitch=0.62, margin=0.06, light=-0.9, shading=1.0, detail=1.0,
+             zoom=1.0, focus=None):
         """Alle Teile von hinten nach vorne als CityPart(kind, points, tone, closed), eingepasst in width × height.
 
         angle: Blickrichtung (0 … TAU), pitch: Höhe des Blicks (PI / 2 = Stadtplan von oben), margin: Rand.
         light: Richtung des Lichts, gemessen vom Betrachter. shading: Dichte der Schraffur (0 = keine), detail: Fenster.
+        zoom: 1 = ganze Stadt, ab etwa 2.3 füllt sie das Blatt; focus: Punkt (x, y) der Stadt in der Bildmitte.
         """
-        return _View(self, float(width), float(height), angle, pitch, margin, light, shading, detail).parts
+        if zoom <= 0:
+            raise ValueError("City.view(): zoom muss größer als 0 sein")
+        return _View(self, float(width), float(height), angle, pitch, margin, light, shading, detail, zoom, focus).parts
 
 
 class _View:
-    def __init__(self, city, width, height, angle, pitch, margin, light, shading, detail):
+    def __init__(self, city, width, height, angle, pitch, margin, light, shading, detail, zoom=1.0, focus=None):
         self.city, self.parts = city, []
         self.rng = _random.Random(7)
         ca, sa = math.cos(angle), math.sin(angle)
@@ -612,6 +648,13 @@ class _View:
         y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
         k = min(width * (1 - 2 * margin) / (x1 - x0), height * (1 - 2 * margin) / (y1 - y0))
         ox, oy = width / 2 - k * (x0 + x1) / 2, height / 2 - k * (y0 + y1) / 2
+        self.frame = None
+        if zoom != 1 or focus:                            # a closer look; parts outside the picture are left out
+            x, y = focus or (s, min(s * 1.05, city.coast * 0.9))
+            k *= zoom
+            a, b = flat(x, y, top * 0.12)
+            ox, oy = width / 2 - k * a, height / 2 - k * b
+            self.frame = (width, height)
         self.scale = k
 
         def project(p):
@@ -629,9 +672,14 @@ class _View:
             return
         kind = node[0]
         if kind == "schnitt":
-            _, (nx, ny), front, back = node
+            _, (nx, ny), front, back, *street = node
             near_first = nx * self.toward[0] + ny * self.toward[1] < 0
+            if street:
+                self.street_shadow(*street[0][:5])
             self.walk(front if near_first else back)
+            if street:
+                for _, _, i in sorted(street[0][5], key=lambda t: t[0] * self.toward[0] + t[1] * self.toward[1]):
+                    self.walk(("haus", i))
             self.walk(back if near_first else front)
         elif kind == "sockel":
             _, poly, child = node
@@ -651,7 +699,28 @@ class _View:
             for part in self.city.solids[node[1]][1]:
                 self.part(*part)
 
+    def street_shadow(self, nx, ny, c, gap, road):
+        """The houses on the sunny side darken a part of the street."""
+        sun = nx * self.light[0] + ny * self.light[1]
+        if self.density <= 0 or abs(sun) < 0.15 or gap < 0.7 or len(road) < 3:
+            return
+        side = 1 if sun > 0 else -1
+        reach = gap * min(0.85, 0.3 + 0.75 * abs(sun)) / abs(sun)
+        on = [p[1] * nx - p[0] * ny for p in road]
+        edge, step = c + side * gap / 2 * 0.98, 0.15 / self.density
+        lo, hi = min(on) - gap, max(on) + gap
+        for k in range(int((hi - lo) / step)):
+            t = lo + k * step
+            x, y = nx * edge - ny * t, ny * edge + nx * t
+            cut = City._inside([(x, y), (x - self.light[0] * reach, y - self.light[1] * reach)], road)
+            if cut and math.dist(*cut) > 0.05:
+                self.line("schatten", *((*p, 0) for p in cut))
+
     def emit(self, kind, pts, tone=1.0, closed=True):
+        if self.frame:
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            if max(xs) < 0 or max(ys) < 0 or min(xs) > self.frame[0] or min(ys) > self.frame[1]:
+                return
         self.parts.append(CityPart(kind, pts, tone, closed))
 
     def line(self, kind, *pts):
@@ -722,7 +791,8 @@ class _View:
             for k in range(1, n):
                 self.line("schatten", at(k / n, 0), at(k / n, 1))
         if name == "ziegel" and self.density > 0:
-            n = int(wide / (0.16 / self.density * (0.7 + 1.1 * tone)))
+            flat = min(1.0, 1.3 * _area([self.project(p) for p in pts]) / (wide * tall * self.scale ** 2))      # seen edge-on
+            n = int(wide * flat / (0.16 / self.density * (0.7 + 1.1 * tone)))
             for k in range(1, n):
                 self.line("ziegel", at(k / n, 0.04), at(k / n, 0.96))
         if self.detail <= 0 or name is None or (seen < 0.3 and kind != "dach"):
@@ -838,6 +908,17 @@ class _View:
                 wild = [1 + 0.1 * self.rng.uniform(-1, 1) for _ in range(12)]
                 self.emit("baum", [(cx + k * w * math.cos(math.tau * i / 12), cy + k * w * math.sin(math.tau * i / 12))
                                    for i, w in enumerate(wild)], self.rng.uniform(0.5, 1.0))
+        elif kind == "strassenbaum":
+            self.part("baeume", [(*pts, extra[2])], None)
+        elif kind == "laterne":
+            (x, y), (ux, uy, side) = pts, extra
+            self.line("detail", (x, y, 0), (x, y, 0.75), (x + uy * side * 0.2, y - ux * side * 0.2, 0.8))
+        elif kind == "auto":
+            (x, y), (ux, uy, side, van) = pts, extra
+            ux, uy = ux * side, uy * side
+            self.box(_corners((ux, uy, x, y, 0.27, 0.12)), 0, 0.3 if van else 0.13, None, "auto", "auto")
+            if not van:
+                self.box(_corners((ux, uy, x, y, 0.27, 0.12), -0.04, 0, 0.14, 0.1), 0.13, 0.23, None, "auto", "auto")
         elif kind == "stapel":
             nx, ny = extra
             for poly, n in (pts if nx * self.toward[0] + ny * self.toward[1] > 0 else pts[::-1]):

@@ -2,7 +2,7 @@
 # Blickhöhe 90 Grad macht aus der Stadt einen Schwarzplan: Häuser dunkel, Straßen hell, wie auf Plänen von Architekturbüros.
 size(800, 1000)
 stadt = City(param("Größe", 60, 20, 110), param("Straßen", "stern", options=["raster", "gewachsen", "stern"]),
-             harbour=param("Hafen", 0.25, 0.0, 0.6), buildings={"park": param("Parks", 0.5, 0.0, 3.0)}, neon=0)
+             harbour=param("Hafen", 0.25, 0.0, 0.6), buildings={"park": param("Parks", 0.5, 0.0, 3.0)}, neon=0, traffic=0)
 tinte, wasser, gruen, papier = param("Tinte", "#23252b"), "#a9c9d6", "#bccfa6", "#f5f1e7"
 background(papier)
 for teil in stadt.view(width, 800, angle=0, pitch=HALF_PI, margin=0.07, shading=0.6, detail=0):

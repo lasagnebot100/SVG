@@ -3,8 +3,9 @@
 size(1000, 1000)
 
 zeit = param("Tageszeit", "nacht", options=[("tag", "Tag"), ("abend", "Abend"), ("nacht", "Nacht")])
-stadt = City(param("Größe", 32, 14, 60), param("Straßen", "stern", options=["raster", "gewachsen", "stern"]),
-             height=param("Höhe", 11.0, 1.0, 20.0), harbour=param("Hafen", 0.3, 0.0, 0.6), neon=0.6)
+stadt = City(param("Größe", 60, 14, 80), param("Straßen", "stern", options=["raster", "gewachsen", "stern"]),
+             height=param("Höhe", 11.0, 1.0, 20.0), harbour=param("Hafen", 0.3, 0.0, 0.6), neon=0.6,
+             traffic=param("Verkehr", 0.7, 0.0, 1.0))
 himmel, wasser, dunkel, waende, licht, gruen, boden = {
     "tag": (["#cfe6ee", "#f6efe0"], "#4f9dbd", "#46506b", ["#f2e3cd", "#e8b48c", "#dc8a6a", "#f7f2e8", "#a9c0c9"], "#7d9fb5", "#6fa267", "#d9d3c7"),
     "abend": (["#2d2a55", "#e9785a", "#ffc98a"], "#5a4a78", "#2b2347", ["#d9826b", "#b8627a", "#8c5a86", "#f0a878", "#6f5f94"], "#ffe2a0", "#5d6b57", "#6d5674"),
@@ -19,7 +20,7 @@ if zeit == "nacht":
         circle(random(width), random(height * 0.6), random(0.6, 2.2))
 farbe = waende[0]
 for teil in stadt.view(width, height, angle=radians(param("Blickrichtung", 45, 0, 360)), pitch=radians(param("Blickhöhe", 34, 15, 80)),
-                       shading=0.5, margin=0.03):
+                       shading=0.5, margin=0.03, zoom=param("Ausschnitt", 3.3, 1.0, 6.0)):
     if teil.kind in ("schatten", "ziegel"):
         continue
     if not teil.closed:
@@ -43,6 +44,8 @@ for teil in stadt.view(width, height, angle=radians(param("Blickrichtung", 45, 0
         fill(lerp_color(farbe, "#ffffff" if zeit != "nacht" else "#8fa3d9", 0.28 * teil.tone))
     elif teil.kind == "neon":
         fill(licht)
+    elif teil.kind == "auto":
+        fill(lerp_color(dunkel, licht if zeit != "tag" else "#c9543f", 0.3 + 0.6 * teil.tone))
     elif teil.kind in ("schiff", "deck"):
         fill(lerp_color(dunkel, "#c9543f" if teil.kind == "schiff" else "#d9c3a0", 0.25 + 0.6 * teil.tone * (0.5 if zeit == "nacht" else 1)))
     else:

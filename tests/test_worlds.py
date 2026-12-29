@@ -50,9 +50,10 @@ class CityTests(unittest.TestCase):
                 if node is None:
                     return
                 if node[0] == "schnitt":
-                    _, (nx, ny), front, back = node
+                    _, (nx, ny), front, back, *street = node
                     first = nx * sx + ny * sy < 0
                     walk(front if first else back)
+                    order.extend(i for _, _, i in (street[0][5] if street else ()))
                     walk(back if first else front)
                 elif node[0] == "haus":
                     order.append(node[1])
@@ -64,13 +65,40 @@ class CityTests(unittest.TestCase):
 
     def test_types_and_errors(self):
         none = {k: 0 for k in (*BUILDINGS, *HARBOUR)}
-        self.assertEqual({k for k, _ in City(20, buildings={**none, "turm": 1}, rng=rng(3)).solids} - {"park"}, {"turm"})
+        self.assertEqual({k for k, _ in City(20, buildings={**none, "turm": 1}, traffic=0, rng=rng(3)).solids} - {"park"}, {"turm"})
         ships = City(30, harbour=0.45, buildings={**none, "schiff": 2}, rng=rng(3)).solids
         self.assertIn("schiff", {k for k, _ in ships})
         self.assertNotIn("welle", {p.kind for p in City(20, harbour=0, rng=rng(1)).view(100, 100)})
         for kw in ({"style": "kreis"}, {"size": 2}, {"harbour": 0.9}, {"buildings": {"burg": 1}}):
             with self.assertRaises(ValueError):
                 City(**{"size": 20, **kw})
+
+    def test_traffic_and_closer_look(self):
+        city = City(30, traffic=1, rng=rng(2))
+        self.assertTrue({"auto", "laterne", "strassenbaum"} <= {k for k, _ in city.solids})
+        whole, near = city.view(400, 300), city.view(400, 300, zoom=2.4)
+        self.assertIn("auto", {p.kind for p in near})
+        self.assertLess(len(near), len(whole))                        # parts outside the picture are left out
+        for p in near:
+            self.assertTrue(min(x for x, _ in p.points) <= 400 and max(x for x, _ in p.points) >= 0)
+        with self.assertRaises(ValueError):
+            city.view(100, 100, zoom=0)
+
+    def test_paper_patches_only_cover(self):
+        """The clean margin of example 272 must not become a pen of its own."""
+        from plotart.sketch.export import to_plotter
+        from plotart.sketch.runner import execute
+        sk = execute("""size(100, 100)
+background("#fbf8f0")
+stroke("#112233")
+line(0, 50, 100, 50)
+no_stroke()
+fill("#fbf8f0")
+rect(0, 0, 40, 100)
+fill("#ff0000")
+rect(70, 10, 10, 10)
+""")[0]
+        self.assertEqual(set(to_plotter(sk, hidden_lines=True).colors.values()), {"#112233", "#ff0000"})
 
     def test_same_seed_same_city(self):
         a, b, c = (City(20, rng=rng(s)).view(300, 300) for s in (4, 4, 5))
@@ -320,7 +348,7 @@ class GalaxyTests(unittest.TestCase):
 
 @unittest.skipUnless(NUMPY and PILLOW, "numpy oder Pillow fehlt")
 class ExampleTests(unittest.TestCase):
-    VARIANTS = {271: ("Papier", ("nacht", "tag")), 272: ("Straßen", ("raster", "gewachsen", "stern")),
+    VARIANTS = {271: ("Papier", ("nacht", "tag")), 272: ("Ausschnitt", (1.0, 2.4)),
                 273: ("Tageszeit", ("tag", "abend", "nacht")), 274: ("Hafen", (0.0, 0.5)),
                 275: ("Landschaft", ("gebirge", "insel", "inseln", "huegel", "schlucht")), 276: ("Landschaft", ("gebirge", "inseln")),
                 277: ("Großer Planet", ("erde", "gas")), 278: ("Feinheit", (40, 80)), 279: ("Raumgröße", (3, 9)),
