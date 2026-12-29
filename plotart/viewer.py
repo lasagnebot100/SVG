@@ -270,8 +270,8 @@ self.onmessage = async (e) => {
       await py.loadPackagesFromImports(arg.source);
       if (/load_image|webcam\\(|create_image|to_image\\(|capture\\(|pixel_sort\\(|channel_shift\\(|slice_shift\\(|jpeg_glitch\\(|data_glitch\\(|Datamosh\\(|noise_smear\\(|SlitScan\\(|stipple\\(|snapshot\\(|apply_shader|filter\\(|load_svg|draw_svg|text_shape/.test(arg.source)) await py.loadPackage("pillow");
       if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry|fill_lines\\(/.test(arg.source)) await py.loadPackage("shapely");
-      if (/reaction_diffusion\\(|mandelbrot\\(|julia\\(|newton_fractal\\(|Physarum\\(|ParticleLife\\(|PrimordialParticles\\(|Lenia\\(|SmoothLife\\(|Lightning\\(|Fluid\\(|minimal_surface\\(|metaballs\\(|isosurface\\(|SurfaceGrowth\\(|PhaseSeparation\\(|Photogram\\(|InkPaper\\(|surface_points\\(|glass_lights\\(|pixel_sort\\(|channel_shift\\(|slice_shift\\(|jpeg_glitch\\(|data_glitch\\(|Datamosh\\(|noise_smear\\(|SlitScan\\(|stipple\\(|domain_coloring\\(|domain_warp\\(|density\\(|colorize\\(/.test(arg.source)) await py.loadPackage("numpy");
-      gpu = /gpu_?(particles|info)|fractal_?(form|cloud)/i.test(arg.source);
+      if (/reaction_diffusion\\(|mandelbrot\\(|julia\\(|newton_fractal\\(|Physarum\\(|ParticleLife\\(|PrimordialParticles\\(|Lenia\\(|SmoothLife\\(|Automaton\\(|Automaton3D\\(|FallingSand\\(|sandpile\\(|Snowflake\\(|voxel_mesh\\(|Terrain\\(|planet_image\\(|Lightning\\(|Fluid\\(|minimal_surface\\(|metaballs\\(|isosurface\\(|SurfaceGrowth\\(|PhaseSeparation\\(|Photogram\\(|InkPaper\\(|surface_points\\(|glass_lights\\(|pixel_sort\\(|channel_shift\\(|slice_shift\\(|jpeg_glitch\\(|data_glitch\\(|Datamosh\\(|noise_smear\\(|SlitScan\\(|stipple\\(|domain_coloring\\(|domain_warp\\(|density\\(|colorize\\(/.test(arg.source)) await py.loadPackage("numpy");
+      gpu = /gpu_?(particles|info)|fractal_?(form|cloud)|_galaxy/i.test(arg.source);
       if (gpu) await py.loadPackage("numpy");
       py.runPython("import sys; sys.path.insert(0, '/home/pyodide'); from plotart import bridge");
       if (gpu) await py.runPythonAsync("from plotart.sketch import gpu as _gpu; await _gpu.prepare()");

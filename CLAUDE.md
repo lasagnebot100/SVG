@@ -60,9 +60,9 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `animation.py`: `setup()`/`draw()`, Live-Eingaben, Aufnahme
   - `render_svg.py`, `export.py`: Renderer und Exporte, PNG über Pillow
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
-  - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, meshfile.py (`load_mesh`), emergence.py, databend.py, rigid.py, lettering.py, compose.py
-  - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–175`, `180–187`, `200`, `220–223`, `240–243` (frei: 118, 119, 125–129, 176–179, 188–199; vergeben: 201–219 Sprachen, 224–239 andere Programme, 244–249 Kunstdruck): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, meshfile.py (`load_mesh`), emergence.py, databend.py, rigid.py, lettering.py, compose.py, automata.py (Zellautomaten), city.py (Städte, BSP-Baum), worlds.py (Gelände, Planeten, Höhlen, Verliese)
+  - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `galaxy.py` (Galaxie; WGSL und numpy immer gemeinsam ändern, `tests/test_worlds.py` vergleicht), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
+  - `examples/01–175`, `180–187`, `200`, `220–223`, `240–243`, `270–284` (frei: 118, 119, 125–129, 176–179, 188–199; vergeben: 201–219 Sprachen, 224–239 andere Programme, 244–249 Kunstdruck, 285–289 Welten und Automaten): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/`** – das Studio:
@@ -153,6 +153,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **XXV Andere Programme** (29. Dezember 2026, 2.0.0): Paket `apps`, Beispiele 220–223, `docs/programme.md`. Echt getestet: Inkscape 1.2, Godot 4.5, VS Code (code-server). Offen: alle anderen Programme und echte Boards.
 - **XXVI Kunstdruck** (29. Dezember 2026, 2.0.0): Paket `prints`, Beispiele 240–243 (244–249 frei); ersetzt den Bereich „Druck-PDF“ im Studio, `--pdf` bleibt. Offen: PDF/X mit einem Druckerei-Prüfprogramm testen, erster echter Druck.
 - **XXVII Werkbank** (29. Dezember 2026, 2.0.0): automatische Sicherungen, sofortiger Abbruch, Projektdatei, Zahlen ziehen, Bearbeiten im Bild, Ebenen, A/B-Vergleich, Export-Warteschlange, Kürzel, Codebausteine, Arbeitsbereiche; Beispiele 186, 187. Grenze: Formen in Skizzen mit `apply_edits()` lassen sich im Bild nicht anfassen.
+- **XXVIII Welten & Automaten** (29. Dezember 2026): Module `automata.py`, `city.py`, `worlds.py`, `sketch/galaxy.py`, `key_is_down()`, Beispiele 270–284. Angeregt von Galaxcelerate und Plotropolis (ohne Lizenzangabe, deshalb eigener Code). Offen: Galaxie auf einer echten Grafikkarte testen, Hafenstadt plotten.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
 - **Stufe 9 (Desktop-App mit Installer)** kommt bewusst später.
