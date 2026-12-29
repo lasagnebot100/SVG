@@ -110,6 +110,23 @@ window.UI = (() => {
     });
   }
 
+  /** Eine Auswahl mit Erklärungen: options = [{ key, icon, label, text }]. Ergebnis: key oder null (abgebrochen). */
+  function choose({ title, text = "", options }) {
+    closeMenu(); hideTip();
+    return new Promise((resolve) => {
+      const d = document.createElement("dialog"); d.className = "choose";
+      d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}<div class="choices">` +
+        options.map(o => `<button value="${esc(o.key)}">${icon(o.icon)}<span><b>${esc(o.label)}</b><small>${esc(o.text || "")}</small></span></button>`).join("") +
+        `</div><div class="acts"><button class="btn" value="">Abbrechen</button></div></form>`;
+      document.body.appendChild(d);
+      d.addEventListener("keydown", (e) => e.stopPropagation());
+      d.onclick = (e) => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(""); } };
+      d.oncancel = () => { d.returnValue = ""; };
+      d.onclose = () => { const key = d.returnValue; d.remove(); resolve(key || null); };
+      d.showModal(); d.querySelector(".choices button").focus();
+    });
+  }
+
   // ---------------------------------------------------------------- Menüs
   // Einträge: { label, icon, info, kbd, fn, href, sel, disabled } · { head: "…" } · "-"
   let menuEl = null, menuAnchor = null;
@@ -124,6 +141,7 @@ window.UI = (() => {
     b.className = "item" + (it.sel ? " sel" : "");
     if (it.href) b.href = it.href; else b.type = "button";
     if (it.disabled) b.disabled = true;
+    if (it.hint) b.dataset.hint = `${it.label}: ${it.hint}`;                   // für die Erklärzeile
     b.innerHTML = (it.icon ? icon(it.icon) : "") + `<span>${esc(it.label)}</span>` + (it.info ? `<small>${esc(it.info)}</small>` : "") +
       (it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : "");
     return b;
@@ -258,14 +276,16 @@ window.UI = (() => {
   }
   function drawTiles() {
     const grid = $("galGrid"), q = $("galSearch").value.trim(); grid.innerHTML = ""; gal.queue = [];
-    const list = [...(gal.list[gal.lang] || [])].sort((a, b) => nr(a) - nr(b))
+    const asked = Number(q.replace(/^nr\.?\s*/i, "")) || 0;          // die gesuchte Nummer steht vor allen anderen Treffern
+    const list = [...(gal.list[gal.lang] || [])].sort((a, b) => (nr(b) === asked) - (nr(a) === asked) || nr(a) - nr(b))
       .filter(ex => (q || gal.cat === "Alle" || gal.lang !== "python" || category(ex) === gal.cat) &&
-                    (!q || matches(ex.title + " " + ex.name + " " + ex.source.slice(0, 700), q)));
+                    (!q || nr(ex) === asked || matches(ex.title + " " + ex.name + " " + ex.source.slice(0, 700), q)));
     for (const ex of list) {
       const b = document.createElement("button"); b.className = "tile"; b.type = "button";
       const m = /^([^:–]{2,24}):\s*(.+)$/.exec(ex.title), rest = m ? m[2] : ex.title;
       const [name, ...sub] = rest.split(/\s+–\s+/);
-      b.innerHTML = `<div class="img"></div><div class="t"><b>${esc(name)}</b><small>${esc(sub.join(" – ") || (m ? m[1] : ""))}</small></div>`;
+      b.innerHTML = `<div class="img"></div><div class="t"><b>${esc(name)}</b><small><i class="nr">Nr. ${nr(ex)}</i>${esc(sub.join(" – ") || (m ? m[1] : ""))}</small></div>`;
+      b.dataset.hint = `Beispiel Nr. ${nr(ex)}, ${name}: Öffnet dieses Werk mit seinem Code und seinen Reglern. Das Beispiel selbst bleibt, wie es ist.`;
       thumbBox(b.firstChild, ex);
       b.onclick = () => gal.open(ex, gal.lang);
       grid.appendChild(b);
@@ -275,7 +295,7 @@ window.UI = (() => {
   function openGallery(lists, lang, open, thumb) {
     Object.assign(gal, { list: lists, open, thumb });
     if (gal.lang !== lang) { gal.lang = lang; gal.cat = "Alle"; }
-    $("galSearch").value = "";
+    $("galSearch").value = ""; $("galSearch").oninput = drawTiles;
     $("gallery").classList.add("on"); drawCats(); drawTiles();
     $("galSearch").focus({ preventScroll: true });
   }
@@ -419,6 +439,6 @@ window.UI = (() => {
   }
 
   applyTheme();
-  return { $, esc, icon, setIcon, toast, ask, menu, closeMenu, palette, openGallery, closeGallery, category, fillRange, panel, checkPanel, showCode,
+  return { $, esc, icon, nr, setIcon, toast, ask, choose, menu, closeMenu, palette, openGallery, closeGallery, category, fillRange, panel, checkPanel, showCode,
            toggleEditor, soloImage, toggleConsole, consoleOutput, initLayout, layout, applyLayout, rulers, mouse, setTheme, theme: () => prefs.theme || "auto", nameButtons };
 })();

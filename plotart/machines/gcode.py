@@ -13,10 +13,10 @@ def feed(speed: float) -> str:
     return "F" + num(speed * 60)                       # mm/s → mm/min
 
 
-def pen_lines(job: Job, down: bool) -> list[str]:
+def pen_lines(job: Job, down: bool, layer: Layer | None = None) -> list[str]:
     """Lift or lower the pen and wait until it has settled."""
     m = job.machine
-    v = m.pen_down if down else m.pen_up
+    v = job.down(layer) if down else m.pen_up
     if m.pen_mode == "z":
         move = f"G1 Z{num(v)} F3000" if m.protocol == "drawcore" else f"G0 Z{num(v)}"
     elif v <= 0:
@@ -67,7 +67,7 @@ def to_gcode(job: Job, s_max: float = 1000.0) -> str:
         out += pen_lines(job, False)
     for i, la in enumerate(job.layers):
         out.append(f"; --- {_comment(la.name)} {la.color}, {len(la.paths)} Linien")
-        if i and not laser:
+        if i and not laser and la.change:
             out.append("M0")
         if laser:
             out.append("M5")
@@ -77,7 +77,7 @@ def to_gcode(job: Job, s_max: float = 1000.0) -> str:
                 out.append(travel(job, pts[-1], laser))
                 continue
             if not laser:
-                out += pen_lines(job, True)
+                out += pen_lines(job, True, la)
             out += [draw(job, la, p) for p in pts[1:]]
             if not laser:
                 out += pen_lines(job, False)

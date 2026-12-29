@@ -32,7 +32,7 @@ function connect() {
   ws.onopen = () => send({ type: "hello", name: "figma", key: KEY, want: [] });
   ws.onclose = (e) => {
     $("get").disabled = $("send").disabled = true; waiting = false;
-    say(e.code === 1008 ? "Dieses Plugin gehört zu einem anderen Skizzen-Ordner. Bitte im Studio unter „Verbinden“ neu anlegen."
+    say(e.code === 1008 ? "Dieses Plugin gehört zu einem anderen Skizzen-Ordner. Bitte im Studio unter „Einstellungen > Verbindungen“ neu anlegen."
       : "Keine Verbindung. Läuft plotart auf diesem Computer?"); setTimeout(connect, 2000);
   };
   ws.onmessage = (e) => {

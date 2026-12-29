@@ -172,7 +172,7 @@ class Program(Case):
         r = self.call("sketch_run", {"source": "import eigenes_paket\nsize(50, 50)\nprint(eigenes_paket.wert)"})
         self.assertIn("7", r["log"])
         r = self.call("sketch_run", {"source": "import gibt_es_nicht"})
-        self.assertIn("Python-Paket hinzufügen", json.dumps(r, ensure_ascii=False))
+        self.assertIn("Python-Pakete", json.dumps(r, ensure_ascii=False))
         self.tell("quit")
         self.assertEqual(self.p.wait(15), 0)
         self.p.stdin.close()

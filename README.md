@@ -69,17 +69,18 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **185 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
-- **Plotter, Laser und 3D-Druck:** AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker
+- **Eigener Plotter-Bereich, dazu Laser und 3D-Druck:** Papier, Ränder, Stiftdurchgänge, Prüfung und maßstabsgetreue Vorschau; AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
 ## Windows-App
 
 Das Studio als eigenes Programm, ohne Python und ohne PowerShell: `plotart-setup.exe` von der [neuesten Version](https://github.com/lasagnebot100/SVG/releases/latest) laden und öffnen. Anleitung, Hinweise zur Windows-Warnung und Testliste: [docs/windows-app.md](docs/windows-app.md).
 
-- **Deine Dateien:** Skizzen und Exporte liegen unter `Dokumente\plotart`. Der Skizzen-Ordner lässt sich im Datei-Menü ändern.
+- **Deine Dateien:** Skizzen und Exporte liegen unter `Dokumente\plotart`. Der Skizzen-Ordner lässt sich in den Einstellungen unter „Updates und Ordner“ ändern.
 - **Updates:** Gibt es eine neue Version, erscheint unten rechts ein gelber Knopf. Ein Klick lädt sie, danach startet plotart neu.
 - **Projektdateien** (`.plotart`) öffnen sich per Doppelklick.
-- **Weitere Python-Pakete:** Datei-Menü, „Python-Paket hinzufügen“. Sie bleiben auch nach Updates.
+- **Einrichtung:** zeigt, welche Programme (Java, R, Processing, Blender, OpenSCAD …) für welche Funktion noch fehlen, prüft Fassungen und Grafikkarte und installiert Fehlendes über winget.
+- **Weitere Python-Pakete:** Abschnitt „Python-Pakete“ mit Suche, Vorschlägen und den Paketen, die der offenen Skizze fehlen. Sie bleiben auch nach Updates.
 
 ## Schnellstart
 
@@ -90,7 +91,21 @@ git clone https://github.com/lasagnebot100/SVG.git && cd SVG
 python3 -m plotart
 ```
 
-Das **Studio** öffnet sich unter `http://localhost:8765`.
+Das **Studio** öffnet sich unter `http://localhost:8765` und beginnt mit der **Startseite**: lernen oder arbeiten. Oben stehen die Bereiche, der Rest bleibt beim Wechseln offen:
+
+| Bereich | Wofür |
+|---|---|
+| **Start** | Weiterarbeiten, neu beginnen, letzte Werke. Abschaltbar unter Einstellungen › Allgemein. |
+| **Kurse** | Schritt für Schritt lernen |
+| **Arbeiten** | Code oder Bausteine links, Bild in der Mitte, Werkzeuge rechts |
+| **Plotter** | Gerät, Papier und Stifte |
+| **Zahnrad** (ganz links) | Einstellungen: Aussehen, Speichern, Tastenkürzel, Codebausteine, Verbindungen. Sie gelten für plotart, nicht für das offene Werk. |
+
+- **Erklärzeile:** Ganz unten steht zu allem, worüber die Maus fährt, was es ist und was es macht, auch zu Funktionen im Code.
+- **Nummern:** Jedes Beispiel und jedes gespeicherte Werk hat eine Nummer, die beim Umbenennen und Verschieben gleich bleibt. Die Suche findet sie. Gemerkt wird sie in `skizzen/.plotart/.nummern.json`.
+- **Sprache wechseln:** Vor dem Wechsel sagt das Studio, ob sich das Werk übersetzen lässt (p5.js und Processing nach Python, p5.js nach TypeScript, OpenSCAD und Three.js als Modell).
+
+So geht es los:
 
 1. Oben **„Beispiele“** wählen (Taste B, mit Vorschaubildern) oder direkt im Editor losschreiben. Mit **Auto** aktualisiert sich das Bild bei jeder Änderung.
 2. **Würfeln** unter dem Bild nimmt einen neuen Seed, der Würfel über den Reglern würfelt alle Regler.
@@ -928,12 +943,23 @@ python3 -m plotart druck --profil-holen fogra51                                 
 
 > Die Geräte-Ansteuerung ist bisher **nur an simulierten Steuerungen getestet**, noch nicht an echten Geräten.
 
-**Im Studio:** unter **„Exportieren“**:
+**Im Studio: der Bereich „Plotter“.** Links liegt das Blatt so, wie es gezeichnet wird, auf Wunsch in echter Größe. Rechts führen sechs Schritte vom Werk zum fertigen Blatt:
 
-- **Plotter › Simulieren und zeichnen …** zeigt das fertige Blatt und spielt den Weg des Stifts ab, mit Zeit je Stift. Gerät, Füllung, Stifte und Lage stehen daneben. **Zeichnen …** startet erst nach deiner Bestätigung; Pause und **Sofort stoppen** sind immer sichtbar, auch bei geschlossenem Fenster.
-- **Laser und Schneideplotter** speichert die Datei oder steuert einen GRBL-Laser an. Leistung, Tempo und Durchgänge wählst du selbst; zum Starten tippst du „laser“ ein.
-- **3D-Druck** speichert 3D-Formen, Reliefs und Lithophanien als STL.
+| Schritt | Was du dort einstellst |
+|---|---|
+| **Werk** | das offene Werk, eine SVG-Datei aus einem anderen Programm oder ein Testblatt (Maßstab, Stiftbreite, Tempo, Stifthöhe). Fotos und Shader lassen sich in Schraffur übersetzen, das ist immer eine **Annäherung**. |
+| **Blatt** | Papier, Ausrichtung, Rand, Größe und Lage. Was über den Rand ragt, wird abgeschnitten und gemeldet. |
+| **Stifte** | ein Durchgang je Farbe oder je Ebene, Reihenfolge, Name, Tempo und Stifthöhe je Stift, mehrere Farben mit einem Stift, Stift-Sets, Passkreuze |
+| **Linien** | Flächen füllen, Einstrich-Schrift, verdeckte Linien, kürzere Wege, doppelte Linien, Vereinfachen. Die ersparte Leerfahrt steht darunter. |
+| **Gerät** | Plotter oder Laser, Anschluss, Lage am Gerät, Stifthöhe einstellen, Umriss abfahren |
+| **Prüfen** | was am Papier anders wird: Flächen ohne Füllung, zu dünne Linien, winzige Striche, zu viel Tinte, Linien außerhalb; dazu Dauer und Strecke |
+
+- **Als Datei:** SVG in Millimetern (eine Ebene je Stift), eine SVG je Stift, G-Code oder die Simulation als Web-Seite.
+- **Vorlagen** merken sich Papier, Stifte, Linien und Gerät unter einem Namen.
+- **Aufräumen ändert das Bild nicht sichtbar:** Linien weichen höchstens 0,02 mm ab, nur gleiche Linien desselben Stifts entfallen, die Reihenfolge der Stifte bleibt. „Genau wie im Werk“ behält auch die Reihenfolge der Linien.
+- **Zeichnen …** startet erst nach deiner Bestätigung, beim Laser tippst du „laser“. **Stoppen** geht immer, auch wenn ein anderer Bereich offen ist.
 - Ohne Gerät gibt es den **Probelauf**. Für echte Geräte einmalig `pip install pyserial` ausführen.
+- Dateien für **Laser, Schneideplotter und 3D-Druck** speicherst du unter „Exportieren“.
 
 **Auf der Kommandozeile** geht alles ebenso:
 
@@ -943,6 +969,9 @@ python3 -m plotart druck --profil-holen fogra51                                 
 python3 -m plotart plot --geraete                                # alle Geräte anzeigen
 python3 -m plotart plot 181 --vorschau plot.html                 # Simulation Strich für Strich, mit Zeiten
 python3 -m plotart plot 181 --anschluss simulation               # Probelauf ohne Gerät
+python3 -m plotart plot 03 --papier A3 --rand 20 --svg blatt.svg # auf A3 mit Rand, als SVG in Millimetern
+python3 -m plotart plot zeichnung.svg --papier A4                # eine fremde SVG-Datei aufs Blatt bringen
+python3 -m plotart plot --testblatt breite --anschluss COM3      # Testblatt: massstab, breite, tempo, hoehe
 python3 -m plotart plot 181 --geraet axidraw-a4 --anschluss COM3 # wirklich zeichnen
 python3 -m plotart plot 06 --geraet axidraw-a3 --fuellung schraffur --stiftfarben 4
 python3 -m plotart plot 183 --geraet grbl-laser --schneiden 80 5 2 --ritzen 15 40 --gravieren 25 60
@@ -1021,7 +1050,7 @@ Die Schriften beruhen auf den **Hershey Fonts** (A. V. Hershey, U.S. National Bu
 
 ## Live-Verbindung: cables und TouchDesigner
 
-Im Studio rechts auf **Verbinden** klicken. plotart legt dort die Dateien für das andere Programm an und zeigt, wer gerade verbunden ist.
+Im Studio das **Zahnrad** öffnen, dann **Verbindungen**. plotart legt dort die Dateien für das andere Programm an und erklärt die Schritte. Der Bereich **Verbinden** rechts neben dem Bild zeigt, wer gerade verbunden ist.
 
 | Richtung | Was läuft |
 |---|---|
@@ -1047,7 +1076,7 @@ if bild:
 
 ## Andere Programme: Zeichnen, Musik, Spiele, VS Code, LEDs
 
-Im Studio rechts unter **Verbinden**. Anleitungen, Beispiele und der Stand der Prüfung für jedes Programm: [docs/programme.md](docs/programme.md).
+Einrichten im Studio unter **Zahnrad › Verbindungen**, das offene Werk bearbeiten rechts unter **Verbinden**. Anleitungen, Beispiele und der Stand der Prüfung für jedes Programm: [docs/programme.md](docs/programme.md).
 
 ```bash
 python3 -m plotart verbinden               # Liste der Programme

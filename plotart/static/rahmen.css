@@ -1,0 +1,73 @@
+/* plotart Studio – Rahmen: Bereiche in der Kopfzeile, Startseite, Einstellungen, Erklärzeile.
+   .area ist eine ganze Seite zwischen Kopf- und Fußzeile, sie liegt über „Arbeiten“ (rahmen.js blendet sie ein). */
+
+/* Kopfzeile */
+.areas { display: flex; gap: 2px; } .areas .btn { padding: 0 11px; color: var(--muted); }
+.areas .btn:hover { color: var(--ink); } .areas .btn[aria-current] { background: var(--raise); color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+#gearBtn { margin-left: -4px; } #gearBtn[aria-current] { background: var(--raise); box-shadow: inset 0 -2px 0 var(--accent); }
+.top .brand { margin-right: 4px; }
+body[data-area]:not([data-area="arbeiten"]) .work-only { display: none; }
+body[data-area]:not([data-area="arbeiten"], [data-area="plotter"]) :is(#fileBtn, .areas + .sep) { display: none; }
+@media (max-width: 1420px) { #help .lbl { display: none; } #help { width: 32px; padding: 0; } #fileBtn { max-width: 190px; } #palBtn { width: 150px; } }
+@media (max-width: 1240px) { .areas .btn .ic, #galleryBtn .lbl, #goExport .lbl { display: none; } #galleryBtn, #goExport { width: 34px; padding: 0; } #palBtn { width: 128px; } }
+@media (max-width: 960px) { #palBtn { width: 34px; padding: 0 9px; overflow: hidden; color: transparent; } #palBtn .ic { color: var(--muted); flex: none; } }
+
+/* Bereiche */
+.area { position: fixed; inset: 48px 0 26px; z-index: 20; overflow: auto; background: var(--bg); animation: fade .16s; }
+
+#areaKurse { overflow: hidden; } #areaKurse iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+/* Startseite: zwei Wege, der größere führt zum offenen Werk */
+.startpage { max-width: 1180px; margin: 0 auto; padding: clamp(20px, 4vh, 48px) 28px 32px; }
+.ways { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr); gap: 16px; }
+.way { display: grid; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+.way h1 { margin: 0 0 6px; font: 700 28px/1.15 var(--sans); letter-spacing: -.025em; }
+.way p { margin: 0 0 16px; line-height: 1.55; }
+.waytext { padding: 24px 26px 22px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.btn.big { height: 42px; padding: 0 20px; font-size: 14.5px; border-radius: 9px; }
+.way:not(.learn) { grid-template-columns: minmax(0, 1.05fr) minmax(250px, 1fr); }
+.waypic { background: var(--stage); display: grid; place-items: center; min-height: 340px; padding: 22px; position: relative; }
+.waypic img { position: absolute; inset: 22px; width: calc(100% - 44px); height: calc(100% - 44px); object-fit: contain; filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .18)); }
+.waypic > .ic { width: 40px; height: 40px; color: var(--muted); }
+.now b { display: block; font-weight: 600; font-size: 15px; } .now small { color: var(--muted); font-size: 12.5px; }
+.waymore { margin: 16px -10px 0; width: calc(100% + 20px); }
+.learn { grid-template-rows: 1fr auto; } .learn p { color: var(--muted); }
+.lernbild { display: grid; grid-template-rows: auto 1fr; gap: 6px; padding: 20px 26px 0; min-height: 180px; }
+.lernbild pre { margin: 0; font: 12px/1.65 var(--mono); color: var(--muted); white-space: pre-wrap; } .lernbild pre b { color: var(--mark); font-weight: 500; }
+.lernbild svg { width: 100%; height: 100%; min-height: 110px; max-height: 210px; color: var(--ink); }
+#startSetup:not(:empty) { margin-top: 16px; }
+.startline { display: flex; align-items: center; justify-content: space-between; margin: 30px 0 12px; } .startline h2 { margin: 0; font: 600 17px var(--sans); letter-spacing: -.01em; }
+#startRecent { --tile: 150px; padding: 0; overflow: visible; } #startRecent .t { padding: 7px 2px 0; } #startRecent .t b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #startRecent .t small { color: var(--muted); font-size: 12px; }
+#startRecent .empty { grid-column: 1 / -1; } .startcheck { margin-top: 26px; color: var(--muted); width: fit-content; }
+
+/* Einstellungen */
+#areaEinstellungen { display: grid; grid-template-columns: 232px minmax(0, 1fr); overflow: hidden; }
+#setNav { border-right: 1px solid var(--line); padding: 18px 12px; overflow-y: auto; }
+#setNav .item { padding: 8px 10px; } #setNav .item[aria-current="true"] { background: var(--accent-soft); color: var(--mark); font-weight: 600; } #setNav .item[aria-current="true"] .ic { color: inherit; }
+#setMain { overflow-y: auto; padding: 26px 40px 48px; outline: none; }
+.setpage { max-width: 760px; } .setpage h1 { margin: 0 0 4px; font: 700 24px/1.2 var(--sans); letter-spacing: -.02em; } .setpage h2 { margin: 28px 0 2px; font: 600 16px var(--sans); }
+.setpage .lead { margin: 0 0 18px; color: var(--muted); max-width: 62ch; line-height: 1.55; }
+.setrow { display: flex; align-items: center; gap: 24px; padding: 13px 0; border-bottom: 1px solid var(--line); } .setrow > :first-child { flex: 1; min-width: 0; } .setrow > :not(:first-child) { flex: none; }
+.setrow b { display: block; font-weight: 600; } .setrow small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.5; margin-top: 1px; max-width: 62ch; }
+.setrow input[role=switch] { appearance: none; width: 38px; height: 22px; margin: 0; border-radius: 11px; background: var(--line2); position: relative; cursor: pointer; transition: background .15s; }
+.setrow input[role=switch]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .16s var(--ease); }
+.setrow input[role=switch]:checked { background: var(--fill); } .setrow input[role=switch]:checked::after { transform: translateX(16px); }
+:root[data-theme="dark"] .setrow input[role=switch]:checked::after { background: #241d00; }
+
+/* Erklärzeile: links, was unter der Maus liegt, rechts der Stand des Werks */
+#hintline { flex: 1 1 50%; min-width: 0; padding: 0 12px; line-height: 25px; font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hintline b { font-weight: 600; margin-right: 6px; } .overlay { bottom: 26px; } .statusbar .status { flex: 0 1 auto; max-width: 50%; } body[data-area]:not([data-area="arbeiten"]) .statusbar .status { display: none; }
+
+@media (max-width: 900px) { .ways, .way:not(.learn) { grid-template-columns: minmax(0, 1fr); } .waypic { min-height: 240px; } }
+@media (max-width: 760px) {
+  .area { inset: 48px 0 0; } .overlay { bottom: 0; } .areas .btn { width: 36px; padding: 0; } .areas .btn span, .top > .sep, .brand { display: none; } .areas .btn .ic { display: block; }
+  .startpage { padding: 16px; } #setMain { padding: 16px; } #areaEinstellungen { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .toast { left: 16px; right: 16px; width: fit-content; margin: 0 auto; transform: translateY(10px); } .toast.on { transform: none; }
+  #setNav { display: flex; overflow-x: auto; border: 0; border-bottom: 1px solid var(--line); padding: 8px; } #setNav .item { width: auto; flex: none; } .setrow { flex-wrap: wrap; gap: 10px; }
+}
+
+/* Verbindungen: in den Einstellungen breit und mit Erklärung, rechts nur Stand und Verweise */
+.connectset .exp { margin: 0; } .connectset .exp > summary { padding: 13px 4px; } .connectset .exp > div { padding: 0 4px 20px 35px; max-width: 640px; }
+.connectset .exp > div > .btn { margin: 0 8px 6px 0; } .connectset .setrow input[type=text] { width: 260px; }
+.why { margin: 0 0 12px; line-height: 1.55; } .setlinks { margin: 4px -10px 10px; } #panel-connect h3 { margin-top: 20px; }
+.how { margin: 0 0 8px; } .how summary { cursor: pointer; font-weight: 600; width: fit-content; } .how p { margin: 8px 0; max-width: 66ch; line-height: 1.55; }

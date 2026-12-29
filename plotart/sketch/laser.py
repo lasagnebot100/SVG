@@ -117,7 +117,7 @@ def plan_laser(sk: Sketch, cut="#ff0000", score="#0000ff", cut_all: bool = False
             if fill is not None:
                 (plan.cuts if fill.hex in cut else plan.marks).extend(_place_text(it, f, text_font))
             continue
-        subs = [(pts, c) for pts, c in flatten(it, sk.width, sk.height, tol=0.02 / f, scale=f) if len(pts) > 1]
+        subs = [(pts, c) for pts, c in flatten(it, sk.width, sk.height, tol=0.02, scale=f) if len(pts) > 1]
         rings = [pts + [pts[0]] for pts, _ in subs if len(pts) > 2]
         paths = [pts + [pts[0]] if c else pts for pts, c in subs]
         white = fill is not None and min(fill.r, fill.g, fill.b) > 250      # white means: leave the material alone
@@ -201,7 +201,7 @@ def cutter_svg(sk: Sketch, weld: bool = True, mirror: bool = False, title: str =
         if it.kind in ("background", "image", "text"):
             continue
         st = it.style
-        subs = [(pts, c) for pts, c in flatten(it, sk.width, sk.height, tol=0.02 / f, scale=f) if len(pts) > 1]
+        subs = [(pts, c) for pts, c in flatten(it, sk.width, sk.height, tol=0.02, scale=f) if len(pts) > 1]
         paint = st.fill if st.fill is not None else st.stroke
         paint = paint.average() if isinstance(paint, Gradient) else paint
         if paint is None or paint.a <= 0:
