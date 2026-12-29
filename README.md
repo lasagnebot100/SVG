@@ -24,6 +24,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Ton & Interaktion:** `load_audio()` mit Pegel, Spektrum, Bass/Mitten/Höhen und Beat-Erkennung, Ton im Video; Maus, Tastatur und MIDI live im Studio, Aufnahme der Eingaben für den Export
 - **3D in der Skizze:** `box()`, `sphere()`, `torus()`, `mesh()`, Kamera, Lichter, `orbit_control()`; Export als **glTF (.glb)/OBJ**, echte 3D-Objekte in Blender, **verdeckte Linien entfernen** für 3D-Plots
 - **Live-Verbindung mit cables und TouchDesigner:** Bild, Regler, Werte, Linien und 3D-Körper laufen in Echtzeit hin und her; fertige Patches und ein fertiger Baustein sind dabei
+- **Andere Programme:** Zeichnungen in Inkscape, Illustrator, Affinity oder Figma bearbeiten und zurückholen; Ableton Live und Max, Unity, Unreal und Godot, VS Code, Arduino, ESP32 und LED-Streifen anbinden
 - **TouchDesigner & OSC:** Studio per OSC fernsteuern, `osc()`/`osc_send()` in Skizzen, Skizzen als Live-Textur in einem Script TOP
 - **p5.js, Processing, R und Kotlin im Studio:** Kotlin-Programme mit [gȧrt](https://github.com/igr/gart) und Skia; R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
 - **Live & VJ:** Live-Coding ohne Neustart (der Zustand bleibt), Takt mit `bpm`/`beat`/`on_beat()` aus Tap-Tempo oder Ableton Link, Ausgabefenster für den Beamer, Video live per NDI oder Spout an OBS, Resolume und TouchDesigner
@@ -885,6 +886,25 @@ if bild:
 - **Eigene Programme anbinden:** Das Protokoll (WebSocket, JSON) steht in [docs/live-verbindung.md](docs/live-verbindung.md).
 - **Sicherheit:** Verbinden dürfen sich nur Programme auf demselben Computer, im WLAN nur mit Token. Fremde Web-Seiten werden abgewiesen. Code ausführen kann über die Verbindung niemand.
 
+## Andere Programme: Zeichnen, Musik, Spiele, VS Code, LEDs
+
+Im Studio rechts unter **Verbinden**. Anleitungen, Beispiele und der Stand der Prüfung für jedes Programm: [docs/programme.md](docs/programme.md).
+
+```bash
+python3 -m plotart verbinden               # Liste der Programme
+python3 -m plotart verbinden godot         # Dateien für ein Programm anlegen (figma, ableton, max, unity, unreal, godot, vscode, arduino)
+python3 -m plotart live 222 --leds usb:COM5            # LED-Streifen ohne Studio
+python3 -m plotart studio --osc-in 9000 --osc-out 127.0.0.1:9001,127.0.0.1:9002
+```
+
+```python
+leds([hsb(i * 6, 90, 100) for i in range(60)])         # Farben an einen LED-Streifen
+apply_edits("blume_aenderungen.json")                  # Änderungen aus dem Zeichenprogramm, setzt das Studio selbst ein
+```
+
+- **Echt getestet:** Inkscape 1.2, Godot 4.5 und VS Code (als code-server)
+- **Nur nachgestellt getestet:** Illustrator, Affinity, Figma, Ableton Live, Max, Unity, Unreal und die Boards
+
 ## TouchDesigner & OSC
 
 ```bash
@@ -1102,7 +1122,7 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` · `dither_colors()` · `hillshade()` · `jpeg_glitch()` · `data_glitch()` · `Datamosh()` · `noise_smear()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
 | **GPU-Partikel** | `create_gpu_particles()` mit `.curl()` `.attract()` `.swirl()` `.gravity()` `.go_home()` `.clear_forces()` `.step()` · `draw_gpu_particles()` · `create_fractal_form()` · `draw_fractal_cloud()` · `gpu_info()` |
-| **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` |
+| **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` · `leds(farben)` |
 
 Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")`, `fill("#1f5fbf", 128)`, `fill("tomato")`, `fill(color("navy").alpha(0.5))`, `fill(verlauf)`. Die vollständige Liste mit Beschreibungen steht im Studio unter **„Hilfe“** (F1).
 
@@ -1278,6 +1298,10 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 173 | Live: Bild zu Linien | `live_image()` mit Schraffur, plottertauglich |
 | 174 | Live: Werte senden | `osc_send()` steuert das andere Programm (Animation) |
 | 175 | Live: Rückkopplung | `live_image()` im Kreis (Animation) |
+| 220 | Verbinden: Blätter in Ebenen | für Inkscape, Illustrator, Affinity und Figma, `apply_edits()` |
+| 221 | Verbinden: Musik steuert Bild | Ableton Live und Max über `osc()` (Animation) |
+| 222 | Verbinden: LED-Streifen und Sensoren | `leds()`, `sensor()` (Animation) |
+| 223 | Verbinden: Eine Figur für Spiele | 3D-Körper für Unity, Unreal und Godot (Animation) |
 | 180 | Plotter: Testblatt | Maße, Schraffur-Abstände, Stifthub und Ecken prüfen |
 | 181 | Stift: Flächen füllen | `fill_lines()` mit zwei Stiften |
 | 182 | Stift: Text in der Spirale | `stroke_text_paths()`, zehn Einstrich-Schriften |
@@ -1476,6 +1500,7 @@ plotart/
 ├── course.py          eingebauter Kurs: Lektionen und Prüfung der Aufgaben
 ├── machines/          Plotter und Laser ansteuern: Geräte, Planung, Protokolle, simulierte Platinen, Simulation
 ├── live/              Live-Verbindung: WebSocket, Vermittlung, Bild/Linien/Körper, Ordner für die Programme
+├── apps/              andere Programme: Austausch mit Zeichenprogrammen, LED-Streifen, Ordner und Vorlagen (templates/)
 ├── cables/            die Bausteine (Ops) für cables
 ├── touchdesigner/     Baustein „plotart“ (td_core.py, td_build.py), Renderer und Script-TOP-Vorlage
 ├── osc.py             OSC über UDP (reines Python)
@@ -1497,7 +1522,7 @@ plotart/
 tools/build_web.py     baut die Browser-Version (Pyodide)
 tools/release.py       legt eine neue Version an (Text aus docs/neu/, Ergebnis in plotart/CHANGELOG.md)
 tools/build_thumbs.py  rechnet fehlende Vorschaubilder für neue Beispiele
-docs/                  To-do-Liste (ROADMAP.md), cables, TouchDesigner, Live-Verbindung, Sensoren (Arduino), Bibliotheken, Spickzettel von-processing.md, Algorithmic-Art-Musterwerk
+docs/                  To-do-Liste (ROADMAP.md), andere Programme (programme.md), cables, TouchDesigner, Live-Verbindung, Sensoren (Arduino), Bibliotheken, Spickzettel von-processing.md, Algorithmic-Art-Musterwerk
 ```
 
 ## Ausblick

@@ -200,7 +200,7 @@ class Apps:
             self.leds.close()
             self.leds = None
         if str(req.get("target") or "").strip():
-            self.leds = LedOutput(str(req["target"]), self._sensors)
+            self.leds = LedOutput(str(req["target"]), self._sensors, keep=self._strip_wanted)
         return self.status()
 
     def cmd_ports(self, req):
@@ -214,6 +214,10 @@ class Apps:
     def cmd_kit(self, req):
         port = int(req.get("port") or 8765)
         return kits.write(str(req.get("program") or ""), self.output, port, self.key())
+
+    def _strip_wanted(self) -> bool:
+        hub = self.server.hub
+        return hub is not None and "leds(" in (hub.source or "")
 
     def _sensors(self, values: dict):
         hub = self.server.hub

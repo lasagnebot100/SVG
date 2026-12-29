@@ -298,6 +298,18 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Anleitungen von null: `docs/cables.md`, `docs/touchdesigner.md`
 - ⬜ cables im Browser (cables.gl): eingebaut, aber nicht getestet
 
+## 🔄 XXV – Andere Programme (Paket `plotart/apps`, Beispiele 220–223)
+
+- ✅ Inkscape, Illustrator, Affinity: Ebenen, Änderungen zurück in die Skizze; mit Inkscape 1.2 getestet
+- ✅ Figma: Kopieren als Vektoren, eigenes Plugin
+- ✅ Ableton Live (Remote Script) und Max (Patch) über OSC
+- ✅ Godot (mit 4.5 getestet), Unity, Unreal
+- ✅ VS Code: Erweiterung mit Vorschau, Reglern, Fehlern und Vorschlägen; mit code-server getestet
+- ✅ LED-Streifen über USB und WLAN (`leds()`), Sensoren über WLAN
+- ✅ Bereich „Verbinden“ im Studio, `plotart verbinden`, Anleitung `docs/programme.md`
+- ⬜ Test in Illustrator, Affinity, Figma, Ableton Live, Max, Unity und Unreal
+- ⬜ Test mit echtem Arduino, ESP32 und LED-Streifen
+
 ## ⬜ Stufe 9 – Desktop-App
 
 - ⬜ Eigenes Programmfenster

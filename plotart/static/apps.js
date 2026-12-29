@@ -74,6 +74,10 @@ const Apps = (() => {
   }
 
   // ---------------------------------------------------------------- Zeichenprogramme
+  const HINTS = {
+    affinity: "Affinity speichert nicht als SVG: Datei > Exportieren > SVG wählen und diese Datei ersetzen. ",
+    illustrator: "Beim Speichern als SVG unter „Objekt-IDs“ die Ebenennamen wählen. ",
+  };
   async function openIn(program, button) {
     if (button) button.disabled = true;
     try {
@@ -81,6 +85,7 @@ const Apps = (() => {
       const r = await backend.call("app_vector_open", { ...payload(), program });
       out("vector").className = "vidmsg";
       out("vector").replaceChildren((r.started ? `${r.program} startet. ` : "Datei angelegt. ") + "Beim Speichern dort die Datei behalten:", Connect.copyRow(r.file));
+      if (HINTS[program]) out("vector").append(HINTS[program]);
       if (r.backup) out("vector").append(`Eine ältere Fassung liegt daneben als ${r.backup}.`);
       if (state.animated) out("vector").append("Diese Skizze bewegt sich. Bearbeiten lässt sich ein Bild davon, zurück in die Skizze gehen Änderungen nur bei stehenden Bildern.");
     } catch (e) { say("vector", e.message, true); }

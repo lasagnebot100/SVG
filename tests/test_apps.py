@@ -310,6 +310,15 @@ class Programs(Served):
         self.assertEqual(data[:4], bytes((4, 2, 0, 0)))
         self.assertEqual(data[4:], bytes((128, 0, 0, 0, 0, 128)))
 
+    def test_still_picture_stays_on_the_strip(self):
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.bind(("127.0.0.1", 0))
+        s.settimeout(10)
+        self.apps.run("app_leds", {"target": f"wled:127.0.0.1:{s.getsockname()[1]}"})
+        self.play('size(100, 100)\nleds(["#ff0000"])\n')
+        self.assertEqual(s.recv(2000), s.recv(2000))
+        s.close()
+
     def test_wlan_sensor(self):
         self.play('size(100, 100)\nanimation(fps=30)\ndef draw():\n    background(255)\n    osc_send("/w", sensor("licht", default=0.1))\n')
         port = self.apps.run("app_osc", {"in": free_udp()})["osc_in"]
@@ -619,6 +628,19 @@ class Unreal(Served):
             self.assertEqual(decode(m._osc("/param/A", 2)), [("/param/A", [2.0])])
         self.assertTrue(tasks[0]["data"].startswith(b"\x89PNG") and tasks[1]["data"].startswith(b"glTF"))
         self.assertTrue(all(t["automated"] and t["replace_existing"] for t in tasks))
+
+
+class Examples(unittest.TestCase):
+    def test_they_run(self):
+        from plotart.sketch.animation import Animation
+        from plotart.sketch.runner import list_examples
+        found = [e for e in list_examples() if e["name"][:3].isdigit() and 220 <= int(e["name"][:3]) < 240]
+        self.assertEqual(len(found), 4)
+        for e in found:
+            anim = Animation(e["source"], seed=2)
+            self.assertIsNone(anim.error, e["name"])
+            self.assertIsNone(anim.next_frame().error, e["name"])
+            self.assertTrue((Path(web.__file__).parent / "static" / "thumbs" / f"{e['name']}.webp").exists(), e["name"])
 
 
 if __name__ == "__main__":

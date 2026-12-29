@@ -62,9 +62,10 @@ def parse_line(line: str) -> dict[str, float]:
 
 
 class LedOutput:
-    def __init__(self, target: str, on_sensors=lambda values: None, open_serial=None):
+    def __init__(self, target: str, on_sensors=lambda values: None, open_serial=None, keep=lambda: False):
+        """keep: is the same picture still wanted? Then it is repeated, because WLED forgets it after 2 seconds."""
         kind, _, where = target.strip().partition(":")
-        self.target, self.on_sensors = target.strip(), on_sensors
+        self.target, self.on_sensors, self.keep = target.strip(), on_sensors, keep
         self.sock = self.port = None
         self.error, self.frames, self.count = None, 0, 0
         if kind == "wled" and re.fullmatch(r"[\w.\-]+(:\d+)?", where):
@@ -99,13 +100,16 @@ class LedOutput:
             self.cond.notify()
 
     def _write(self):
+        last = None
         while True:
             with self.cond:
                 while self.next is None and not self.closing:
-                    self.cond.wait()
+                    if not self.cond.wait(1.0) and last is not None and self.keep():
+                        self.next = last
                 if self.closing:
                     return
-                rgb, self.next = self.next, None
+                rgb = last = self.next
+                self.next = None
             try:
                 if self.sock is not None:
                     for p in wled_packets(rgb):
