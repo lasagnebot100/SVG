@@ -360,6 +360,14 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Signatur, damit Windows beim Installieren nicht warnt (kostet Geld, Entscheidung offen)
 - ⬜ macOS
 
+## 🔶 Neue Aufteilung (2.2.0 bis 2.4.0)
+
+- ✅ 2.2.0: Startseite, Bereiche, Einstellungen mit Zahnrad, Nummern, Erklärzeile
+- ✅ 2.2.0: eigener Bereich „Plotter“, Einrichtung und Python-Pakete
+- ⬜ 2.3.0: ausführliche Kurse, Fehlermeldungen mit Nummer und Lösung
+- ⬜ 2.4.0: schnellere Vorschau, Regler live im Code, Versionen zum Zurückgehen
+- ⬜ KI-Anbindung (verschoben)
+
 ## ✅ Erledigt
 
 - Stufe 1: Skizzen-Sprache und Studio
