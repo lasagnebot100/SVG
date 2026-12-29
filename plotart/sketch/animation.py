@@ -239,6 +239,7 @@ class Animation:
         state["pmouse_x"] = prev.get("mouse_x", state["mouse_x"])
         state["pmouse_y"] = prev.get("mouse_y", state["mouse_y"])
         events, self._events = self._events, []
+        sk.input_events = events
         for ev in events:                        # p5 calls event handlers between frames
             typ = ev.get("type")
             if typ not in INPUT_CALLBACKS:
@@ -252,8 +253,11 @@ class Animation:
                 ns["mouse_is_pressed"] = False
             elif typ in ("key_pressed", "key_typed"):
                 ns.update(key=ev.get("key", ""), key_code=ev.get("key_code", 0), key_is_pressed=True)
+                if typ == "key_pressed":
+                    sk.keys_down.add(str(ev.get("key", "")).lower())
             elif typ == "key_released":
                 ns.update(key=ev.get("key", ""), key_code=ev.get("key_code", 0), key_is_pressed=False)
+                sk.keys_down.discard(str(ev.get("key", "")).lower())
             set_input_vars(ns, {})                # refresh camelCase aliases
             fn = ns.get(typ)
             if callable(fn):

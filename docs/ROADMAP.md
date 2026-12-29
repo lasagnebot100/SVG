@@ -340,6 +340,16 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ PDF/X mit einem Druckerei-Prüfprogramm testen
 - ⬜ Erster echter Druck
 
+## 🔄 XXIX – Welten & Automaten (Dezember 2026, Beispiele 270–284)
+
+- ✅ **Galaxie** zum Durchfliegen auf der Grafikkarte, Ersatz am Prozessor, Sternkarte für den Plotter
+- ✅ **Hafenstadt** für den Stiftplotter, bei Nacht und als Stadtplan
+- ✅ **Gelände** mit Erosion und Flüssen, Planeten, Höhlen, Verliese
+- ✅ **Zellautomaten:** Regeln mit Namen und als Text, fallender Sand, Schneeflocken, Sandhaufen, Körper in 3D
+- ⬜ Galaxie auf einer echten Grafikkarte testen
+- ⬜ Hafenstadt mit echten Stiften plotten
+- ⬜ Gelände als 3D-Körper für Druck und Blender
+
 ## 🔶 Stufe 9 – Desktop-App
 
 - ✅ Windows: eigenes Programmfenster, Installer mit Python und allen Paketen, ohne Administratorrechte

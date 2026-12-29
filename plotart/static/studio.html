@@ -962,11 +962,14 @@ async function paint(i) {
 }
 
 function showFrame(i) {
+  const gen = anim.gen;
+  anim.waiting = (anim.waiting || 0) + 1;
   anim.drawing = anim.drawing.then(async () => {
+    if (gen !== anim.gen) return;                // stopped meanwhile (e.g. live mode took over the canvas)
     if (i === anim.cur + 1) { await paint(i); anim.cur = i; }
     else await redrawTo(i);
     updateTimeline();
-  }).catch(e => appendLog(e.message + "\n", "err"));
+  }).catch(e => appendLog(e.message + "\n", "err")).finally(() => { anim.waiting--; });
   return anim.drawing;
 }
 
@@ -1002,7 +1005,7 @@ function tick(now) {
   if (!anim.playing) return;
   anim.acc += dt;
   const frameMs = 1000 / (anim.fps * anim.speed);
-  if (anim.acc < frameMs) return;
+  if (anim.acc < frameMs || anim.waiting) return;     // slow pictures: never queue the same frame again and again
   anim.acc = anim.acc % frameMs;
   let n = anim.cur + 1;
   if (n >= anim.total) {
@@ -1310,17 +1313,24 @@ canvas.addEventListener("wheel", (e) => {
   live.input.wheel += e.deltaY;
   pushEvent({ type: "mouse_wheel", delta: e.deltaY });
 }, { passive: false });
+const heldKeys = new Map();
 canvas.addEventListener("keydown", (e) => {
   if (!live.on || e.ctrlKey || e.metaKey) return;
   e.preventDefault();
   Object.assign(live.input, { key: e.key, key_code: e.keyCode, key_is_pressed: true });
-  if (!e.repeat) pushEvent({ type: "key_pressed", key: e.key, key_code: e.keyCode });
+  if (!e.repeat) { heldKeys.set(e.code, { key: e.key, key_code: e.keyCode }); pushEvent({ type: "key_pressed", key: e.key, key_code: e.keyCode }); }
   if (e.key.length === 1) pushEvent({ type: "key_typed", key: e.key, key_code: e.keyCode });
 });
 canvas.addEventListener("keyup", (e) => {
   if (!live.on) return;
   Object.assign(live.input, { key: e.key, key_code: e.keyCode, key_is_pressed: false });
+  heldKeys.delete(e.code);
   pushEvent({ type: "key_released", key: e.key, key_code: e.keyCode });
+});
+canvas.addEventListener("blur", () => {                    // otherwise a held key would stay pressed for the sketch
+  for (const k of heldKeys.values()) if (live.on) pushEvent({ type: "key_released", ...k });
+  heldKeys.clear();
+  if (live.input) live.input.key_is_pressed = false;
 });
 
 function startLive() {

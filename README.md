@@ -35,6 +35,8 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **p5.js/py5-kompatibel:** camelCase-Namen (`noFill()`, `strokeWeight()`, `createCanvas(…, WEBGL)`, `frameCount` …), shapely-Geometrie und Schraffur eingebaut
 - **GPU-Shader:** GLSL-Fragment-Shader im Shadertoy-Stil als Bildebene oder Nachbearbeitung (`shader_image()`, `apply_shader()`), am Computer über moderngl, im Browser über WebGL2
 - **GPU-Partikel:** Millionen Teilchen und beleuchtete 3D-Fraktale über WebGPU (`create_gpu_particles()`, `draw_fractal_cloud()`), ohne Grafikkarte mit weniger Teilchen am Prozessor
+- **Welten, die sich selbst bauen:** eine Galaxie zum Durchfliegen, Hafenstädte für den Stiftplotter, Gelände mit echten Flussläufen, Planeten, Höhlen und Verliese
+- **Zellautomaten:** 13 Regeln mit Namen und jede eigene als Text, fallender Sand mit zehn Stoffen, Schneekristalle, Sandhaufen, Körper in 3D
 - **Algorithmen-Baukasten:**
   - Wachstum: Differential Growth, DLA, Space Colonization
   - Simulation: Verlet-Physik, Schwärme, zelluläre Automaten, Reaktion-Diffusion
@@ -761,6 +763,67 @@ def draw():
 - **Quellen:** [Sequential Impulses, Erin Catto 2006](https://box2d.org/files/ErinCatto_SequentialImpulses_GDC2006.pdf) · [Advanced Character Physics, Thomas Jakobsen 2001](https://gamedeveloper.com/programming/advanced-character-physics) · [OKLab, Björn Ottosson](https://bottosson.github.io/posts/oklab/) · [Geomerative](https://github.com/rikrd/geomerative) · [HYPE](https://github.com/hype/HYPE_Processing)
 - **Beispiele:** Skizzen 157–162.
 
+## Galaxien, Städte & Welten
+
+| Funktion | Was entsteht |
+|---|---|
+| `create_galaxy(n, arms, …)` · `draw_galaxy(g)` | Spiralgalaxie mit Millionen Sternen, Staub und Nebeln; am Prozessor weniger Sterne (braucht numpy) |
+| `galaxy_control(g)` | hindurchfliegen mit Maus und Tastatur, Doppelklick fliegt zu einem Stern |
+| `g.camera(abstand, neigung, winkel)` · `g.turn(dt)` · `g.stars(n, w, h)` | Kamera, Zeit, einzelne Sterne als Punkte für den Plotter |
+| `City(größe, stil, height, harbour, traffic=…)` · `.view(w, h, angle, pitch, zoom)` | Stadt mit Häusern, Türmen, Kränen, Schiffen, Autos und Straßenbäumen; `zoom` ab 2.3 füllt das Blatt; Stile `"raster"`, `"gewachsen"`, `"stern"` |
+| `Terrain(cols, rows, art)` · `.image()` · `.rivers()` · `.height` | Gelände, in das Regen Täler schneidet: `"gebirge"`, `"insel"`, `"inseln"`, `"huegel"`, `"schlucht"` (numpy) |
+| `planet_image(größe, art, seed=…)` | Planet mit Wolken, Lufthülle und Ringen: `"erde"`, `"wueste"`, `"eis"`, `"lava"`, `"gas"`, `"fremd"` (numpy) |
+| `caves(cols, rows)` · `dungeon(cols, rows)` | Höhlen und Verliese, in denen jeder Raum erreichbar ist |
+| `cell_outline(raster, zelle)` | Umriss gefüllter Zellen als saubere Linienzüge |
+
+```python
+size("A3", landscape=True)
+no_fill()
+stadt = City(30, "gewachsen", harbour=0.35)
+for teil in stadt.view(width, height, angle=0.7):
+    fill("white") if teil.closed else no_fill()      # weiße Flächen verdecken, was dahinter liegt
+    stroke("#d1495b" if teil.kind == "dach" else "#22333b")
+    begin_shape()
+    for x, y in teil.points:
+        vertex(x, y)
+    end_shape(CLOSE) if teil.closed else end_shape()
+```
+
+- **Galaxie steuern** (im Live-Modus): ziehen = umkreisen, Mausrad = näher, W A S D = fliegen, Leertaste und C = hoch und runter, Q und E = rollen, Umschalttaste = schneller, X = Stern loslassen.
+- **Stadt plotten:** `plotart sketch 272 --plotter --hidden-lines` entfernt verdeckte Linien und legt für jede Stiftfarbe eine Ebene an. Der Regler „Ausschnitt“ wechselt zwischen ganzer Insel und blattfüllender Ansicht.
+- **Gehaltene Tasten** in eigenen Skizzen: `if key_is_down("w"):`
+- **Vorbilder:** [Galaxcelerate](https://chrisbenjaminsen.com/labs/galaxcelerate) und [Plotropolis](https://plotropolis.app). Nur die Idee stammt von dort, Code und Gestaltung sind eigenständig.
+- **Quellen:** [Dichtewellen, Lin & Shu 1964](https://doi.org/10.1086/147955) · [Binäre Raumteilung, Fuchs, Kedem & Naylor 1980](https://doi.org/10.1145/965105.807481) · [Flusserosion, Braun & Willett 2013](https://doi.org/10.1016/j.geomorph.2012.10.008) · [Gelände aus Hebung und Erosion, Cordonnier et al. 2016](https://doi.org/10.1111/cgf.12820) · [Priority-Flood, Barnes et al. 2014](https://doi.org/10.1016/j.cageo.2013.04.024)
+- **Beispiele:** Skizzen 270–279.
+
+## Zellautomaten
+
+| Funktion | Was entsteht |
+|---|---|
+| `Automaton(cols, rows, regel)` · `.step()` · `.field()` · `.paint(x, y)` | 13 Regeln mit Namen (`automaton_rules()`), z. B. `"spiralen"`, `"kaefer"`, `"waldbrand"`, `"chemie"` |
+| `FallingSand(cols, rows)` · `.paint(x, y, r, stoff)` · `.rect()` · `.image()` | Sand rieselt, Wasser fließt, Holz brennt, Pflanzen wachsen, Lava erstarrt |
+| `Snowflake(größe, vapor, add)` · `.crystals(größe)` | Schneekristalle; `vapor` ist die Feuchte rundherum, `add` der Nachschub je Schritt |
+| `sandpile(n, körner)` | Sandhaufen, der bei vier Körnern umkippt, mit überraschend feinem Muster |
+| `Automaton3D(n, regel)` · `.mesh(größe)` | Korallen, Kristalle und Tempel im Raum, gezeichnet mit `mesh(*a.mesh(300))` |
+| `voxel_mesh(würfel, größe, farben)` | Oberfläche eigener Würfelfelder |
+
+```python
+size(800, 800)
+animation(frames=400)
+a = Automaton(200, 200, "spiralen")            # oder eine eigene Regel: "B2/S/C3"
+
+def draw():
+    a.step()
+    image(colorize(a.field(), palette("sonnenuntergang")), 0, 0, width, height, smooth=False)
+```
+
+- **Eigene Regeln als Text:**
+  - `B2/S345/C4`: Geburt bei 2 Nachbarn, Überleben bei 3 bis 5, vier Zustände
+  - `R3/T5/C8/M`: Zustände im Kreis, Reichweite 3, Schwelle 5, acht Zustände
+  - `R5/B34-45/S34-58`: großer Umkreis mit Bereichen
+- **Quellen:** [Regelsammlung von Mirek Wójtowicz](http://www.mirekw.com/ca/ca_rules.html) · [Larger than Life, Evans 2001](https://doi.org/10.46298/dmtcs.2296) · [Schneekristalle, Reiter 2005](https://doi.org/10.1016/j.chaos.2004.06.071) · [Sandhaufen, Bak, Tang & Wiesenfeld 1987](https://doi.org/10.1103/PhysRevLett.59.381)
+- **Beispiele:** Skizzen 280–284.
+
 ## Shader (GPU)
 
 Ein Fragment-Shader rechnet **jedes Pixel gleichzeitig auf der Grafikkarte**. Damit sind Effekte in Echtzeit möglich, die Form für Form zu langsam wären: fließende Farbfelder, Fraktale, Verzerrungen, Rückkopplung.
@@ -1315,11 +1378,13 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `polyhedron()` · `conway()` · `geodesic()` · `minimal_surface()` · `extrude_faces()` · `subdivide_mesh()` · `smooth_mesh()` · `lattice()` · `mesh_edges()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
 | **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` · `EdenGrowth()` · `tendrils()` |
 | **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` · `SmoothLife()` · `RigidWorld()` · `Physics3D()` |
+| **Zellautomaten** | `Automaton()` · `automaton_rules()` · `FallingSand()` · `Snowflake()` · `sandpile()` · `Automaton3D()` · `voxel_mesh()` |
+| **Welten** | `City()` · `Terrain()` · `planet_image()` · `caves()` · `dungeon()` · `cell_outline()` |
 | **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` · `percolation()` |
 | **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` · `dither_colors()` · `hillshade()` · `jpeg_glitch()` · `data_glitch()` · `Datamosh()` · `noise_smear()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
-| **GPU-Partikel** | `create_gpu_particles()` mit `.curl()` `.attract()` `.swirl()` `.gravity()` `.go_home()` `.clear_forces()` `.step()` · `draw_gpu_particles()` · `create_fractal_form()` · `draw_fractal_cloud()` · `gpu_info()` |
-| **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` · `leds(farben)` |
+| **GPU-Partikel** | `create_gpu_particles()` mit `.curl()` `.attract()` `.swirl()` `.gravity()` `.go_home()` `.clear_forces()` `.step()` · `draw_gpu_particles()` · `create_fractal_form()` · `draw_fractal_cloud()` · `create_galaxy()` · `draw_galaxy()` · `galaxy_control()` · `gpu_info()` |
+| **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `key_is_down("w")` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` · `leds(farben)` |
 
 Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")`, `fill("#1f5fbf", 128)`, `fill("tomato")`, `fill(color("navy").alpha(0.5))`, `fill(verlauf)`. Die vollständige Liste mit Beschreibungen steht im Studio unter **„Hilfe“** (F1).
 
@@ -1512,6 +1577,21 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 241 | Kunstdruck: Linienfeld | feine Linien, im PDF als Vektoren |
 | 242 | Kunstdruck: Farbprobe | leuchtende Farben für Druckvorschau und Farbwarnung |
 | 243 | Kunstdruck: Edition | ruhiges Blatt für Nummer, Unterschrift und Zertifikat |
+| 270 | Galaxie: Durch Millionen Sterne fliegen | `create_galaxy()` und `galaxy_control()`, Steuerung mit Maus und Tastatur |
+| 271 | Galaxie: Sternkarte für den Plotter | tausende Sterne als Punkte, Kreise und Strahlen, drei Stifte |
+| 272 | Stadt: Hafen für den Stiftplotter | `City()` mit Schraffur, eine Ebene je Stift |
+| 273 | Stadt: Hafen bei Tag und Nacht | dieselbe Stadt farbig, mit Fensterlicht und Leuchtschrift |
+| 274 | Stadt: Stadtplan von oben | `City.view()` senkrecht von oben |
+| 275 | Welt: Gelände, das Flüsse geformt haben | `Terrain()` in fünf Landschaften |
+| 276 | Welt: Gebirge in Höhenlinien für den Plotter | Höhenlinien und Flüsse als Linien |
+| 277 | Welt: Erfundene Planeten | `planet_image()` mit Ringen und Monden |
+| 278 | Welt: Höhlensystem | `caves()` und `cell_outline()` |
+| 279 | Welt: Verlies | `dungeon()` mit Räumen, Gängen und Türen |
+| 280 | Automaten: Regel-Zoo | 13 Regeln oder eine eigene als Text |
+| 281 | Automaten: Fallender Sand | zehn Stoffe, mit der Maus streuen |
+| 282 | Automaten: Schneeflocken | `Snowflake()`, jede Flocke mit eigenem Wetter |
+| 283 | Automaten: Gewachsene Körper in 3D | `Automaton3D()` als drehbarer Körper |
+| 284 | Automaten: Sandhaufen | `sandpile()` mit einer oder mehreren Streustellen |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -1697,8 +1777,8 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, meshes, emergence, databend, rigid, lettering, compose, patterns, ornament, mathart, material, glitch
-│   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, meshes, emergence, databend, rigid, lettering, compose, patterns, ornament, mathart, material, glitch, automata, city, worlds
+│   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy · galaxy.py: Galaxie
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 │   ├── fills.py       Flächen füllen · strokefont.py + hershey.json: Einstrich-Schriften · laser.py, stl.py: Dateien für Maschinen
 │   ├── recipe.py      Code, Seed und Regler in PNG/SVG · palettes.py: eigene Paletten · errors.py: verständliche Fehler

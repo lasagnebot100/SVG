@@ -179,6 +179,8 @@ class Sketch:
         self.meshes3d: list = []
         self._orbit = None
         self.input: dict = {}
+        self.input_events: list = []                 # events since the last frame
+        self.keys_down: set = set()                  # keys that are held right now, lower case
         self._osc: dict = OSC_VALUES          # shared: filled by the OSC receiver / TouchDesigner
         self._frames_explicit = False
         self.audio_sources: list = []
@@ -1349,6 +1351,32 @@ class Sketch:
                                                       colors, background, light, ao, shadow, ambient, fog, brightness),
                           x, y, w, h, scale)
 
+    # ------------------------------------------------------------------ galaxy
+    @api("GPU-Partikel")
+    def create_galaxy(self, stars=1_000_000, arms=2, twist=3.2, strength=0.8, bulge=0.6, bar=0.0, thickness=1.0,
+                      young=0.5, nebula=0.6, haze=0.5, dust=0.6):
+        """Spiralgalaxie aus bis zu 8 Millionen Sternen (WebGPU, braucht numpy). arms: Arme, twist: Windung,
+        strength: Deutlichkeit der Arme, bulge: Kern, bar: Balken 0–1, young: blaue Sterne, nebula: rosa Nebel, dust: Staub.
+        .turn(0.01) lässt Zeit vergehen; .camera(abstand, tilt, angle) stellt die Kamera, .move() und .look() fliegen;
+        .stars(3000, width, height) liefert Punkte (x, y, Helligkeit, Art) für den Plotter. Zeichnen: draw_galaxy()."""
+        from .galaxy import Galaxy
+        return Galaxy(stars, arms, twist, strength, bulge, bar, thickness, young, nebula, haze, dust,
+                      seed=self.rng.getrandbits(20))
+
+    @api("GPU-Partikel")
+    def draw_galaxy(self, galaxy, exposure=1.0, auto=True, bloom=1.0, spikes=0.5, film=0.0, colors=None,
+                    background=None, x=0, y=0, w=None, h=None, scale=None):
+        """Zeichnet die Galaxie als Bild. auto: Belichtung passt sich an, bloom: Überstrahlen, spikes: Strahlen heller
+        Sterne, film: dunkle Ecken und Korn. colors: vier Farben für Kern, Scheibe, junge Sterne und Nebel."""
+        self._gpu_picture(lambda pw, ph: galaxy.render(pw, ph, exposure, auto, bloom, spikes, film, colors, background),
+                          x, y, w, h, scale)
+
+    @api("GPU-Partikel")
+    def galaxy_control(self, galaxy):
+        """Durch die Galaxie fliegen (im Studio im Live-Modus): ziehen = umkreisen, Mausrad = näher, W A S D = fliegen,
+        Leertaste/C = hoch/runter, Q/E = rollen, Umschalttaste = schneller, Doppelklick = zu einem Stern, X = loslassen."""
+        galaxy.control(self.input, self.keys_down, self.input_events, self.width, self.height)
+
     @api("GPU-Partikel")
     def gpu_info(self):
         """Text, worauf GPU-Partikel gerade rechnen, z. B. „WebGPU: NVIDIA …“ oder „Prozessor (numpy)“."""
@@ -1356,6 +1384,11 @@ class Sketch:
         return info()
 
     # ------------------------------------------------------------------ sound & interaction
+    @api("Ton & Interaktion")
+    def key_is_down(self, key):
+        """Wird diese Taste gerade gehalten? Auch mehrere zugleich: key_is_down("w"), "shift", "arrowleft", " "."""
+        return str(key).lower() in self.keys_down
+
     @api("Ton & Interaktion")
     def load_audio(self, path, sync=True):
         """Ton laden (WAV, mit ffmpeg auch MP3/OGG/…) → .level(), .spectrum(16), .bass(), .beat(), .waveform().
