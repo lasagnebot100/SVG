@@ -179,16 +179,7 @@ Settings.add({ id: "aussehen", label: "Aussehen", icon: "contrast", order: 20, t
   const h = document.createElement("h2"); h.textContent = "Arbeitsbereiche"; el.append(h, document.createElement("div"));
 }, show(el) { Werkbank.tuneInto(el.lastChild, "spaces"); } });
 
-Settings.add({ id: "speichern", label: "Speichern", icon: "save", order: 30, text: "Wann plotart speichert und wie du einen früheren Stand zurückholst.", build(el) {
-  const store = Extras.store;
-  if (DESKTOP) el.append(Settings.row("Laufend in die Datei speichern", "Hat das Werk schon eine Datei, landet jede Änderung nach kurzer Zeit von selbst darin.",
-    Settings.toggle(store("plotart-autosave") === true, (v) => { store("plotart-autosave", v); if (v) Werkbank.backupNow(); })));
-  el.append(
-    Settings.row("Automatische Sicherungen", "Alle paar Sekunden wird der Stand gesichert, auch ohne Datei. So geht bei einem Absturz nichts verloren.",
-      Settings.button("Sicherungen ansehen …", () => { Areas.go("arbeiten"); Werkbank.backupMenu(); })),
-    Settings.row("Code im Bild mitspeichern", "Ein gespeichertes PNG oder SVG enthält Code, Seed und Regler. Ziehst du es ins Studio, geht das Werk dort weiter.",
-      Settings.toggle($("expRecipe").checked, (v) => { if ($("expRecipe").checked !== v) $("expRecipe").click(); })));
-} });
+Settings.add({ id: "speichern", label: "Speichern", icon: "save", order: 30, text: "Wann plotart speichert und wie du einen früheren Stand zurückholst.", build: (el) => Versionen.settings(el) });
 
 Settings.add({ id: "tasten", label: "Tastenkürzel", icon: "keyboard", order: 40, text: "Jede Funktion kann eine andere Taste bekommen.", build() {}, show(el) { Werkbank.tuneInto(el, "keys"); } });
 Settings.add({ id: "codebausteine", label: "Codebausteine", icon: "braces", order: 45, text: "Eigene Textstücke, die du beim Schreiben mit Strg + J einfügst.", build() {}, show(el) { Werkbank.tuneInto(el, "snips"); } });

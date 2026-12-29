@@ -171,6 +171,14 @@
       <div id="palBuiltin"></div>
     </div>
 
+    <div class="panel" id="panel-versions">
+      <div class="panelhead"><h2>Versionen</h2><button class="btn small" id="verKeep" data-hint="Festhalten: Gibt dem jetzigen Stand einen Namen. Er bleibt erhalten, bis du ihn freigibst.">Festhalten</button></div>
+      <p class="empty" id="verState" aria-live="off"></p>
+      <div id="verList" role="list"></div>
+      <p class="empty" id="verEmpty">Noch keine Versionen. Sobald du etwas veränderst, erscheint hier nach ein paar Sekunden ein Stand, zu dem du zurückkannst.</p>
+      <button class="btn small wide" id="verAll" aria-pressed="false" data-hint="Alle Werke: Zeigt auch die Versionen anderer Werke, zum Beispiel von solchen, die du nie gespeichert hast.">Versionen aller Werke</button>
+    </div>
+
     <div class="panel" id="panel-inputs">
       <div class="panelhead"><h2>Eingänge</h2></div>
       <h3>Webcam <button class="switch" id="camOn" role="switch" aria-checked="false">Kamera</button></h3>
@@ -349,6 +357,7 @@
     <button data-panel="colors" class="py-only"><svg class="ic"><use href="icons.svg#palette"/></svg>Farben</button>
     <button data-panel="inputs" class="py-only"><svg class="ic"><use href="icons.svg#camera"/></svg>Eingänge</button>
     <button data-panel="data" class="desktop-only py-only"><svg class="ic"><use href="icons.svg#database"/></svg>Daten</button>
+    <button data-panel="versions" data-hint="Versionen: Alles wird von selbst gesichert. Hier gehst du zu einem früheren Stand zurück."><svg class="ic"><use href="icons.svg#history"/></svg>Versionen</button>
     <button data-panel="export"><svg class="ic"><use href="icons.svg#download"/></svg>Export<span class="badge" id="jobCount"></span></button>
     <button data-panel="connect" class="desktop-only py-only"><svg class="ic"><use href="icons.svg#arrow-left-right"/></svg>Verbinden<span class="badge" id="connectCount"></span></button>
     <span class="grow"></span>
@@ -565,6 +574,7 @@
 <script src="course.js"></script>
 <script src="codesync.js"></script>
 <script src="werkbank.js"></script>
+<script src="versionen.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const TOKEN = (() => {
@@ -622,9 +632,9 @@ function persist() {
     Extras.noteState();
     localStorage.setItem(STORE, JSON.stringify({ source: state.sources.python ?? getCode(), seed: state.seed,
       params: state.params, live: state.live, file: state.file, keys: state.keys,
-      lang: state.lang, base: CodeSync.bases(), sources: state.sources, works: state.works, time: Date.now() }));
+      lang: state.lang, base: CodeSync.bases(), work: state.work, sources: state.sources, works: state.works, time: Date.now() }));
   } catch (e) {}
-  Werkbank.noteState();
+  Versionen.noteState();
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function fmtNum(v, d = 1) { return Number(v).toLocaleString("de-AT", { maximumFractionDigits: d }); }
@@ -642,7 +652,7 @@ function setCode(src, keep = false) {
   silent = false;
   // building blocks stored in the sketch? → node view; another sketch → its own undo
   const same = NodeEditor.codeLoaded(src) || keep;
-  if (!same) { CodeSync.reset(); Extras.resetUndo(); }
+  if (!same) { CodeSync.reset(); Extras.resetUndo(); Versionen.fresh(); }
   Werke.fresh(src, same);
 }
 
@@ -770,7 +780,7 @@ async function runNow() {
       return;
     }
     state.shown = id;
-    showLog(res);
+    showLog(res); Versionen.ran(res.sketch_error);
     // on errors keep the previous sliders (params after the error line were never declared)
     Werke.done(res.sketch_error);
     if (res.sketch_error) { markErrorLine(res.sketch_error.line); stopAnimation(false); return; }
@@ -1914,6 +1924,7 @@ async function save(saveAs) {
     const firstSave = !state.favoritesFile && state.favorites.length && !files.includes(name);
     updateFileLabel(); persist(); refreshFiles(); refreshHistory(); Extras.saved(r.name);
     if (firstSave) storeFavorites();          // favourites of an unsaved sketch move into the file's data
+    Versionen.backupNow("gespeichert");
     toast("Gespeichert: " + r.name);
   } catch (e) { toast("Speichern fehlgeschlagen: " + e.message); }
 }
@@ -1941,7 +1952,8 @@ async function fileMenu() {
   const items = [{ head: "Neu" }, ...NEW_ITEMS, "-",
     { label: "Speichern", icon: "save", kbd: MOD + "S", fn: () => save(false) }];
   if (DESKTOP) items.push({ label: "Speichern unter …", icon: "file-plus", kbd: "⇧ " + MOD + "S", fn: () => save(true) });
-  if (DESKTOP && state.file) items.push({ label: "Frühere Fassungen", icon: "history", info: state.versions?.length ? String(state.versions.length) : "keine",
+  items.push({ label: "Versionen", icon: "history", info: "zurückgehen", fn: () => Versionen.show(false) });
+  if (DESKTOP && state.file) items.push({ label: "Fassungen der Datei", icon: "history", info: state.versions?.length ? String(state.versions.length) : "keine",
     disabled: !state.versions?.length, fn: historyMenu });
   items.push(...Werkbank.fileItems());
   items.push({ label: "Vom Gerät öffnen …", icon: "folder-open", fn: () => $("fileIn").click() });
@@ -2104,7 +2116,7 @@ function openPalette() {
     py && DESKTOP && { label: "Mit cables verbinden", icon: "arrow-left-right", fn: () => Connect.open("cables"), words: "live textur regler patch" },
     py && DESKTOP && { label: "Mit TouchDesigner verbinden", icon: "arrow-left-right", fn: () => Connect.open("touchdesigner"), words: "live top chop regler" },
     ...Apps.commands(),
-    ...Extras.commands(), ...Werkbank.commands(),
+    ...Extras.commands(), ...Werkbank.commands(), ...Versionen.commands(),
     { label: "Nur das Bild zeigen", icon: "maximize", fn: UI.soloImage, words: "editor ausblenden vollbild fokus" },
     { label: "Ganzes Bild einpassen", icon: "maximize", kbd: "0", fn: zoomFit, words: "zoom" },
     ...THEMES.map(([k, label, ic]) => ({ label: "Aussehen: " + label.toLowerCase(), icon: ic, fn: () => UI.setTheme(k), words: "theme farbschema dark light" })),
@@ -3043,13 +3055,13 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
   state.sources = saved.sources || {}; state.works = saved.works || {};
   if (["processing", "p5", "r", "kotlin"].includes(saved.lang) || Langs.has(saved.lang)) { state.sources.python = src; setLang(saved.lang, null, true); }
   else setCode(src);
-  CodeSync.reset(saved.base);
+  CodeSync.reset(saved.base); state.work = saved.work || state.work;
   updateFileLabel();
   run(0);
   loadFavorites();
   if (DESKTOP) { refreshAssets(); refreshHistory(); }
   Areas.begin(saved);
-  Werkbank.started(saved);
+  Versionen.started(saved);
   if (DESKTOP) Desktop.start();
 })();
 </script>

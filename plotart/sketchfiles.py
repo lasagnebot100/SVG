@@ -127,11 +127,15 @@ class SketchFolder:
             raise SketchFileError(f"{path.name} gibt es nicht")
         return {"name": self.rel(path), "source": path.read_text(encoding="utf-8"), "mtime": path.stat().st_mtime}
 
-    def save(self, name: str, source: str, overwrite: bool = True, auto: bool = False) -> dict:
-        """auto=True: saved by the Studio while typing. Then an earlier version is kept every five minutes at most."""
+    def save(self, name: str, source: str, overwrite: bool = True, auto: bool = False,
+             expect: float | None = None) -> dict:
+        """auto=True: saved by the Studio while typing. Then an earlier version is kept every five minutes at most.
+        expect: time of the file as the Studio knows it. Changed by another program since then → nothing is written."""
         path = self._path(name)
         if path.exists() and not overwrite:
             raise SketchFileError(f"{path.name} existiert bereits")
+        if expect and path.exists() and path.stat().st_mtime > float(expect) + 1e-6:
+            return {"name": self.rel(path), "changed": True}
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists():
             old = path.read_text(encoding="utf-8")

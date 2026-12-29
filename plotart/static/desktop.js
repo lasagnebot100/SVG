@@ -71,7 +71,7 @@ const Desktop = (() => {
     const n = (jobs.jobs || []).filter(j => j.state === "running").length;
     if (n && !await ask({ title: n === 1 ? "Ein Export läuft noch" : `${n} Exporte laufen noch`, text: "Beim Beenden wird er abgebrochen.".replace("wird er", n === 1 ? "wird er" : "werden sie"), ok: yes })) return false;
     persist();
-    await Promise.race([Werkbank.backupNow(), wait(2000)]);
+    await Promise.race([Versionen.backupNow(), wait(2000)]);
     return true;
   }
   let asking = false;

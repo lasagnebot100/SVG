@@ -75,7 +75,7 @@ const Werke = (() => {
   if (names().typescript) CONVERT.p5.typescript = async () => ({ source: getCode(), warnings: [] });      // JavaScript ist gültiges TypeScript
 
   /** Zustand je Sprache: Wer zurückwechselt, findet sein Werk mit Reglern, Seed und Datei wieder */
-  const KEEP = ["params", "keys", "seed", "file", "fileMtime", "savedSource"];
+  const KEEP = ["params", "keys", "seed", "file", "fileMtime", "savedSource", "work"];
   function swap(to, code = null) {
     const works = state.works ||= {};
     works[state.lang] = { ...Object.fromEntries(KEEP.map(k => [k, state[k]])), base: CodeSync.bases() };
@@ -84,7 +84,7 @@ const Werke = (() => {
       fileMtime: back.fileMtime || 0, savedSource: back.savedSource ?? null, specSig: null });
     view.scale = null;
     setLang(to, code);
-    CodeSync.reset(back.base);
+    CodeSync.reset(back.base); state.work = back.work || state.work;
     updateFileLabel(); persist(); run(0); loadFavorites(); refreshHistory();
   }
   async function translate(to) {

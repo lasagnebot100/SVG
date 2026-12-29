@@ -463,7 +463,9 @@ class Handler(BaseHTTPRequestHandler):
         if cmd == "backup_put":
             return backups.put(self.sketches.dir, req, req.get("session", ""))
         if cmd == "backup_list":
-            return {"items": backups.entries(self.sketches.dir), "dir": str(backups.folder_of(self.sketches.dir))}
+            return {"items": backups.entries(self.sketches.dir, req.get("file"), req.get("work")), "dir": str(backups.folder_of(self.sketches.dir))}
+        if cmd == "backup_name":
+            return backups.name(self.sketches.dir, str(req.get("id") or ""), req.get("name", ""))
         if cmd == "backup_load":
             return backups.load(self.sketches.dir, str(req.get("id") or ""))
         if cmd == "settings_load":
@@ -482,7 +484,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.sketches.load(req.get("name", ""))
         if cmd == "sketch_file_save":
             return self.sketches.save(req.get("name", ""), req.get("source", ""), bool(req.get("overwrite", True)),
-                                      bool(req.get("auto")))
+                                      bool(req.get("auto")), req.get("expect"))
         if cmd == "sketch_file_stat":
             return self.sketches.stat(req.get("name", ""))
         if cmd == "sketch_history":

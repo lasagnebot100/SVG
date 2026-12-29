@@ -1,4 +1,4 @@
-// Werkbank des Studios: Zwischenspeicher und automatische Sicherungen, Projektdatei, Zahlen im Code ziehen, im Bild arbeiten,
+// Werkbank des Studios: Zwischenspeicher, Projektdatei, Zahlen im Code ziehen, im Bild arbeiten,
 // Ebenen, Vergleich mit Schieber, Warteschlange der Exporte, eigene Kürzel, Codebausteine und Arbeitsbereiche.
 // Wird vor dem Skript in studio.html geladen und benutzt daraus (erst zur Laufzeit): state, backend, DESKTOP, cm, run, runSoon,
 // persist, getCode, live, anim, canvas, deliver, confirmDiscard, KEYS, MOD … Aussehen: werkbank.css
@@ -10,7 +10,6 @@ window.Werkbank = (() => {
   const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const python = () => state.lang === "python";
-  let ready = false;
 
   // mehrere Rechnungen gleichzeitig (am Computer gibt es Hilfsprozesse), Reihenfolge des Beginns bleibt
   async function parallel(items, work) {
@@ -70,91 +69,7 @@ window.Werkbank = (() => {
     if (editor.on) { editor.res = res; lockLayers(); if (!editor.drag) drawEditor(); }
   }
 
-  // ================================================================== automatische Sicherungen (plotart/backups.py)
-  const WEB_BACKUPS = "plotart-sicherung", MAX_WEB = 25;
-  const saver = { timer: null, last: "", session: "" };
-  try {
-    saver.session = sessionStorage.getItem("plotart-sitzung") || Math.random().toString(36).slice(2, 10);
-    sessionStorage.setItem("plotart-sitzung", saver.session);
-  } catch (e) { saver.session = Math.random().toString(36).slice(2, 10); }
   const titleOf = (src) => ((/^\s*(?:"""|'''|\/\/|#)\s*(.+?)\s*(?:"""|''')?\s*$/m.exec(src.split("\n", 1)[0]) || [])[1] || "Unbenannte Skizze").slice(0, 100);
-  function noteState() {                                    // aus persist(): nach jeder Änderung
-    if (!ready) return;
-    clearTimeout(saver.timer); saver.timer = setTimeout(backupNow, 2500);
-  }
-  async function backupNow() {
-    clearTimeout(saver.timer); saver.timer = null;
-    const source = getCode(), body = { source, seed: state.seed, params: state.params, keys: state.keys, lang: state.lang, file: state.file, title: titleOf(source) };
-    const now = JSON.stringify(body);
-    if (now !== saver.last && source.trim() && !(allExamples().some(e => e.source === source) && !Object.keys(state.params).length)) {
-      saver.last = now;
-      try {
-        if (DESKTOP) await backend.call("backup_put", { ...JSON.parse(now), session: saver.session });
-        else webBackup(JSON.parse(now));
-      } catch (e) { saver.last = ""; }                      // beim nächsten Mal wieder versuchen
-    }
-    if (store("plotart-autosave") === true && DESKTOP && python() && state.file && isDirty()) await saveQuietly();
-  }
-  function webBackup(body) {
-    const list = store(WEB_BACKUPS) || [], now = Date.now() / 1000, top = list[0];
-    const same = top && top.session === saver.session && top.title === body.title && top.file === body.file && now - top.start < 300;
-    const entry = { ...body, time: now, session: saver.session, start: same ? top.start : now, id: same ? top.id : now.toString(36) };
-    if (same) list[0] = entry; else list.unshift(entry);
-    list.length = Math.min(list.length, MAX_WEB);
-    for (;;) {
-      try { localStorage.setItem(WEB_BACKUPS, JSON.stringify(list)); return; }
-      catch (e) { if (list.length < 2) throw e; list.pop(); }   // Speicher voll: die älteste weicht
-    }
-  }
-  async function saveQuietly() {
-    const name = state.file, source = getCode();
-    try {
-      const r = await backend.call("sketch_file_save", { name, source, overwrite: true, auto: true });
-      if (state.file !== name) return;
-      state.fileMtime = r.mtime; state.savedSource = source; updateFileLabel(); refreshHistory();
-    } catch (e) { toast("Automatisch speichern ging nicht: " + e.message); }
-  }
-  const backupList = async () => DESKTOP ? (await backend.call("backup_list", {})).items
-    : (store(WEB_BACKUPS) || []).map(b => ({ ...b, lines: b.source.split("\n").length }));
-  function when(sec) {
-    const d = new Date(sec * 1000), mins = Math.round((Date.now() - d) / 60000), time = d.toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" });
-    if (mins < 1) return "gerade eben";
-    if (mins < 60) return `vor ${mins} min`;
-    return d.toDateString() === new Date().toDateString() ? time : d.toLocaleDateString("de-AT", { day: "numeric", month: "numeric" }) + ", " + time;
-  }
-  async function backupMenu() {
-    let items = [];
-    await backupNow();
-    try { items = await backupList(); } catch (e) { toast(e.message); return; }
-    UI.menu($("fileBtn"), [{ head: "Automatische Sicherungen" },
-      ...(items.length ? items.slice(0, 40).map(b => ({ label: b.file || b.title || "Skizze", icon: "history", info: when(b.time), fn: () => restoreBackup(b) }))
-        : [{ label: "Noch keine", disabled: true }])]);
-  }
-  async function restoreBackup(b) {
-    try {
-      await backupNow();                                    // der jetzige Stand bleibt ebenfalls erhalten
-      const r = DESKTOP ? await backend.call("backup_load", { id: b.id }) : b;
-      await Extras.openDoc(r, false);
-      if (DESKTOP && r.file) {                              // gehört zu einer Datei: Speichern schreibt wieder dorthin
-        try {
-          const f = await backend.call("sketch_file_load", { name: r.file });
-          Object.assign(state, { file: f.name, fileMtime: f.mtime, savedSource: f.source });
-          updateFileLabel(); persist(); loadFavorites(); refreshHistory();
-        } catch (e) { /* die Datei gibt es nicht mehr */ }
-      }
-      toast(`Stand von ${new Date(r.time * 1000).toLocaleString("de-AT", { dateStyle: "short", timeStyle: "short" })} geholt`);
-    } catch (e) { toast(e.message); }
-  }
-  async function offerBackup(saved) {                       // nach dem Start: gibt es etwas Neueres als das, was hier offen ist?
-    let top;
-    try { top = (await backupList())[0]; } catch (e) { return; }
-    if (!top) return;
-    const lost = !(saved.source || "").trim(), newer = saved.time && top.time > saved.time / 1000 + 5;
-    if (!lost && !newer) return;
-    const r = DESKTOP ? await backend.call("backup_load", { id: top.id }).catch(() => null) : top;
-    if (!r || r.source === getCode()) return;
-    toast(`Es gibt eine Sicherung von „${top.file || top.title}“ (${when(top.time)})`, 20000, { label: "Zurückholen", fn: () => restoreBackup(top) });
-  }
 
   // ================================================================== Projekt als eine Datei (plotart/project.py)
   const base64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(blob); });
@@ -199,7 +114,6 @@ window.Werkbank = (() => {
   }
   function fileItems() {
     return [
-      { label: "Automatische Sicherungen …", icon: "history", fn: () => setTimeout(backupMenu, 0) }, "-",
       { label: "Als Projekt speichern", icon: "package", info: "mit Bildern", fn: saveProject },
     ];
   }
@@ -707,7 +621,7 @@ window.Werkbank = (() => {
   }
   async function favouriteAB(f) {
     try {
-      const body = { source: getCode(), params: paramsWithKeys(f.params), seed: f.seed };
+      const body = { source: f.source ?? getCode(), params: paramsWithKeys(f.params), seed: f.seed };
       const r = await backend.call("sketch_view", body);
       if (r.sketch_error) { toast(r.sketch_error.message); return; }
       openAB({ code: body.source, seed: f.seed, params: copy(f.params), keys: copy(f.keys || {}), file: state.file, w: r.width, h: r.height,
@@ -1037,20 +951,17 @@ window.Werkbank = (() => {
     $("layReset").onclick = () => { delete state.params[LAY]; persist(); run(0); };
     $("layNew").onclick = newLayer; $("snipBtn").onclick = openSnippets;
     document.addEventListener("keydown", onKey, true); addEventListener("keyup", (e) => { if (tune.catching) catchKey(e); }, true);
-    document.addEventListener("visibilitychange", () => { if (document.hidden && saver.timer) backupNow(); });
     drawKeyList(); loadSettings();
   }
-  function started(saved) { ready = true; offerBackup(saved); }
   const commands = () => [
     python() && { label: editor.on ? "Bearbeiten im Bild beenden" : "Im Bild arbeiten", icon: "mouse-pointer-2", kbd: "E", fn: () => toggleEdit(), words: "formen punkte griffe verschieben maus bearbeiten" },
     { label: "Bild festhalten und vergleichen", icon: "columns-2", kbd: "A", fn: () => openAB(), words: "varianten schieber nebeneinander a b" },
     python() && { label: "Ebenen", icon: "layers", fn: () => UI.panel("layers"), words: "ausblenden sperren mischen deckkraft" },
     python() && { label: "Codebaustein einfügen", icon: "braces", kbd: shortcutText("ctrl+j"), fn: () => setTimeout(openSnippets, 0), words: "snippet vorlage" },
     { label: "Als Projekt speichern", icon: "package", fn: saveProject, words: "zip bilder schriften weitergeben plotart datei" },
-    { label: "Automatische Sicherungen", icon: "history", fn: () => setTimeout(backupMenu, 0), words: "backup absturz wiederherstellen" },
     DESKTOP && { label: "Warteschlange der Exporte", icon: "download", fn: () => { UI.panel("export"); if (!jobs.list.length) toast("Gerade wartet nichts"); }, words: "hintergrund video" },
     ...spaceNames().map(n => ({ label: "Arbeitsbereich: " + n, icon: "panel-left", fn: () => openSpace(n), words: "layout aufteilung" })),
   ];
-  return { init, started, noteState, backupNow, compute, keepFrames, framesOf, forget, preview, showStill, ran, shown, cleared, parallel, commands, withKeys, fileItems, tuneInto, backupMenu, favourites, isProject, openProject, keptParams,
+  return { init, titleOf, compute, keepFrames, framesOf, forget, preview, showStill, ran, shown, cleared, parallel, commands, withKeys, fileItems, tuneInto, favourites, compare: favouriteAB, isProject, openProject, keptParams,
            scrubbing: () => scrub.on, editing: () => editor.on };
 })();

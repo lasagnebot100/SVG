@@ -29,8 +29,8 @@ class BackupTest(unittest.TestCase):
     def test_same_slot_then_new_file(self):
         t = time.time()
         a = self.put("a = 1", t)
-        self.assertEqual(self.put("a = 2", t + 60)["id"], a["id"])
-        self.assertTrue(self.put("a = 2", t + 61).get("same"))
+        self.assertEqual(self.put("a = 2", t + 50)["id"], a["id"])
+        self.assertTrue(self.put("a = 2", t + 51).get("same"))
         b = self.put("a = 3", t + 400)
         self.assertNotEqual(a["id"], b["id"])
         items = backups.entries(self.dir)
@@ -43,6 +43,38 @@ class BackupTest(unittest.TestCase):
         a = self.put("a = 1", t, file="eins.py")
         b = self.put("b = 1", t + 5, file="zwei.py")
         self.assertNotEqual(a["id"], b["id"])
+
+    def test_error_never_replaces_the_last_working_state(self):
+        t = time.time()
+        good = self.put("a = 1", t)
+        bad = self.put("a = ", t + 3, ok=False)
+        self.assertNotEqual(good["id"], bad["id"])
+        self.assertEqual(self.put("a = (", t + 5, ok=False)["id"], bad["id"])
+        self.assertEqual([i["ok"] for i in backups.entries(self.dir)], [False, True])
+
+    def test_named_versions_stay_and_old_ones_are_thinned(self):
+        t = time.time() - 5 * 3600
+        ids = [self.put(f"a = {i}", t + i * 120, work="w1")["id"] for i in range(30)]
+        kept = backups.name(self.dir, ids[3], "  Fassung   für den Druck ")
+        self.assertTrue(kept["id"].endswith(".v.json"))
+        self.put("a = 99", t + 5 * 3600, work="w1")
+        items = backups.entries(self.dir, work="w1")
+        self.assertIn("a = 3", [i["source"] for i in items])
+        self.assertLess(len(items), 12)
+        self.assertEqual(items[0]["source"], "a = 99")
+        self.assertEqual(backups.entries(self.dir, work="w2"), [])
+        free = backups.name(self.dir, kept["id"], "")
+        self.assertEqual(free["id"], ids[3])
+        self.assertEqual(backups.load(self.dir, free["id"])["name"], "")
+
+    def test_saved_and_picture(self):
+        t = time.time()
+        a = self.put("a = 1", t, file="x.py", thumb="data:image/jpeg;base64,AA")
+        self.assertTrue(self.put("a = 1", t + 1, file="x.py", saved=True)["same"])
+        b = self.put("a = 2", t + 2, file="x.py", thumb="kein Bild")
+        items = backups.entries(self.dir, file="x.py")
+        self.assertEqual([(i["id"], i.get("saved"), i.get("thumb")) for i in items],
+                         [(b["id"], None, None), (a["id"], True, "data:image/jpeg;base64,AA")])
 
     def test_limits_and_bad_names(self):
         old, backups.KEEP_FILES = backups.KEEP_FILES, 3
