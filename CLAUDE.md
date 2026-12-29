@@ -5,7 +5,7 @@ plotart ist ein Werkzeug für **generative und algorithmische Kunst** in Python.
 - Export als PNG, SVG, Video, 3D, Blender und Web-Seite,
 - Plotter-Export als Zusatz-Feature.
 
-Version 1.30.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
+Version 1.29.0. Die To-do-Liste steht in **`docs/ROADMAP.md`**, die Funktionsübersicht in **`README.md`**.
 
 ## Vorgaben des Nutzers (immer einhalten)
 
@@ -128,7 +128,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - **XXI Körper, Schrift & Farbharmonien:** Module `rigid.py`, `lettering.py`, `compose.py`, Beispiele 157–162, Spickzettel `docs/von-processing.md`
 - **A & G Plotten, Laser, 3D-Druck** (28. Dezember 2026, 1.28.0): Paket `machines`, Beispiele 180–185, Selbstbau-Seite `docs/plotter-selbstbau.md`. Bedienung im Studio seit 1.29.0. Offen: Test an echten Geräten.
 - **XXII Neue Studio-Oberfläche** (29. Dezember 2026, 1.29.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.29.0 führt auch Einbettung (1.27.0), neue Algorithmen und Plotten (beide 1.28.0) zusammen.
-- **XXIII Alltag im Studio** (29. Dezember 2026, 1.30.0): Rückgängig, Bild wieder öffnen, Paletten, Fehlertexte, Skizzen-Übersicht, Webcam und Sensoren, Kurs, Regler-Vergleich, Druck-PDF; Beispiele 163–169. Offen: Test mit echter Kamera und echtem Arduino.
+- **XXIII Alltag im Studio** (29. Dezember 2026, nächste Version): Rückgängig, Bild wieder öffnen, Paletten, Fehlertexte, Skizzen-Übersicht, Webcam und Sensoren, Kurs, Regler-Vergleich, Druck-PDF; Beispiele 163–169. Offen: Test mit echter Kamera und echtem Arduino.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
 - **Stufe 9 (Desktop-App mit Installer)** kommt bewusst später.
