@@ -15,7 +15,7 @@
 #editLayer, #abLayer { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 1 !important; }
 body.editing #svgView [data-c] { cursor: move; } body.editing #svgView [data-c]:hover { filter: brightness(1.12) drop-shadow(0 0 2px rgba(0, 0, 0, .45)); }
 #editLayer svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-#editLayer polyline { fill: none; stroke: var(--fill); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+#editLayer polyline { fill: none; stroke: var(--fill); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 :root[data-theme="dark"] #editLayer polyline { stroke: #1f2226; }
 #editLayer polyline.hit { stroke: transparent; stroke-width: 16; stroke-dasharray: none; pointer-events: stroke; cursor: copy; }
 .grip { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: 2px solid #1f2226; border-radius: 50%; background: #ffcf33; box-shadow: 0 0 0 1.5px #fff, 0 2px 6px rgba(0, 0, 0, .4); cursor: grab; pointer-events: auto; touch-action: none; }

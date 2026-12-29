@@ -60,9 +60,9 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Bild wieder öffnen:** PNG und SVG enthalten Code, Seed und Regler; ins Studio ziehen genügt (abschaltbar)
 - **Eigene Farbpaletten:** selbst zusammenstellen oder aus einem Foto holen
 - **Webcam & Sensoren:** Kamerabild, Bewegung und Messwerte eines Arduino live in der Skizze
-- **Druck-PDF:** mit Beschnitt und Schnittmarken für die Druckerei
+- **Kunstdruck:** Druckdateien für Labor, Druckerei und eigenen Drucker, mit Farbvorschau, 16 Bit, PDF/X, Passepartout, Nummerierung und Echtheitszertifikat
 - **Eingebauter Kurs:** 15 Lektionen mit Aufgaben, die das Studio selbst überprüft
-- **168 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **172 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Plotter, Laser und 3D-Druck:** AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker
@@ -806,6 +806,46 @@ def draw():
 - **Gleicher Seed, gleiches Bild:** gilt auf demselben Gerät. Zwischen verschiedenen Grafikkarten können sich nach vielen Schritten kleine Unterschiede aufbauen.
 - **Ergebnis:** ein Bild (PNG, SVG mit eingebettetem Bild, Video). Der Plotter überspringt es. Riesige Exporte rechnen mit höchstens 8 Millionen Bildpunkten und werden dann vergrößert.
 
+## Kunstdruck
+
+Hochwertige Drucke für das **Fine-Art-Labor**, die **Druckerei** oder den **eigenen Drucker**. plotart rechnet das Bild dafür in voller Druckgröße neu, statt ein kleines Bild zu vergrößern.
+
+**Im Studio:** „Exportieren“ › **Kunstdruck …**
+
+1. Oben wählen, wohin der Druck geht. Dateiart, Farben und Rand stellen sich passend ein.
+2. Papier, Rand und auf Wunsch Passepartout wählen. Links ist das fertige Blatt zu sehen.
+3. **Druck** und **Mit Papierton** zeigen, wie die Farben auf dem Papier wirken, **Farbwarnung** markiert Farben, die sich im Druck sichtbar ändern.
+4. Die Hinweise unter **Prüfung** lesen, dann **Druckdateien erstellen**.
+
+| Ziel | Datei | Warum |
+|---|---|---|
+| **Fine-Art-Labor** | TIFF mit 16 Bit in Adobe RGB, 300 dpi, mit Papierrand | Labore wollen RGB in Endgröße und wandeln selbst um ([Image Science](https://imagescience.com.au/services/fine-art-printing/how-to-prepare-files), [Brooklyn Editions](https://www.brooklyneditions.com/resources/file-prep)); 16 Bit halten Verläufe glatt |
+| **Druckerei** | PDF/X-4 oder PDF/X-1a in Druckfarben (CMYK), 3 mm Beschnitt, höchstens 300 % Farbauftrag | so verlangen es etwa [druck.at](https://cdn.druck.at/sites/default/files/Infoblatt_Druckdatenerstellung.pdf) und [Flyeralarm](https://www.flyeralarm.com/blog/wp-content/uploads/Flyeralarm_Checkliste_Druckdatenerstellung-1.pdf) |
+| **Eigener Drucker** | PDF in RGB | der Druckertreiber rechnet selbst um |
+
+- **Scharf in jeder Größe:** Linien, Flächen und Verläufe bleiben im PDF Vektoren, wo es geht. Sonst wird das Bild in Druckauflösung gerechnet; der Grund steht in der Prüfung.
+- **Farbprofile:** Zwei freie Profile liegen bei (FOGRA39 für gestrichenes, FOGRA47 für ungestrichenes Papier). Die aktuellen Standards [PSO Coated v3](https://registry.color.org/profile-registry/PSOcoated_v3) und [PSO Uncoated v3](https://registry.color.org/profile-registry/PSOuncoated_v3_FOGRA52) darf plotart nicht mitliefern, das Fenster holt sie auf Knopfdruck von der ICC-Seite. Eigene Profile, etwa vom Papierhersteller, lassen sich dazuladen. Alle liegen im Skizzen-Ordner unter `.plotart/profile`.
+- **Edition:** Nummer (z. B. 3/25), Künstlerexemplare und Feld für die Unterschrift unter dem Bild, dazu auf Wunsch ein **Echtheitszertifikat** je Exemplar und ein **Verzeichnis der Auflage** für Excel. Beide tragen denselben Prüfcode aus Skizze, Seed und Reglern.
+- **Probedruck:** ein A4-Blatt mit einem Ausschnitt in Originalgröße, mehreren Helligkeiten und Farbfeldern, bevor das große Blatt in Auftrag geht.
+- **Nichts wird verschickt:** plotart speichert nur Dateien. Hochladen und bestellen machst du selbst.
+
+**Auf der Kommandozeile:**
+
+```bash
+python3 -m plotart druck 240 --papier "30 × 40 cm" --rand 40                    # TIFF fürs Labor
+python3 -m plotart druck 241 --ziel druckerei --format x4 --profil fogra39      # PDF für die Druckerei
+python3 -m plotart druck 243 --exemplar 1/25 --name "Name" --beschriftung bleistift --zertifikat alle --verzeichnis
+python3 -m plotart druck --profil-holen fogra51                                 # aktuelles Profil laden
+```
+
+**Grenzen:**
+
+- Die Druckvorschau ist nur so genau wie der Bildschirm. Ein kalibrierter Bildschirm und ein Probedruck geben Sicherheit.
+- Die PDF/X-Dateien wurden mit freier Software geprüft, nicht mit einem Druckerei-Prüfprogramm wie Adobe Preflight. Beim ersten Auftrag den Datencheck der Druckerei mitbestellen.
+- Der Kunstdruck braucht Pillow und numpy (`pip install -e ".[full]"`) und läuft in der Desktop-Version, nicht in der Web-App.
+
+**Beispiele:** 240–243.
+
 ## Plotten, Laser & 3D-Druck
 
 > Die Geräte-Ansteuerung ist bisher **nur an simulierten Steuerungen getestet**, noch nicht an echten Geräten.
@@ -1049,7 +1089,7 @@ Formen, deren Lage der Code berechnet (etwa in Schleifen), verschieben sich geme
 - **Laufend in die Datei speichern:** im Datei-Menü einschaltbar, für alle, die nicht an Strg/⌘ + S denken wollen.
 - **Projekt als eine Datei:** „Als Projekt speichern“ packt Skizze, Regler, Favoriten, Paletten und verwendete Bilder und Schriften in eine `.plotart`-Datei. Öffnen: ins Studio ziehen. Der Code darin läuft auf deinem Gerät, also nur Projekte öffnen, denen du vertraust.
 - **Abbrechen:** Rechnet eine Skizze länger, erscheint „Abbrechen“ und wirkt am Computer sofort. Änderst du inzwischen etwas, rechnet das Studio gleich den neuen Stand.
-- **Warteschlange:** Videos, Serien, Großformate und PNGs werden der Reihe nach im Hintergrund fertig (Bereich „Export“, nur am Computer). „Alle als PNG“ bei den Favoriten schickt sie gemeinsam los.
+- **Warteschlange:** Videos, Serien, Kunstdrucke, Großformate und PNGs werden der Reihe nach im Hintergrund fertig (Bereich „Export“, nur am Computer). „Alle als PNG“ bei den Favoriten schickt sie gemeinsam los.
 - **Anpassen** (Knopf für das Aussehen, oben rechts): eigene Tastenkürzel, eigene Codebausteine (einfügen mit Strg/⌘ + J) und Arbeitsbereiche, die sich die Aufteilung des Fensters merken (Alt + 1 bis 4).
 
 ## Am Computer arbeiten
@@ -1312,7 +1352,7 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 166 | Sensor: Messschreiber | bis zu vier Messwerte als Kurven (Animation) |
 | 167 | Farbe: Streifen aus der eigenen Palette | eigene Paletten, gewichtete Farben |
 | 168 | Vergleich: Verflochtene Kreise | zum Ausprobieren von „Regler vergleichen“ |
-| 169 | Druck: Ausstellungsplakat mit Beschnitt | Druck-PDF in A3 |
+| 169 | Druck: Ausstellungsplakat mit Beschnitt | Kunstdruck oder `--pdf` in A3 |
 | 170 | Live: Fernsteuerung | alle Regler von cables oder TouchDesigner aus (Animation) |
 | 171 | Live: Linien im Raum | Linien als 3D-Geometrie im anderen Programm (Animation) |
 | 172 | Live: Körper | `box()`, `sphere()` und Farben als Geometrie (Animation) |
@@ -1331,6 +1371,10 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 185 | 3D-Druck: Mondrelief | Graustufen als Höhe für `--relief-stl` |
 | 186 | Ebenen: Bergsee | `layer()`: ausblenden, umordnen, mischen |
 | 187 | Griffe: Band | `handle()` und `handles()` im Bild verschieben |
+| 240 | Kunstdruck: Morgenlicht | weiche Verläufe, die 16 Bit brauchen |
+| 241 | Kunstdruck: Linienfeld | feine Linien, im PDF als Vektoren |
+| 242 | Kunstdruck: Farbprobe | leuchtende Farben für Druckvorschau und Farbwarnung |
+| 243 | Kunstdruck: Edition | ruhiges Blatt für Nummer, Unterschrift und Zertifikat |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -1340,7 +1384,7 @@ Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele“, oder p
 |---|---|---|
 | **SVG** | Vektorgrafik mit Farben, Verläufen, Transparenz | Für Illustrator, Inkscape, Web |
 | **PNG** | Rasterbild in wählbarer Auflösung | Bei `size("A3")` z. B. 300 dpi für den Druck |
-| **Druck-PDF** | Eine Seite in Druckgröße mit Beschnitt und Schnittmarken | Das Bild ist eingerechnet (300 dpi, RGB); Beispiel 169 |
+| **Kunstdruck** | TIFF, JPEG, PDF/X mit Rand, Beschnitt, Beschriftung, Zertifikat | siehe [Kunstdruck](#kunstdruck); einfaches RGB-PDF per `--pdf` |
 | **Plotter** | Nur Linien in mm, optimiert, eine Ebene pro Farbe | Für AxiDraw, iDraw, vpype; Flächen als Umriss oder gefüllt, siehe [Plotten](#plotten-laser--3d-druck) |
 | **Laser / Schneideplotter / STL** | Dateien für andere Maschinen | per Kommandozeile, siehe [Plotten, Laser & 3D-Druck](#plotten-laser--3d-druck) |
 | **MP4 / WebM** | Video der Animation | braucht ffmpeg |
@@ -1417,7 +1461,8 @@ python3 -m plotart sketch meine_skizze.py --png      # Skizze → output/meine_s
 python3 -m plotart sketch 03 -s 42 -n 5 --png        # Beispiel 03, Seeds 42–46
 python3 -m plotart sketch 06 -p "Zellgröße=30" --plotter --pen 0.3
 python3 -m plotart sketch 05 -o druck.png --scale 23.6   # 600 dpi (Pixel pro mm)
-python3 -m plotart sketch 169 --pdf --beschnitt 3        # Druck-PDF mit Beschnitt und Schnittmarken
+python3 -m plotart sketch 169 --pdf --beschnitt 3        # einfaches PDF in RGB mit Beschnitt und Schnittmarken
+python3 -m plotart druck 240 --papier A3 --rand 30       # Kunstdruck, siehe oben
 python3 -m plotart sketch bild.png --png --scale 4       # Bild mit eingebettetem Code neu und größer rechnen
 python3 -m plotart sketch 14 --mp4 --gif             # Animation → output/14_partikel_spuren_1.mp4 + .gif
 python3 -m plotart sketch anim.py --mp4 --frames 600 --fps 60 --scale 2   # 10 s, 60 fps, doppelte Auflösung
@@ -1522,6 +1567,7 @@ plotart/
 │   ├── recipe.py      Code, Seed und Regler in PNG/SVG · palettes.py: eigene Paletten · errors.py: verständliche Fehler
 │   ├── live_inputs.py Webcam und Sensoren · printpdf.py: Druck-PDF mit Beschnitt
 ├── course.py          eingebauter Kurs: Lektionen und Prüfung der Aufgaben
+├── prints/            Kunstdruck: Rechnen in Druckgröße, Farbprofile, PDF/X, TIFF, Papier und Rand, Prüfung, Zertifikat
 ├── machines/          Plotter und Laser ansteuern: Geräte, Planung, Protokolle, simulierte Platinen, Simulation
 ├── live/              Live-Verbindung: WebSocket, Vermittlung, Bild/Linien/Körper, Ordner für die Programme
 ├── apps/              andere Programme: Austausch mit Zeichenprogrammen, LED-Streifen, Ordner und Vorlagen (templates/)
@@ -1537,7 +1583,7 @@ plotart/
 ├── embed/             Einbetten: component/ (React-Komponente, Kopierseite), react/ (Startprojekt mit React Three Fiber)
 ├── blender/           Blender-Anbindung: Szene, Geometrie, Aufbau (bpy), Add-on, Paket
 ├── generators/        fertige Plotter-Generatoren
-├── static/            Studio (studio.html, studio.css, ui.js, extras.js, werkbank.js, inputs.js, course.js), Ausgabefenster, Generator-Seite, Code-Editor (CodeMirror 5, MIT),
+├── static/            Studio (studio.html, studio.css, ui.js, extras.js, druck.js, werkbank.js, inputs.js, course.js), Ausgabefenster, Generator-Seite, Code-Editor (CodeMirror 5, MIT),
 │                      Symbole (icons.svg), Schriften (fonts/), Vorschaubilder der Beispiele (thumbs/), LIZENZEN.txt
 ├── bridge.py          gemeinsame Schnittstelle für Server, Worker-Prozess und Browser
 ├── web.py             lokaler Server (Skizzen in eigenem Prozess mit Zeitlimit, Export-Jobs)

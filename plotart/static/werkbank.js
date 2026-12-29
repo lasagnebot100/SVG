@@ -727,7 +727,7 @@ window.Werkbank = (() => {
 
   // ================================================================== Warteschlange der Exporte (am Computer)
   const jobs = { timer: null, list: [], seen: new Map() };
-  const KIND = { mp4: "Video", webm: "Video", gif: "GIF", png: "Einzelbilder", blend: "Blender-Szene", series: "Serie", tiles: "Großformat", pdf: "Druck-PDF", bild: "PNG" };
+  const KIND = { mp4: "Video", webm: "Video", gif: "GIF", png: "Einzelbilder", blend: "Blender-Szene", series: "Serie", tiles: "Großformat", pdf: "Druck-PDF", print: "Kunstdruck", bild: "PNG" };
   async function pollJobs(forgetDone = null) {
     clearTimeout(jobs.timer); jobs.timer = null;
     try { jobs.list = (await backend.call("export_list", forgetDone ? { forget: forgetDone } : {})).jobs; } catch (e) { return; }

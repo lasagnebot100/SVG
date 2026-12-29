@@ -13,11 +13,18 @@ from .layers import runs
 from .render_svg import render_svg
 
 MM_PER_PX = 25.4 / 96
+PRINT_PIXELS = 0                   # long side for shaders while a print is computed (prints/job.py), 0 = as on screen
 
 
 def px_per_unit(sk: Sketch, dpi: float = 300) -> float:
     """Default raster scale: 1 px per px, or `dpi` for millimetre sketches."""
     return dpi / 25.4 if sk.unit == "mm" else 1.0
+
+
+def shader_scale(sk: Sketch) -> float:
+    """Pixels per unit for shaders: like the screen, or as fine as the print needs it."""
+    screen = px_per_unit(sk, dpi=96)
+    return max(screen, PRINT_PIXELS / max(sk.width, sk.height)) if PRINT_PIXELS else screen
 
 
 # ---------------------------------------------------------------------------- PNG
@@ -230,11 +237,17 @@ class PillowCanvas:
     @staticmethod
     def _mix(op, below, top):
         """`top` with the colours of the blend mode; where nothing is below, its own colours stay."""
-        from PIL import Image
+        from PIL import Image, ImageChops
         own = top.convert("RGB")
-        mixed = op(below.convert("RGB"), own)
         alpha = below.getchannel("A")
-        if alpha.getextrema()[0] < 255:
+        opaque = alpha.getextrema()[0] == 255
+        if op is ImageChops.add and opaque:          # light adds up in proportion to its opacity, like in the browser
+            a = top.getchannel("A")
+            mixed = ImageChops.add(below.convert("RGB"), ImageChops.multiply(own, Image.merge("RGB", (a, a, a))))
+            mixed.putalpha(255)
+            return mixed
+        mixed = op(below.convert("RGB"), own)
+        if not opaque:
             mixed = Image.composite(mixed, own, alpha)
         mixed.putalpha(top.getchannel("A"))
         return mixed

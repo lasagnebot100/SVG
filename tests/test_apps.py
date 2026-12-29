@@ -510,6 +510,12 @@ class Ableton(unittest.TestCase):
 
 
 ARDUINO = r"""
+#ifdef _WIN32                     // otherwise Windows turns every \n byte of the output into \r\n
+#include <fcntl.h>
+#include <io.h>
+#include <stdio.h>
+static int binary_output = _setmode(_fileno(stdout), _O_BINARY);
+#endif
 #include <cstdint>
 #include <cstring>
 #include <cstdio>

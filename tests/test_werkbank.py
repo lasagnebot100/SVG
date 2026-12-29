@@ -1,4 +1,5 @@
 """Schneller und angenehmer arbeiten: Ebenen, Griffe, Sicherungen, Projektdatei, Bearbeiten im Bild, Warteschlange."""
+import io
 import re
 import unittest
 
@@ -103,6 +104,52 @@ class HandleTest(unittest.TestCase):
     def test_bad_values_and_name_clash(self):
         self.assertEqual(run_sketch(self.SRC, {"P": "x", "K": [[1]]})["log"], "10.0 2\n")
         self.assertIn("heißt schon ein Regler", run_sketch('param("P", 1)\nhandle("P", 1, 1)')["error"]["message"])
+
+
+@unittest.skipUnless(PILLOW, "Pillow fehlt")
+class LayersInPrint(unittest.TestCase):
+    """The art print has its own renderer: layers must look the same there as in the PNG."""
+
+    SOURCE = """size(200, 200)
+background("#ddc8a0")
+no_stroke()
+with layer("A", opacity=0.5, blend="{blend}"):
+    fill("#4060c0")
+    rect(20, 20, 100, 100)
+    fill("#c04030")
+    rect(60, 60, 100, 100)
+    fill(255, 255, 0, 128)
+    rect(90, 10, 40, 180)
+fill("#208040")
+rect(140, 140, 40, 40)
+"""
+
+    def test_same_colours_as_the_png(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy fehlt")
+        from PIL import Image
+
+        from plotart.sketch.export import render_png
+        from plotart.prints.raster import FloatRenderer, print_items
+        for blend in ("normal", "multiply", "screen", "overlay", "difference", "plus-lighter"):
+            with self.subTest(blend):
+                sk, _out, err, _ms = execute(self.SOURCE.format(blend=blend))
+                self.assertIsNone(err)
+                png = np.asarray(Image.open(io.BytesIO(render_png(sk, 1, engine="pillow"))).convert("RGB"), float)
+                out = np.concatenate([b for _y, b in FloatRenderer(print_items(sk), (200, 200), (0, 0, 200, 200), (200, 200)).bands(64)]) * 255
+                for x, y in ((5, 5), (30, 30), (70, 70), (100, 30), (100, 100), (100, 180), (150, 80), (160, 160)):
+                    self.assertLessEqual(abs(png[y, x] - out[y, x]).max(), 3, (x, y, png[y, x], out[y, x]))
+
+    def test_blending_layers_go_into_the_pdf_as_pixels(self):
+        try:
+            from plotart.prints.compose import Sheet
+        except ImportError:
+            self.skipTest("numpy fehlt")
+        why = lambda source: Sheet.why_not_vector(type("S", (), {"edge": "zoom", "items": execute(source)[0].items}))   # noqa: E731
+        self.assertIsNone(why('with layer("A"):\n    circle(50, 50, 20)'))
+        self.assertIn("Ebenen", why('with layer("A", opacity=0.5):\n    circle(50, 50, 20)'))
 
 
 class LayersForOtherPrograms(unittest.TestCase):

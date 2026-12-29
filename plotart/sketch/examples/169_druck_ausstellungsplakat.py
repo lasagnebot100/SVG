@@ -1,5 +1,5 @@
 """Druck: Ausstellungsplakat mit Beschnitt"""
-# Ein Plakat in A3, dessen Formen über den Rand laufen. Beim Export „Druck-PDF“ (Bereich Export) kommen 3 mm Beschnitt und
+# Ein Plakat in A3, dessen Formen über den Rand laufen. Im Fenster „Kunstdruck“ (Bereich Export) kommen 3 mm Beschnitt und
 # Schnittmarken dazu, damit nach dem Schneiden kein weißer Rand bleibt. Maße in mm.
 size("A3")
 
