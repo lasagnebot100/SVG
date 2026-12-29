@@ -335,6 +335,9 @@ window.Werkbank = (() => {
     $("editBtn").classList.toggle("dot", !!res.handles?.length);
     drawLayers(res.layers || []);
   }
+  function cleared() {                                      // anderes Werk: Ebenen und Griffe des vorigen weg
+    editor.res = null; $("editLayer").innerHTML = ""; $("editBtn").classList.remove("dot"); drawLayers([]);
+  }
   function shown() { if (editor.on) { lockLayers(); drawEditor(); } if (ab.on) labelAB(); }
   const pos = (x, y) => `left:${100 * x / state.width}%;top:${100 * y / state.height}%`;
 
@@ -1041,6 +1044,6 @@ window.Werkbank = (() => {
     ...spaceNames().map(n => ({ label: "Arbeitsbereich: " + n, icon: "panel-left", fn: () => openSpace(n), words: "layout aufteilung" })),
     { label: "Tastenkürzel und Bausteine anpassen", icon: "settings-2", fn: () => openTune("keys"), words: "shortcuts einstellungen snippets" },
   ];
-  return { init, started, noteState, backupNow, compute, forget, preview, showStill, ran, shown, parallel, commands, withKeys, fileItems, tuneItems, favourites, isProject, openProject, keptParams,
+  return { init, started, noteState, backupNow, compute, forget, preview, showStill, ran, shown, cleared, parallel, commands, withKeys, fileItems, tuneItems, favourites, isProject, openProject, keptParams,
            scrubbing: () => scrub.on, editing: () => editor.on };
 })();

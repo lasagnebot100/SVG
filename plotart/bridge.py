@@ -338,6 +338,12 @@ def pde_convert(req: dict) -> dict:
     return convert_pde(req.get("source", ""), req.get("title") or "")
 
 
+def p5_convert(req: dict) -> dict:
+    """A p5.js sketch as plotart Python: {"source", "warnings", "ok"}."""
+    from .languages.p5_convert import convert_p5
+    return convert_p5(req.get("source", ""), req.get("title") or "")
+
+
 def node_catalog(req: dict) -> dict:
     """All building blocks of the node editor."""
     from .nodes import catalog
@@ -476,6 +482,7 @@ COMMANDS = {
     "anim_live": anim_live,
     "edition_features": edition_features,
     "pde_convert": pde_convert,
+    "p5_convert": p5_convert,
     "node_catalog": node_catalog,
     "node_compile": node_compile,
     "node_open": node_open,

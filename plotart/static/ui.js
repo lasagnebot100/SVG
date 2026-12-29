@@ -110,6 +110,23 @@ window.UI = (() => {
     });
   }
 
+  /** Eine Auswahl mit Erklärungen: options = [{ key, icon, label, text }]. Ergebnis: key oder null (abgebrochen). */
+  function choose({ title, text = "", options }) {
+    closeMenu(); hideTip();
+    return new Promise((resolve) => {
+      const d = document.createElement("dialog"); d.className = "choose";
+      d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}<div class="choices">` +
+        options.map(o => `<button value="${esc(o.key)}">${icon(o.icon)}<span><b>${esc(o.label)}</b><small>${esc(o.text || "")}</small></span></button>`).join("") +
+        `</div><div class="acts"><button class="btn" value="">Abbrechen</button></div></form>`;
+      document.body.appendChild(d);
+      d.addEventListener("keydown", (e) => e.stopPropagation());
+      d.onclick = (e) => { if (e.target === d) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(""); } };
+      d.oncancel = () => { d.returnValue = ""; };
+      d.onclose = () => { const key = d.returnValue; d.remove(); resolve(key || null); };
+      d.showModal(); d.querySelector(".choices button").focus();
+    });
+  }
+
   // ---------------------------------------------------------------- Menüs
   // Einträge: { label, icon, info, kbd, fn, href, sel, disabled } · { head: "…" } · "-"
   let menuEl = null, menuAnchor = null;
@@ -419,6 +436,6 @@ window.UI = (() => {
   }
 
   applyTheme();
-  return { $, esc, icon, setIcon, toast, ask, menu, closeMenu, palette, openGallery, closeGallery, category, fillRange, panel, checkPanel, showCode,
+  return { $, esc, icon, setIcon, toast, ask, choose, menu, closeMenu, palette, openGallery, closeGallery, category, fillRange, panel, checkPanel, showCode,
            toggleEditor, soloImage, toggleConsole, consoleOutput, initLayout, layout, applyLayout, rulers, mouse, setTheme, theme: () => prefs.theme || "auto", nameButtons };
 })();

@@ -350,6 +350,14 @@ dialog h2 { margin: 0 0 6px; font: 600 17px/1.3 var(--sans); } dialog p { margin
 #news summary b { font-variant-numeric: tabular-nums; } #news summary small { color: var(--muted); } #news summary:hover span { text-decoration: underline; text-underline-offset: 3px; }
 #news details[open] > summary span { font-weight: 600; } #news h3 { margin: 4px 0 6px 66px; font: 600 13px var(--sans); }
 #news ul { margin: 0 0 14px 66px; padding: 0; list-style: none; max-width: 62ch; } #news li { margin-bottom: 7px; color: var(--muted); } #news li b { color: var(--ink); font-weight: 600; }
+/* Auswahl mit Erklärungen, zum Beispiel beim Wechsel der Sprache */
+.choices { display: grid; gap: 8px; }
+.choices button { display: flex; align-items: center; gap: 12px; padding: 11px 13px; border: 1px solid var(--line2); border-radius: 9px; background: var(--panel); color: var(--ink);
+  font: 13.5px/1.4 var(--sans); text-align: left; cursor: pointer; transition: background .12s, border-color .12s; }
+.choices button:hover { background: var(--raise); border-color: var(--muted); }
+.choices b { display: block; font-weight: 600; } .choices small { font-size: 12.5px; color: var(--muted); } .choices .ic { width: 18px; height: 18px; color: var(--muted); }
+.seg .btn.na { opacity: .45; } .seg .btn.na:hover { color: var(--muted); background: transparent; }
+#svgView img.pre { width: 100%; height: 100%; object-fit: contain; }
 dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 #palette { padding: 0; width: min(620px, calc(100vw - 32px)); margin-top: 12vh; overflow: hidden; }
 #palette .srch { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); }

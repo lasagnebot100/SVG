@@ -588,7 +588,7 @@ function persist() {
     Extras.noteState();
     localStorage.setItem(STORE, JSON.stringify({ source: state.sources.python ?? getCode(), seed: state.seed,
       params: state.params, live: state.live, file: state.file, keys: state.keys,
-      lang: state.lang, sources: state.sources, time: Date.now() }));
+      lang: state.lang, sources: state.sources, works: state.works, time: Date.now() }));
   } catch (e) {}
   Werkbank.noteState();
 }
@@ -600,12 +600,16 @@ const { toast, ask, icon, setIcon } = UI;
 // ================================================================== editor
 let cm = null, silent = false;
 function getCode() { return cm ? cm.getValue() : $("code").value; }
-function setCode(src) {
+// keep: dasselbe Werk mit geändertem Text (extern gespeichert, Zeile eingefügt); sonst ist es ein anderes Werk
+function setCode(src, keep = false) {
   silent = true;
+  clearErrorLine();                                      // vor dem Austausch, sonst bleibt die rote Zeile am neuen Text hängen
   if (cm) { cm.setValue(src); cm.clearHistory(); } else $("code").value = src;
   silent = false;
   // building blocks stored in the sketch? → node view; another sketch → its own undo
-  if (!NodeEditor.codeLoaded(src)) Extras.resetUndo();
+  const same = NodeEditor.codeLoaded(src) || keep;
+  if (!same) Extras.resetUndo();
+  Werke.fresh(src, same);
 }
 
 function initEditor() {
@@ -652,6 +656,7 @@ function onCodeChange() {
   clearErrorLine();
   persist();
   updateFileLabel();
+  Werke.nodes();
   liveCodeChanged();
   if (Werkbank.scrubbing()) { if (!live.on) runSoon(); else live.source = getCode(); }       // Zahl wird gerade gezogen
   else if (state.live) { clearTimeout(codeTimer); codeTimer = setTimeout(() => run(0), 550); }
@@ -733,6 +738,7 @@ async function runNow() {
     state.shown = id;
     showLog(res);
     // on errors keep the previous sliders (params after the error line were never declared)
+    Werke.done(res.sketch_error);
     if (res.sketch_error) { markErrorLine(res.sketch_error.line); stopAnimation(false); return; }
     buildParams(res.params);
     showFeatures(res.features);
@@ -1748,7 +1754,7 @@ function isDirty() { return state.savedSource != null && getCode() !== state.sav
 function updateFileLabel() {
   const first = (/^\s*(?:"""|\'\'\'|\/\/|#)\s*(.*?)\s*(?:"""|\'\'\')?\s*$/m.exec(getCode().split("\n", 1)[0]) || [])[1];
   const name = state.file || first || "Unbenannte Skizze";
-  const open = state.file ? isDirty() : DESKTOP && !allExamples().some(e => e.source === getCode());
+  const open = state.file ? isDirty() : DESKTOP && !untouched();
   $("fileName").innerHTML = esc(name) + (open ? '<span class="dirty"></span>' : "");
   $("fileBtn").title = (state.file ? state.file + (open ? " – ungespeicherte Änderungen" : " – gespeichert") : name + (open ? " – noch nicht gespeichert" : "")) +
     "\nNeu, öffnen, speichern (Strg/⌘ + O)";
@@ -1764,8 +1770,12 @@ async function refreshFiles() {
     `Tipp: Öffne die .py-Datei auch in deinem Editor (VS Code …) – Änderungen erscheinen hier automatisch.`;
 }
 
+// Beispiele und Vorlagen, an denen nichts verändert ist, darf man ohne Rückfrage verlassen
+function untouched(src = getCode()) {
+  return !src.trim() || src === starter(state.lang) || Object.values(TEMPLATES).includes(src) || allExamples().some(e => e.source === src);
+}
 async function confirmDiscard() {
-  return !isDirty() && (state.file || !getCode().trim() || allExamples().some(e => e.source === getCode()))
+  return !isDirty() && (state.file || untouched())
     || await ask({ title: "Ungespeicherte Änderungen verwerfen?", text: "Deine Änderungen an dieser Skizze gehen verloren.", ok: "Verwerfen" });
 }
 
@@ -1863,7 +1873,7 @@ setInterval(async () => {
         state.savedSource = r.source; state.fileMtime = r.mtime;
         if (r.source !== getCode()) {
           const pos = cm ? cm.getCursor() : null;
-          setCode(r.source);
+          setCode(r.source, true);
           if (cm && pos) cm.setCursor(pos);
           updateFileLabel(); run(0);
           toast("Neu geladen – Datei wurde extern geändert");
@@ -1896,7 +1906,6 @@ window.addEventListener("beforeunload", (e) => { if (DESKTOP && isDirty() && !De
 // ================================================================== toolbar & keys
 function newSeed() { state.seed = Math.floor(Math.random() * 999999) + 1; run(0); }
 $("run").onclick = () => { Werkbank.forget(); run(0); };
-$("nodesBtn").onclick = () => { if (!NodeEditor.isActive()) NodeEditor.toggle(); };
 $("codeBtn").onclick = () => { if (NodeEditor.isActive()) NodeEditor.toggle(); };
 $("dice").onclick = newSeed;
 $("seed").onchange = () => { state.seed = parseInt($("seed").value) || 1; run(0); };
@@ -1939,6 +1948,7 @@ async function loadExample(ex, lang = "python") {
   state.params = {}; state.specSig = null; state.keys = {};
   state.file = null; state.savedSource = null; view.scale = null;
   if (lang !== state.lang) setLang(lang, ex.source); else setCode(ex.source);
+  Werke.preview(ex, lang);
   updateFileLabel(); persist(); run(0); loadFavorites(); refreshHistory();
 }
 const exampleLists = () => ({ python: state.examples, p5: state.p5Examples, processing: state.pdeExamples, r: state.rExamples, kotlin: state.kotlinExamples, ...Langs.examples });
@@ -2339,6 +2349,7 @@ void draw() {
   winkel += 0.05;
 }
 `;
+const starter = (lang) => Langs.template(lang) ?? { processing: PDE_TEMPLATE, p5: P5_TEMPLATE, r: R_TEMPLATE, kotlin: KOTLIN_TEMPLATE }[lang] ?? TEMPLATES.bild;
 function setLang(lang, code = null, silent = false) {
   if (!silent && lang === state.lang && code === null) return;
   if (!silent) state.sources[state.lang] = getCode();
@@ -2355,12 +2366,11 @@ function setLang(lang, code = null, silent = false) {
   }
   clearErrorLine();
   if (!Langs.framed(lang)) { $("p5View").hidden = true; $("p5View").srcdoc = ""; $("svgView").hidden = false; }
-  setCode(code ?? state.sources[lang] ?? Langs.template(lang) ?? (lang === "processing" ? PDE_TEMPLATE : lang === "p5" ? P5_TEMPLATE
-          : lang === "r" ? R_TEMPLATE : lang === "kotlin" ? KOTLIN_TEMPLATE : (state.examples[0] || {}).source || ""));
+  setCode(code ?? state.sources[lang] ?? starter(lang));
   persist();
   Langs.changed();
 }
-$("lang").onchange = () => { setLang($("lang").value); run(0); };
+// Auswahl in der Leiste: Werke.changeLang() fragt vorher, was mit dem Werk geschehen soll (werke.js)
 // Processing and R run outside the browser (desktop server); their frames come back as PNG in SVG
 async function runExternal({ label, cmd, payload, call }) {
   const id = ++state.req;
@@ -2557,17 +2567,6 @@ function webRSpecs(raw) {               // same as _parse_specs() in plotart/lan
     return spec;
   });
 }
-
-$("convertPde").onclick = async () => {
-  let r;
-  try { r = await backend.call("pde_convert", { source: getCode(), title: "" }); }   // title: first comment line
-  catch (e) { toast("Übertragung fehlgeschlagen: " + e.message); return; }
-  state.sources.processing = getCode();
-  setLang("python", r.source);
-  state.params = {}; state.specSig = null;
-  run(0);
-  toast(r.warnings.length ? `Übertragen – ${r.warnings.length} Hinweise stehen oben im Code` : "Nach plotart übertragen", 4000);
-};
 
 // ================================================================== other languages: p5.js (runs in a sandboxed iframe)
 const P5_TEMPLATE = `// p5.js-Sketch – läuft direkt im Browser, auch am iPad.
@@ -2944,7 +2943,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
       if (!saved.source || !saved.source.trim()) src = r.source;
     } catch (e) { state.file = null; }
   }
-  state.sources = saved.sources || {};
+  state.sources = saved.sources || {}; state.works = saved.works || {};
   if (["processing", "p5", "r", "kotlin"].includes(saved.lang) || Langs.has(saved.lang)) { state.sources.python = src; setLang(saved.lang, null, true); }
   else setCode(src);
   updateFileLabel();
@@ -2955,6 +2954,7 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
   if (DESKTOP) Desktop.start();
 })();
 </script>
+<script src="werke.js"></script>
 <script src="machines.js"></script>
 <script src="connect.js"></script>
 <script src="apps.js"></script>
