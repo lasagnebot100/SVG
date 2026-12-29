@@ -253,11 +253,11 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Syphon (macOS) – fehlt noch, ohne Mac nicht testbar
 - ⬜ Spout unter Python 3.14 – sobald es SpoutGL-Pakete dafür gibt
 
-## ⬜ F – Neue Eingaben
+## 🔄 F – Neue Eingaben (Beispiele 163–166)
 
-- ⬜ Webcam als Bildquelle, auch live
+- ✅ Webcam als Bildquelle, live, mit Bewegungserkennung
 - ⬜ Körper- und Hand-Tracking
-- ⬜ Sensoren über Arduino (seriell)
+- ✅ Sensoren über Arduino & Co. (Web Serial im Browser, `docs/sensoren.md`); ⬜ Test mit echtem Board
 - ⬜ Live-Daten: Wetter, Uhrzeit, APIs
 
 ## 🔄 G – Weitere Ausgabemaschinen (Version 1.28.0, Beispiele 183–185)
@@ -267,9 +267,9 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ CNC (G-Code)
 - ✅ 3D-Druck (STL aus 3D-Formen, Reliefs und Lithophanien)
 
-## ⬜ H – Lernen im Studio
+## ✅ H – Lernen im Studio (Modul `plotart/course.py`)
 
-- ⬜ Eingebauter Kurs: 15 bis 20 Lektionen mit Aufgaben, vom ersten Kreis bis zum Shader
+- ✅ Eingebauter Kurs: 15 Lektionen mit Aufgaben, die das Studio überprüft
 
 ## ✅ XXII – Neue Studio-Oberfläche (Version 1.29.0)
 
@@ -278,6 +278,37 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Beispiel-Galerie mit Vorschaubildern und Suche, Befehlssuche (Strg/⌘ + K)
 - ✅ Zoomen und Verschieben, Lineale, Regler-Werte eintippen, Fehler über dem Bild
 - ⬜ Test auf dem Rechner und dem iPad des Nutzers
+
+## 🔄 XXIII – Live-Verbindung mit cables und TouchDesigner (Paket `plotart/live`, Beispiele 170–175)
+
+- ✅ Verbindung über WebSocket in beide Richtungen: Bild, Regler, Werte, Linien, 3D-Körper
+- ✅ cables: acht Bausteine, fünf fertige Patches, mit cables 0.9.0 getestet
+- ✅ TouchDesigner: Skript baut den Baustein „plotart“, an einer Nachbildung getestet
+- ⬜ TouchDesigner: Test im echten Programm auf dem Rechner des Nutzers
+- ✅ Bereich „Verbinden“ im Studio, `live_image()`, `plotart live`
+- ✅ Anleitungen von null: `docs/cables.md`, `docs/touchdesigner.md`
+- ⬜ cables im Browser (cables.gl): eingebaut, aber nicht getestet
+
+## ✅ XXIV – Alltag im Studio (Beispiele 163–169)
+
+- ✅ Rückgängig für Regler und Seed, Verlauf der letzten Bilder
+- ✅ PNG und SVG mit Code, Seed und Reglern wieder öffnen (abschaltbar)
+- ✅ Eigene Farbpaletten, auch aus einem Foto
+- ✅ Verständliche Fehler auf Deutsch mit „Meinst du …?“
+- ✅ Skizzen-Übersicht mit Ordnern und Papierkorb
+- ✅ Regler-Vergleich, Druck-PDF mit Beschnitt und Schnittmarken
+
+## 🔄 XXV – Andere Programme (Paket `plotart/apps`, Beispiele 220–223)
+
+- ✅ Inkscape, Illustrator, Affinity: Ebenen, Änderungen zurück in die Skizze; mit Inkscape 1.2 getestet
+- ✅ Figma: Kopieren als Vektoren, eigenes Plugin
+- ✅ Ableton Live (Remote Script) und Max (Patch) über OSC
+- ✅ Godot (mit 4.5 getestet), Unity, Unreal
+- ✅ VS Code: Erweiterung mit Vorschau, Reglern, Fehlern und Vorschlägen; mit code-server getestet
+- ✅ LED-Streifen über USB und WLAN (`leds()`), Sensoren über WLAN
+- ✅ Bereich „Verbinden“ im Studio, `plotart verbinden`, Anleitung `docs/programme.md`
+- ⬜ Test in Illustrator, Affinity, Figma, Ableton Live, Max, Unity und Unreal
+- ⬜ Test mit echtem Arduino, ESP32 und LED-Streifen
 
 ## ⬜ Stufe 9 – Desktop-App
 

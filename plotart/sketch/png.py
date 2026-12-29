@@ -27,7 +27,10 @@ def to_png(img) -> tuple[bytes, int, int]:
     """
     if hasattr(img, "save") and hasattr(img, "size"):          # PIL image
         buf = io.BytesIO()
-        img.save(buf, format="PNG")
+        if getattr(img, "live", False):                          # Kamerabild: schnell statt klein
+            img.to_pil().convert("RGB").save(buf, format="PNG", compress_level=1)
+        else:
+            img.save(buf, format="PNG")
         return buf.getvalue(), img.size[0], img.size[1]
 
     if hasattr(img, "shape") and hasattr(img, "dtype"):          # numpy array

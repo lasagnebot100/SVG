@@ -41,7 +41,9 @@ def _main(args: dict) -> dict:
 
     from . import build, scene
     from ..sketch import data
+    from ..sketch.palettes import set_user
     data.ASSET_DIRS[:] = args.get("asset_dirs") or []
+    set_user(args.get("palettes"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     desc = scene.build_scene(args["source"], args.get("params"), int(args.get("seed") or 1),
                              width_bu=float(args.get("width") or 10.0), frame=args.get("frame"),
@@ -82,7 +84,9 @@ def make_blend(source: str, out: str, *, params: dict | None = None, seed: int =
             "frame": frame, "max_frames": max_frames, "options": options or {}, "render": render,
             "engine": engine, "samples": samples, "root": str(ROOT)}
     from ..sketch import data
+    from ..sketch.color import USER_PALETTES
     args["asset_dirs"] = list(data.ASSET_DIRS)
+    args["palettes"] = dict(USER_PALETTES)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     try:
         import bpy  # noqa: F401

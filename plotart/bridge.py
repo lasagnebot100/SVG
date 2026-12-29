@@ -183,7 +183,8 @@ def scad_prepare(req: dict) -> dict:
 
 def sketch_reference(req: dict) -> dict:
     from .sketch import api_reference
-    return {"reference": api_reference()}
+    from .sketch.color import PALETTES
+    return {"reference": api_reference(), "palettes": PALETTES}
 
 
 # The running animation is kept between calls, so the editor can stream frames chunk by
@@ -291,9 +292,28 @@ def anim_live(req: dict) -> dict:
                 vo.send(sk, fr, anim.fps)
         except VideoOutError as exc:
             out["video_error"] = str(exc)
-    return {**out, "frame": {"index": fr.index, "svg": anim.frame_svg(fr), "clears": fr.clears,
-                             "ms": round(fr.ms, 1)},
+    if req.get("live") is not None and fr.error is None:      # cables, TouchDesigner (see plotart/live)
+        from .live.stream import STREAMER
+        try:
+            out["live"] = STREAMER.frame(sk, fr, req["live"])
+        except ImportError as exc:                 # Pillow is missing: values still work, pictures do not
+            out["live_error"] = str(exc)
+    return {**out, "frame": {"index": fr.index, "svg": "" if req.get("headless") else anim.frame_svg(fr),
+                             "clears": fr.clears, "ms": round(fr.ms, 1)},
             "log": fr.log, "sketch_error": fr.error, "osc_out": osc_out, "tempo": beat_info}
+
+
+def sketch_layered(req: dict) -> dict:
+    """SVG with named layers and numbered shapes for Inkscape, Illustrator, Affinity, Figma (see sketch/layered.py)."""
+    from .sketch.core import SketchError
+    from .sketch.layered import layered_svg
+    sk, log, err, _ = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    try:
+        return {"svg": layered_svg(sk), "shapes": len(sk.items)}
+    except SketchError as exc:
+        return {"error": str(exc)}
 
 
 def pde_convert(req: dict) -> dict:
@@ -382,7 +402,23 @@ def changelog_response(req: dict) -> dict:
     return {"version": __version__, "releases": changelog.releases()}
 
 
+def course_lessons(req: dict) -> dict:
+    from .course import lessons
+    return {"lessons": lessons()}
+
+
+def course_check(req: dict) -> dict:
+    """Run the sketch of a lesson and say which goals it reaches."""
+    from .course import check
+    sk, _log, err, _ms = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    return check(str(req.get("key")), req.get("source", ""), sk)
+
+
 COMMANDS = {
+    "course_lessons": course_lessons,
+    "course_check": course_check,
     "schema": lambda req: schema(),
     "render": render_response,
     "random": random_response,
@@ -410,17 +446,32 @@ COMMANDS = {
     "sketch_plot": sketch_plot,
     "sketch_laser": sketch_laser,
     "sketch_stl": sketch_stl,
+    "sketch_layered": sketch_layered,
 }
 # commands that execute user code (the server runs them in a separate process)
-USER_CODE_COMMANDS = {"sketch_run", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
+USER_CODE_COMMANDS = {"sketch_run", "course_check", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
                       "anim_live", "audio_data", "edition_features", "embed_package",
-                      "sketch_plot", "sketch_laser", "sketch_stl"}
+                      "sketch_plot", "sketch_laser", "sketch_stl", "sketch_layered"}
+
+
+def apply_context(req: dict):
+    """What a sketch may use besides its code: own palettes, camera picture, sensor values (sent by the Studio)."""
+    if "palettes" in req:
+        from .sketch.palettes import set_user
+        set_user(req["palettes"])
+    if "camera" in req:
+        from .sketch.live_inputs import set_camera
+        set_camera(req["camera"])
+    if "sensors" in req:
+        from .sketch.live_inputs import set_sensors
+        set_sensors(req["sensors"])
 
 
 def dispatch(cmd: str, req: dict) -> dict:
     fn = COMMANDS.get(cmd)
     if fn is None:
         return {"error": f"unbekannter Befehl {cmd!r}"}
+    apply_context(req)
     if "asset_dirs" in req:            # where load_image("foto.jpg") & co. look for files
         from .sketch import data
         data.ASSET_DIRS[:] = [str(d) for d in req["asset_dirs"]]
@@ -428,6 +479,10 @@ def dispatch(cmd: str, req: dict) -> dict:
         from .sketch.core import OSC_VALUES
         OSC_VALUES.clear()
         OSC_VALUES.update({str(k): list(v) for k, v in (req["osc"] or {}).items()})
+    if "live_images" in req:           # pictures from cables, TouchDesigner & co. for live_image()
+        from .live.stream import LIVE_IMAGES
+        LIVE_IMAGES.clear()
+        LIVE_IMAGES.update(req["live_images"] or {})
     return fn(req)
 
 

@@ -1,0 +1,48 @@
+{
+    "id": "a96ca88d-6c47-532d-95ad-972425638531",
+    "authorName": "plotart",
+    "summary": "Schickt eine Textur an plotart. In der Skizze kommt sie mit live_image(\"cables\") an.",
+    "layout": {
+        "portsIn": [
+            {
+                "name": "Update",
+                "type": 1
+            },
+            {
+                "name": "Connection",
+                "type": 2
+            },
+            {
+                "name": "Texture",
+                "type": 2
+            },
+            {
+                "name": "Active",
+                "type": 0
+            },
+            {
+                "name": "Max Width",
+                "type": 0
+            },
+            {
+                "name": "Max FPS",
+                "type": 0
+            }
+        ],
+        "portsOut": [
+            {
+                "name": "Next",
+                "type": 1
+            },
+            {
+                "name": "Pictures Sent",
+                "type": 0
+            }
+        ]
+    },
+    "tags": [
+        "plotart",
+        "live",
+        "generative"
+    ]
+}

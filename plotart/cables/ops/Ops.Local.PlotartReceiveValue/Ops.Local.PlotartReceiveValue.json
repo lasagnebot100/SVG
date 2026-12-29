@@ -1,0 +1,40 @@
+{
+    "id": "3422f338-ad41-51fe-be3d-4dd894591915",
+    "authorName": "plotart",
+    "summary": "Empfängt Werte, die die plotart-Skizze mit osc_send(\"/name\", …) verschickt.",
+    "layout": {
+        "portsIn": [
+            {
+                "name": "Connection",
+                "type": 2
+            },
+            {
+                "name": "Name",
+                "type": 5
+            }
+        ],
+        "portsOut": [
+            {
+                "name": "Value",
+                "type": 0
+            },
+            {
+                "name": "Text",
+                "type": 5
+            },
+            {
+                "name": "Array",
+                "type": 3
+            },
+            {
+                "name": "Received",
+                "type": 1
+            }
+        ]
+    },
+    "tags": [
+        "plotart",
+        "live",
+        "generative"
+    ]
+}

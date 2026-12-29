@@ -1,0 +1,34 @@
+{
+  "name": "plotart",
+  "displayName": "plotart",
+  "description": "Skizzen in VS Code schreiben, Vorschau und Regler daneben",
+  "version": "__VERSION__",
+  "publisher": "plotart-lokal",
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:python"],
+  "extensionKind": ["workspace"],
+  "contributes": {
+    "commands": [
+      { "command": "plotart.preview", "title": "Vorschau und Regler öffnen", "category": "plotart", "icon": "$(open-preview)" },
+      { "command": "plotart.random", "title": "Neuer Zufall", "category": "plotart" },
+      { "command": "plotart.export", "title": "Bild speichern (SVG oder PNG)", "category": "plotart" },
+      { "command": "plotart.example", "title": "Beispiel öffnen", "category": "plotart" }
+    ],
+    "menus": {
+      "editor/title": [{ "command": "plotart.preview", "when": "resourceLangId == python", "group": "navigation" }]
+    },
+    "keybindings": [
+      { "command": "plotart.preview", "key": "ctrl+alt+p", "mac": "cmd+alt+p", "when": "editorLangId == python" }
+    ],
+    "configuration": {
+      "title": "plotart",
+      "properties": {
+        "plotart.port": { "type": "number", "default": __PORT__, "description": "Port, auf dem plotart läuft oder gestartet wird" },
+        "plotart.command": { "type": "string", "default": "", "scope": "machine", "description": "Pfad zum Programm plotart. Leer: das Python, mit dem die Erweiterung angelegt wurde" },
+        "plotart.delay": { "type": "number", "default": 300, "description": "Millisekunden nach dem Tippen, bis die Skizze neu läuft" }
+      }
+    }
+  }
+}

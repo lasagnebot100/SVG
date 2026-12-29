@@ -85,9 +85,12 @@ def _parse_sets(items: list[str]) -> dict:
 
 def _load_sketch_source(name: str) -> tuple[str, str]:
     """Returns (source, stem) for a file path or an example name/prefix."""
-    from .sketch import data, list_examples
+    from .sketch import data, list_examples, palettes
     if os.path.isfile(name):
-        data.ASSET_DIRS[:] = [os.path.dirname(os.path.abspath(name))]
+        data.ASSET_DIRS[:] = data.near(name)
+        palettes.set_user(palettes.load_near(name))
+        if name.lower().endswith((".png", ".svg")):
+            sys.exit("Bilder mit eingebettetem Code öffnet nur `plotart sketch bild.png`.")
         with open(name, encoding="utf-8") as f:
             return f.read(), os.path.splitext(os.path.basename(name))[0]
     matches = [e for e in list_examples() if e["name"] == name or e["name"].startswith(name)]
@@ -95,6 +98,14 @@ def _load_sketch_source(name: str) -> tuple[str, str]:
         return matches[0]["source"], matches[0]["name"]
     names = ", ".join(e["name"] for e in list_examples())
     sys.exit(f"'{name}' ist weder eine Datei noch ein eindeutiges Beispiel.\nBeispiele: {names}")
+
+
+def _find_sketch(name: str) -> str:
+    """Path of a sketch file, given as path or as name/number of an example."""
+    if os.path.isfile(name):
+        return name
+    _source, stem = _load_sketch_source(name)
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "sketch", "examples", stem + ".py")
 
 
 def _export_animation_cli(source, stem, params, seed, args) -> int:
@@ -144,12 +155,38 @@ def _make_blend_cli(source, params, seed, args) -> int:
     return 0
 
 
+def _load_recipe(name: str) -> dict:
+    """Code, seed, sliders and palettes stored in a picture (see sketch/recipe.py)."""
+    from .sketch import data, palettes, recipe
+    r = recipe.read_file(name)
+    if not r:
+        sys.exit(f"In {name} steckt kein plotart-Code. Vielleicht wurde er beim Speichern oder Hochladen entfernt.")
+    if r["lang"] != "python":
+        sys.exit(f"In {name} steckt Code in einer anderen Sprache ({r['lang']}). Bitte im Studio öffnen.")
+    data.ASSET_DIRS[:] = data.near(name)
+    palettes.set_user({**palettes.load_near(name), **r["palettes"]})
+    return r
+
+
 def _run_sketch_cmd(args) -> int:
     from .sketch import execute, render_png, render_svg, to_plotter
+    from .sketch.color import USER_PALETTES
+    from .sketch.palettes import used_in
+    from .sketch.recipe import into_png, into_svg
+    from .sketch.recipe import make as make_recipe
     from .svg import to_svg
 
-    source, stem = _load_sketch_source(args.file)
-    params = _parse_sets(args.param)
+    if args.file.lower().endswith((".png", ".svg")) and os.path.isfile(args.file):
+        r = _load_recipe(args.file)
+        source, stem = r["source"], os.path.splitext(os.path.basename(args.file))[0]
+        params = {**r["params"], **_parse_sets(args.param)}
+        if r["keys"]:
+            params["__keys__"] = r["keys"]
+        args.seed = r["seed"] if args.seed is None else args.seed
+    else:
+        source, stem = _load_sketch_source(args.file)
+        params = _parse_sets(args.param)
+        args.seed = 1 if args.seed is None else args.seed
     status = 0
     animated_out = args.mp4 or args.webm or args.gif or args.png_seq
     if args.sheet:
@@ -163,7 +200,7 @@ def _run_sketch_cmd(args) -> int:
                 print(f"\r  Variante {i}/{n}", end="", flush=True)
         res = export_series(source, out_dir, seeds, params, formats=formats, scale=args.scale, stem=stem,
                             pen_width=args.pen, hidden_lines=args.hidden_lines, progress=progress,
-                            artist=args.artist)
+                            artist=args.artist, recipe=not args.no_recipe)
         if sys.stdout.isatty():
             print()
         print(f"✓ {res['dir']}  –  {res['count']} Varianten" + (f", {res['errors']} mit Fehler" if res["errors"] else "")
@@ -187,7 +224,7 @@ def _run_sketch_cmd(args) -> int:
             print(f"✗ {where}{err['message']}", file=sys.stderr)
             status = 1
             continue
-        unknown = set(params) - {p.name for p in sk.param_specs}
+        unknown = {n for n in params if not n.startswith("__")} - {p.name for p in sk.param_specs}
         if unknown:
             print(f"Hinweis: unbekannte Parameter {', '.join(sorted(unknown))}", file=sys.stderr)
         out = args.out
@@ -207,16 +244,30 @@ def _run_sketch_cmd(args) -> int:
             from .viewer import sketch_doc
             try:
                 res = export_tiles(sk, f"{base}_grossformat_{args.tiles}", args.tiles, None, args.print_width,
-                                   args.overlap, dpi=args.dpi, title=sketch_doc(source)[0])
+                                   args.overlap, dpi=args.dpi or 200, title=sketch_doc(source)[0])
             except TileError as exc:
                 print(f"✗ {exc}", file=sys.stderr)
                 status = 1
             else:
                 w, h = res["size_mm"]
                 written.append(f"{res['dir']} ({res['sheets']} Blätter {args.tiles}, {w / 10:g} × {h / 10:g} cm)")
+        book = None if args.no_recipe else make_recipe(source, seed, params, palettes=used_in(source, params, USER_PALETTES))
+        if args.pdf:
+            from .sketch.printpdf import PrintError, export_print_pdf
+            from .viewer import sketch_doc
+            try:
+                res = export_print_pdf(sk, base + "_druck.pdf", args.print_width, args.bleed, not args.no_marks,
+                                       args.dpi or 300, "mirror" if args.mirror_edge else "zoom", sketch_doc(source)[0])
+            except PrintError as exc:
+                print(f"✗ {exc}", file=sys.stderr)
+                status = 1
+            else:
+                w, h = res["size_mm"]
+                written.append(f"{res['path']} ({w:g} × {h:g} mm, Beschnitt {res['bleed']:g} mm, {res['dpi']} dpi)")
         if want_svg:
+            svg = render_svg(sk, meta)
             with open(base + ".svg", "w", encoding="utf-8") as f:
-                f.write(render_svg(sk, meta))
+                f.write(into_svg(svg, book) if book else svg)
             written.append(base + ".svg")
         if want_png:
             try:
@@ -226,7 +277,7 @@ def _run_sketch_cmd(args) -> int:
                 status = 1
             else:
                 with open(base + ".png", "wb") as f:
-                    f.write(png)
+                    f.write(into_png(png, book) if book else png)
                 written.append(base + ".png")
         if args.plotter:
             d = to_plotter(sk, pen_width=args.pen, hidden_lines=args.hidden_lines)
@@ -401,11 +452,38 @@ def main(argv=None):
     w.add_argument("--ordner", default="skizzen", help="Ordner für deine Skizzen (Standard: ./skizzen)")
     w.add_argument("--osc-in", type=int, metavar="PORT",
                    help="OSC empfangen (z. B. 9000): Regler, Seed, Play fernsteuern; osc() in Skizzen")
-    w.add_argument("--osc-out", metavar="HOST:PORT", help="osc_send() aus Skizzen dorthin senden (z. B. 127.0.0.1:9001)")
+    w.add_argument("--osc-out", metavar="HOST:PORT",
+                   help="osc_send() aus Skizzen dorthin senden (z. B. 127.0.0.1:9001), mehrere Ziele mit Komma")
+
+    w.add_argument("--leds", metavar="ZIEL", help="leds() dorthin schicken: wled:192.168.1.50 oder usb:COM5")
+    w.add_argument("--live-web", action="store_true",
+                   help="auch Patches auf der Website cables.gl dürfen sich verbinden (sonst nur Programme am Computer)")
+
+    lv = sub.add_parser("live", help="Skizze ohne Studio laufen lassen, für cables, TouchDesigner und Installationen")
+    lv.add_argument("file", help="Skizzen-Datei oder Name eines Beispiels (z. B. 170); Speichern übernimmt Änderungen")
+    lv.add_argument("-s", "--seed", type=int, default=1)
+    lv.add_argument("-p", "--param", action="append", metavar="NAME=WERT", help="Regler-Wert setzen")
+    lv.add_argument("--port", type=int, default=8765)
+    lv.add_argument("--host", default="127.0.0.1", help="0.0.0.0 = auch für andere Computer (mit Zugangs-Token)")
+    lv.add_argument("--osc-in", type=int, metavar="PORT", help="OSC empfangen (z. B. 9000)")
+    lv.add_argument("--osc-out", metavar="HOST:PORT", help="osc_send() aus der Skizze dorthin senden")
+    lv.add_argument("--leds", metavar="ZIEL", help="leds() dorthin schicken: wled:192.168.1.50 oder usb:COM5")
+    lv.add_argument("--live-web", action="store_true", help="auch Patches auf cables.gl dürfen sich verbinden")
+
+    cb = sub.add_parser("cables", help="Ordner für cables schreiben: Bausteine und ein fertiger Patch")
+    cb.add_argument("-o", "--out", default="output", help="Zielordner (Standard: output)")
+    cb.add_argument("--port", type=int, default=8765, help="Port von plotart (Standard 8765)")
+
+    kt_ = sub.add_parser("verbinden", help="Dateien für Figma, Ableton, Max, Unity, Unreal, Godot, VS Code, Arduino anlegen")
+    kt_.add_argument("programm", nargs="?", help="figma, ableton, max, unity, unreal, godot, vscode, arduino (ohne Angabe: Liste)")
+    kt_.add_argument("-o", "--out", default="output", help="Zielordner (Standard: output)")
+    kt_.add_argument("--port", type=int, default=8765, help="Port von plotart (Standard 8765)")
+    kt_.add_argument("--ordner", default="skizzen", help="Ordner für deine Skizzen (Standard: ./skizzen)")
 
     sk = sub.add_parser("sketch", help="Skizze (.py) ausführen und exportieren")
-    sk.add_argument("file", help="Skizzen-Datei oder Name eines Beispiels (z. B. 03)")
-    sk.add_argument("-s", "--seed", type=int, default=1)
+    sk.add_argument("file", help="Skizzen-Datei, Name eines Beispiels (z. B. 03) oder ein Bild mit eingebettetem Code")
+    sk.add_argument("-s", "--seed", type=int, help="Standard: 1, bei einem Bild dessen Seed")
+    sk.add_argument("--no-recipe", action="store_true", help="Code, Seed und Regler nicht in PNG und SVG speichern")
     sk.add_argument("-p", "--param", action="append", metavar="NAME=WERT", help="Regler-Wert setzen")
     sk.add_argument("-n", "--count", type=int, default=1, help="mehrere Seeds (seed, seed+1, …)")
     sk.add_argument("-o", "--out", default="output", help="Ausgabeordner oder Datei (.svg / .png)")
@@ -430,7 +508,13 @@ def main(argv=None):
     big.add_argument("--tiles", metavar="PAPIER", help="Blätter erzeugen, z. B. A4 oder A3")
     big.add_argument("--print-width", type=float, metavar="MM", help="Druckbreite in mm (bei Skizzen in Pixeln nötig)")
     big.add_argument("--overlap", type=float, default=10.0, metavar="MM", help="Überlappung zum Kleben (Standard 10)")
-    big.add_argument("--dpi", type=int, default=200, help="Auflösung der Blätter (Standard 200)")
+    big.add_argument("--dpi", type=int, help="Auflösung (Standard: Blätter 200, Druck-PDF 300)")
+    pdf = sk.add_argument_group("Druck-PDF für die Druckerei (braucht Pillow; Größe mit --print-width)")
+    pdf.add_argument("--pdf", action="store_true", help="ein Blatt mit Beschnitt und Schnittmarken als PDF")
+    pdf.add_argument("--bleed", "--beschnitt", dest="bleed", type=float, default=3.0, metavar="MM",
+                     help="Beschnitt pro Seite (Standard 3)")
+    pdf.add_argument("--no-marks", action="store_true", help="keine Schnittmarken")
+    pdf.add_argument("--mirror-edge", action="store_true", help="Beschnitt durch Spiegeln des Randes statt Vergrößern")
     anim = sk.add_argument_group("Animation (Skizzen mit draw())")
     anim.add_argument("--mp4", action="store_true", help="als MP4-Video exportieren (braucht ffmpeg)")
     anim.add_argument("--webm", action="store_true", help="als WebM-Video exportieren (braucht ffmpeg)")
@@ -474,6 +558,9 @@ def main(argv=None):
     td = sub.add_parser("touchdesigner", aliases=["td"],
                         help="Callbacks-Datei für einen Script TOP in TouchDesigner schreiben")
     td.add_argument("-o", "--out", default=os.path.join("output", "plotart_script_top.py"))
+    td.add_argument("--live", action="store_true",
+                    help="stattdessen das Skript für den verbundenen Baustein anlegen (Bild, Regler, Linien, Körper)")
+    td.add_argument("--port", type=int, default=8765, help="Port von plotart (Standard 8765)")
 
     re_ = sub.add_parser("react", help="React-Projekt mit deinem Werk und einer 3D-Szene (React Three Fiber) anlegen")
     re_.add_argument("file", nargs="?", default="25_3d_saeulenstadt",
@@ -518,7 +605,44 @@ def main(argv=None):
         serve(host=getattr(args, "host", "127.0.0.1"), port=getattr(args, "port", 8765),
               open_browser=not getattr(args, "no_browser", False),
               timeout=getattr(args, "timeout", 30.0), sketch_dir=getattr(args, "ordner", "skizzen"),
-              osc_in=getattr(args, "osc_in", None), osc_out=getattr(args, "osc_out", None))
+              osc_in=getattr(args, "osc_in", None), osc_out=getattr(args, "osc_out", None),
+              live_web=getattr(args, "live_web", False), leds=getattr(args, "leds", None))
+        return
+
+    if args.cmd == "live":
+        from .web import serve
+        path = _find_sketch(args.file)
+        print(f"Skizze: {path}")
+        serve(host=args.host, port=args.port, open_browser=False, sketch_dir=os.path.dirname(os.path.abspath(path)),
+              osc_in=args.osc_in, osc_out=args.osc_out, live_web=args.live_web,
+              play=path, seed=args.seed, params=_parse_sets(args.param), leds=args.leds)
+        return
+
+    if args.cmd == "cables":
+        from .live.kit import write_kit
+        kit = write_kit("cables", args.out, args.port)
+        print(f"✓ {kit['folder']}\n  In cables: Datei öffnen › {kit['open']}\n  Anleitung: docs/cables.md")
+        if kit["kept"]:
+            print(f"  Nicht überschrieben, weil schon bearbeitet: {', '.join(kit['kept'])}")
+        return
+
+    if args.cmd == "verbinden":
+        from .apps.commands import Apps
+        from .apps.kits import KitError, catalog, write
+        from .web import Handler
+        if not args.programm:
+            for k in catalog():
+                print(f"{k['key']:10} {k['name']:20} {k['what']}")
+            return
+        try:
+            kit = write(args.programm, args.out, args.port, Apps(Handler, args.ordner, args.out).key())
+        except KitError as exc:
+            sys.exit(str(exc))
+        print(f"✓ {kit['folder']}")
+        for i, step in enumerate(kit["steps"], 1):
+            print(f"  {i}. {step}")
+        if kit["kept"]:
+            print(f"  Nicht überschrieben, weil schon bearbeitet: {', '.join(kit['kept'])}")
         return
 
     if args.cmd == "sketch":
@@ -543,6 +667,13 @@ def main(argv=None):
         print(f"✓ {path}\n  In Blender: Bearbeiten › Einstellungen › Erweiterungen › ▾ (oben rechts) › "
               "„Von Datenträger installieren …“ → diese ZIP wählen.\n"
               "  Danach im 3D-Viewport die Seitenleiste (Taste N) öffnen › Reiter „plotart“.")
+        return
+
+    if args.cmd in ("touchdesigner", "td") and args.live:
+        from .live.kit import write_kit
+        kit = write_kit("touchdesigner", os.path.dirname(args.out) or ".", args.port)
+        print(f"✓ {kit['open']}\n  In TouchDesigner: Menü Dialogs › Textport, diese Zeile einfügen, Enter:\n\n  {kit['command']}\n\n"
+              "  Anleitung: docs/touchdesigner.md")
         return
 
     if args.cmd in ("touchdesigner", "td"):
