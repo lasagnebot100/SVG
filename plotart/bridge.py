@@ -184,7 +184,8 @@ def sketch_examples(req: dict) -> dict:
     return {"examples": list_examples(), "pde": language_examples(".pde"), "p5": language_examples(".js"),
             "r": language_examples(".R"), "kotlin": language_examples(".kt"),
             "more": {"hydra": language_examples(".hydra.js"), "openscad": language_examples(".scad"),
-                     "openframeworks": language_examples(".cpp")}}
+                     "openframeworks": language_examples(".cpp"),
+                     "typescript": language_examples(".ts"), "three": language_examples(".three.js")}}
 
 
 def scad_prepare(req: dict) -> dict:

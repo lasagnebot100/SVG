@@ -39,7 +39,9 @@ FILES = {**{f"/{p.name}": (p.name, "text/javascript; charset=utf-8") for p in ST
          **{f"/fonts/{p.name}": (f"fonts/{p.name}", "font/woff2") for p in (STATIC / "fonts").glob("*.woff2")},
          "/vendor/codemirror.css": ("vendor/codemirror.css", "text/css; charset=utf-8"),
          **{f"/vendor/{p.name}": (f"vendor/{p.name}", "text/javascript; charset=utf-8")
-            for p in (STATIC / "vendor").glob("*.js")}}
+            for p in (STATIC / "vendor").glob("*.js")},
+         # TypeScript, Three.js and their types (gzip-packed JSON, unpacked by the browser)
+         **{f"/vendor/{p.name}": (f"vendor/{p.name}", "application/octet-stream") for p in (STATIC / "vendor").glob("*.pack")}}
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 EXTENSIONS = {"mp4": "mp4", "webm": "webm", "gif": "gif", "png": "zip", "blend": "blend", "series": "zip",
               "tiles": "zip", "pdf": "pdf", "bild": "png", "print": "zip"}
@@ -48,7 +50,7 @@ MAX_JOBS = 60                           # finished exports the queue remembers
 FRONT_COMMANDS = {"sketch_run", "anim_frames", "anim_live"}
 ASSET_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".csv", ".json", ".txt",
                ".svg", ".ttf", ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a", ".mp4", ".webm",
-               ".stl", ".obj", ".off", ".scad"}
+               ".stl", ".obj", ".off", ".scad", ".glb", ".hdr"}
 MAX_ASSET_BYTES = 50 * 1024 * 1024
 MIME = {".mp4": "video/mp4", ".webm": "video/webm", ".gif": "image/gif", ".zip": "application/zip",
         ".svg": "image/svg+xml", ".png": "image/png", ".blend": "application/x-blender", ".pdf": "application/pdf"}

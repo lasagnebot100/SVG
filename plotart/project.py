@@ -26,9 +26,10 @@ from .sketch import recipe
 
 FORMAT = 1
 SUFFIXES = {"python": ".py", "p5": ".js", "processing": ".pde", "r": ".r", "kotlin": ".kt",
-            "hydra": ".js", "openscad": ".scad", "openframeworks": ".cpp"}
+            "hydra": ".js", "openscad": ".scad", "openframeworks": ".cpp",
+            "typescript": ".ts", "three": ".js"}
 TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".csv", ".json", ".txt", ".svg", ".ttf",
-         ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a", ".aac", ".opus", ".glsl", ".frag", ".vert"}
+         ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a", ".aac", ".opus", ".glsl", ".frag", ".vert", ".glb", ".hdr"}
 MAX_FILES = 200
 MAX_TOTAL = 200 * 1024 * 1024
 MAX_TEXT = 5 * 1024 * 1024

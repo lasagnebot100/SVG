@@ -514,7 +514,7 @@ class Sketch:
             self._s3d = Scene3D(self.width, self.height)
         return self._s3d
 
-    def _mesh(self, name, geo, colors=None):
+    def _mesh(self, name, geo, colors=None, in_order=False):
         if self._layer is not None and not self._layer.visible:
             return
         verts, faces, closed = geo
@@ -531,6 +531,8 @@ class Sketch:
             faces = [list(reversed(f)) for f in faces]
         sc = self._scene()
         mid = len(self.meshes3d)
+        if in_order:
+            sc.ordered.add(mid)
         for k, f in enumerate(faces):
             sc.faces.append(([world[i] for i in f], colors[k] if colors else fill, stroke if st.weight > 0 else None, st.weight,
                              closed and fill is not None, mid))
@@ -594,14 +596,17 @@ class Sketch:
         self._mesh("Ebene", geo_plane(w, w if h is None else h, max(1, int(detail_x)), max(1, int(detail_y))))
 
     @api("3D")
-    def mesh(self, vertices, faces, closed=False, colors=None):
-        """Eigenes Mesh: vertices = [(x, y, z), …], faces = [(i, j, k, …), …]; colors: eine Farbe je Fläche."""
+    def mesh(self, vertices, faces, closed=False, colors=None, in_order=False):
+        """Eigenes Mesh: vertices = [(x, y, z), …], faces = [(i, j, k, …), …]; colors: eine Farbe je Fläche.
+
+        in_order=True zeichnet die Flächen in der Reihenfolge der Liste (hinten zuerst), statt sie nach Tiefe zu sortieren.
+        """
         faces = [list(f) for f in faces]
         if colors is not None:
             colors = [c if isinstance(c, Color) else to_color((c,), self._color_mode) for c in colors]
             if len(colors) != len(faces):
                 raise SketchError(f"mesh(): {len(faces)} Flächen, aber {len(colors)} Farben")
-        self._mesh("Mesh", ([tuple(map(float, v)) for v in vertices], faces, bool(closed)), colors)
+        self._mesh("Mesh", ([tuple(map(float, v)) for v in vertices], faces, bool(closed)), colors, in_order)
 
     @api("3D")
     def line3d(self, x1, y1, z1, x2, y2, z2):

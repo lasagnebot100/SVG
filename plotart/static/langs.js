@@ -1,5 +1,6 @@
 /* plotart Studio – weitere Sprachen und Bibliotheken.
    Sprachen: Hydra (im iframe), OpenSCAD (3D-Ansicht im iframe, viewer3d.js), openFrameworks (gerechnet am Computer).
+   TypeScript und Three.js melden sich aus tslang.js an (register).
    Bibliotheken: Processing-Bibliotheken suchen und einbauen, Erweiterungen für p5.js.
    Wird vor dem Haupt-Skript geladen und benutzt dessen Namen (state, backend, buildParams …) erst beim Aufruf. */
 const Langs = (() => {
@@ -33,7 +34,7 @@ const Langs = (() => {
 
   /** Dateien aus daten/, deren Name im Code steht, als data:-Adressen; der iframe darf den Server nicht fragen. */
   const MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", wav: "audio/wav", mp3: "audio/mpeg",
-    ogg: "audio/ogg", flac: "audio/flac", m4a: "audio/mp4", mp4: "video/mp4", webm: "video/webm", json: "application/json", csv: "text/csv", txt: "text/plain", ttf: "font/ttf", otf: "font/otf" };
+    ogg: "audio/ogg", flac: "audio/flac", m4a: "audio/mp4", mp4: "video/mp4", webm: "video/webm", json: "application/json", csv: "text/csv", txt: "text/plain", ttf: "font/ttf", otf: "font/otf", glb: "model/gltf-binary" };
   async function assets(code) {
     if (!DESKTOP) return {};
     const out = {}, list = await backend.call("asset_list", {}).catch(() => ({ files: [] }));
@@ -122,21 +123,21 @@ function __loop(now) {
 window.__shot = () => { __tick(0); return __c.toDataURL("image/png"); };   // im selben Augenblick zeichnen und lesen
 addEventListener("load", () => requestAnimationFrame(__loop));
 `;
-  function frameDoc(before, code, setup, wrap = ["", ""]) {
+  function frameDoc(before, code, setup, wrap = ["", ""], tag = "<script>") {
     const head = ['<!DOCTYPE html><html><head><meta charset="utf-8">',
       "<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden} canvas{display:block;width:100%!important;height:100%!important}</style>",
-      `<script>const PLOTART = __SETUP__;${P5_RUNTIME}${CLOSE}`, "</head><body>", ...before, "<script>"].join("\n") + "\n";
+      `<script>const PLOTART = __SETUP__;${P5_RUNTIME}${CLOSE}`, "</head><body>", ...before, tag].join("\n") + "\n";
     const text = JSON.stringify({ seed: state.seed, params: state.params, line0: head.split("\n").length - 1, ...setup });
     return head.replace("__SETUP__", () => inline(text)) + wrap[0] + inline(code) + "\n" + wrap[1] + CLOSE + "</body></html>";
   }
   /** iframe zeigen, alles andere anhalten */
-  function openFrame(label) {
+  function openFrame(label, keep = false) {       // keep: Regler stehen lassen, bis der Rahmen neue meldet
     p5state.lastErr = null; clearErrorLine(); stopAnimation(true);
     $("svgView").hidden = true; $("p5View").hidden = false;
     fitSheet(); $("console").innerHTML = "";
     $("status").innerHTML = `<span>${label}</span><span>Seed <b>${state.seed}</b></span>`;
     $("seed").value = state.seed; updateConcept(""); showFeatures({}); $("exp3d").hidden = true;
-    p5state.specs = []; buildParams([]);
+    if (!keep) { p5state.specs = []; buildParams([]); }
   }
   async function runHydra() {
     const id = ++state.req, code = getCode();
@@ -467,7 +468,16 @@ public:
     openscad: { name: "OpenSCAD", option: "OpenSCAD (3D)", ext: ".scad", framed: true, run: runScad, template: SCAD_TEMPLATE },
     openframeworks: { name: "openFrameworks", option: "openFrameworks (C++)", ext: ".cpp", png: true, run: runOf, template: OF_TEMPLATE },
   };
+  const short = (ext) => ext.slice(ext.lastIndexOf("."));                 // ".hydra.js" → ".js" für das Datei-Fenster
+  /** Eine Sprache aus einer anderen Datei: { name, option, ext, framed, run, template, message, commands, hint, leave } */
+  function register(key, def) {
+    LANG[key] = def; $("lang").add(new Option(def.option, key));
+    if (!$("fileIn").accept.split(",").includes(short(def.ext))) $("fileIn").accept += "," + short(def.ext);
+  }
+  let current = null;
   const api = {
+    register, kit: { assets, filesScript, inline, frameDoc, openFrame, allow, stl, CLOSE },
+    hint: (l) => LANG[l]?.hint || (l === "p5" ? LANG.typescript?.hint : null),
     examples: {}, p5Ext: P5_EXT, p5Extras, offerMissing, pdePayload, fetchText,
     has: (l) => l in LANG,
     run: (l) => LANG[l].run(),
@@ -477,11 +487,12 @@ public:
     template: (l) => LANG[l]?.template,
     label: (l) => LANG[l]?.name || "p5.js",
     names: () => Object.fromEntries(Object.entries(LANG).map(([k, v]) => [k, v.name])),
-    fromName: (f) => Object.keys(LANG).find(k => f.endsWith(LANG[k].ext)),
+    fromName: (f, text = "") => Object.keys(LANG).find(k => f.endsWith(LANG[k].ext)) || (/\.m?js$/.test(f) && /\bfrom\s*["'][^"']*\bthree\b/.test(text) ? "three" : undefined),
     /** setLang() ruft das bei jedem Wechsel auf */
-    changed() { frameReady = null; stopWorker(); if (state.lang !== "processing") example = null; const box = $("libBox"); if (box) { box.innerHTML = ""; if ($("panel-libs").classList.contains("on")) drawPanel(); } },
-    /** Nachrichten aus dem iframe, die nur OpenSCAD kennt */
+    changed() { LANG[current]?.leave?.(); current = state.lang; frameReady = null; stopWorker(); if (state.lang !== "processing") example = null; const box = $("libBox"); if (box) { box.innerHTML = ""; if ($("panel-libs").classList.contains("on")) drawPanel(); } },
+    /** Nachrichten aus dem iframe, die nur eine Sprache kennt */
     message(m) {
+      if (LANG[state.lang]?.message) return LANG[state.lang].message(m);
       if (m.type === "params" && state.lang === "openscad") return true;      // seine Regler stehen im Modell, nicht im iframe
       if (m.type === "ready" && ready) ready();
       if (m.type === "built") built = m;
@@ -493,6 +504,7 @@ public:
       ["processing", "p5"].includes(state.lang) && { label: "Bibliotheken ansehen", icon: "package", fn: openPanel, words: "erweiterung library import ton physik spielfiguren" },
       state.lang === "openscad" && { label: "Modell nach plotart übertragen", icon: "arrow-left-right", fn: () => toPlotart(), words: "python plotter" },
       state.lang === "openscad" && { label: "Modell als STL speichern", icon: "cuboid", fn: () => $("scadStl").click(), words: "3d druck" },
+      ...(LANG[state.lang]?.commands?.() || []),
     ].filter(Boolean),
   };
   function openPanel() { UI.panel("libs"); drawPanel(); }

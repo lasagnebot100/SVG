@@ -44,6 +44,7 @@ plotart = [
     "prints/profiles/*",
     "languages/examples/*.pde",
     "languages/examples/*.js",
+    "languages/examples/*.ts",
     "languages/examples/*.R",
     "languages/examples/*.kt",
     "languages/examples/*.scad",

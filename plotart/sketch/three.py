@@ -202,6 +202,7 @@ class Scene3D:
         self.reset_camera()
         self.lights: list = []
         self.faces: list = []                # (world_pts, fill, stroke, weight, cull, mesh_id)
+        self.ordered: set = set()            # meshes whose faces keep the order of their list
         self.lines: list = []                # (world_pts, stroke, weight)
 
     def reset_camera(self):
@@ -263,8 +264,8 @@ class Scene3D:
         """→ list of (pts2d, fill, stroke, weight, closed) back to front."""
         basis = self._basis()
         f_dir = basis[0]
-        prims = []
-        for pts, fill, stroke, weight, cull, _ in self.faces:
+        prims, depth_of = [], {}
+        for pts, fill, stroke, weight, cull, mesh_id in self.faces:
             n = newell_normal(pts)
             c = _centroid(pts)
             to_eye = _sub(self.eye, c) if self.ortho is None else (-f_dir[0], -f_dir[1], -f_dir[2])
@@ -277,6 +278,8 @@ class Scene3D:
             if p2 is None:
                 continue
             shaded = self.shade(fill, n, c) if isinstance(fill, Color) else fill
+            if mesh_id in self.ordered:                # one depth for the whole mesh, the stable sort keeps its order
+                depth = depth_of.setdefault(mesh_id, depth)
             prims.append((depth, p2, shaded, stroke, weight, True))
         for pts, stroke, weight in self.lines:
             p2, depth = self.project(pts, basis)

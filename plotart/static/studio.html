@@ -195,7 +195,7 @@
 
     <div class="panel" id="panel-data">
       <div class="panelhead"><h2>Daten</h2><button class="btn small" id="assetUp" title="Bilder, Ton, CSV, JSON, SVG, Schriften hochladen"><svg class="ic"><use href="icons.svg#upload"/></svg>Datei hinzufügen</button></div>
-      <input type="file" id="assetIn" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.csv,.json,.txt,.svg,.ttf,.ttc,.otf,.wav,.mp3,.ogg,.flac,.m4a,.mp4,.webm,.stl,.obj,.off,.scad">
+      <input type="file" id="assetIn" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.tif,.tiff,.csv,.json,.txt,.svg,.ttf,.ttc,.otf,.wav,.mp3,.ogg,.flac,.m4a,.mp4,.webm,.stl,.obj,.off,.scad,.glb,.hdr">
       <div class="assets" id="assets"></div>
       <p class="empty" id="assetHint">Dateien kannst du auch auf das Bild ziehen. Ein Klick fügt den passenden Befehl
         (z. B. <code>load_image("foto.jpg")</code>) in den Code ein.</p>
@@ -526,6 +526,7 @@
 <script src="backend.js"></script>
 <script src="ui.js"></script>
 <script src="langs.js"></script>
+<script src="tslang.js"></script>
 <script src="nodes.js"></script>
 <script src="extras.js"></script>
 <script src="inputs.js"></script>
@@ -622,7 +623,7 @@ function initEditor() {
       "Shift-Ctrl-S": () => save(true), "Shift-Cmd-S": () => save(true),
       "Ctrl-/": "toggleComment", "Cmd-/": "toggleComment",
       "Ctrl-Space": "autocomplete",
-      Tab: (c) => c.somethingSelected() ? c.indentSelection("add") : c.replaceSelection("    ", "end"),
+      Tab: (c) => c.somethingSelected() ? c.indentSelection("add") : c.replaceSelection(" ".repeat(c.getOption("indentUnit")), "end"),
       "Shift-Tab": (c) => c.indentSelection("subtract"),
     },
     hintOptions: { hint: hintApi, completeSingle: false },
@@ -634,6 +635,8 @@ const PY_WORDS = ["for", "in", "range", "if", "elif", "else", "while", "def", "r
   "and", "or", "not", "True", "False", "None", "with", "lambda", "len", "list", "int", "float", "print",
   "enumerate", "zip", "abs", "min", "max", "round", "sum", "sorted", "numpy", "np", "global", "class"];
 function hintApi(editor) {
+  const own = Langs.hint(state.lang);              // JavaScript und TypeScript: Vorschläge aus den Typen
+  if (own) return own(editor);
   const cur = editor.getCursor(), token = editor.getTokenAt(cur);
   const start = token.string.match(/^\w/) ? token.start : cur.ch;
   const word = token.string.slice(0, cur.ch - token.start).replace(/\W/g, "");
@@ -1873,7 +1876,7 @@ $("fileIn").onchange = async () => {
   const text = await f.text();
   if (!await confirmDiscard()) { $("fileIn").value = ""; return; }
   const fname = f.name.toLowerCase();
-  setLang(Langs.fromName(fname) ? Langs.fromName(fname) : fname.endsWith(".pde") ? "processing" : fname.endsWith(".js") ? "p5" : fname.endsWith(".r") ? "r"
+  setLang(Langs.fromName(fname, text) ? Langs.fromName(fname, text) : fname.endsWith(".pde") ? "processing" : fname.endsWith(".js") ? "p5" : fname.endsWith(".r") ? "r"
           : fname.endsWith(".kt") ? "kotlin" : "python", text);
   state.file = null; state.savedSource = null; updateFileLabel(); loadFavorites(); refreshHistory();
   $("fileIn").value = ""; state.params = {}; state.specSig = null; run(0);
@@ -2335,7 +2338,11 @@ function setLang(lang, code = null, silent = false) {
   $("lang").value = lang;
   document.body.dataset.lang = lang;
   UI.checkPanel();
-  if (cm) cm.setOption("mode", lang === "python" ? "python" : "null");
+  if (cm) {
+    const js = { p5: 1, hydra: 1, three: 1, typescript: 1 }[lang];
+    cm.setOption("mode", lang === "python" ? "python" : js ? { name: "javascript", typescript: lang === "typescript" || lang === "three" } : "null");
+    cm.setOption("indentUnit", js ? 2 : 4);
+  }
   clearErrorLine();
   if (!Langs.framed(lang)) { $("p5View").hidden = true; $("p5View").srcdoc = ""; $("svgView").hidden = false; }
   setCode(code ?? state.sources[lang] ?? Langs.template(lang) ?? (lang === "processing" ? PDE_TEMPLATE : lang === "p5" ? P5_TEMPLATE
@@ -2617,7 +2624,7 @@ for (const k of ["log", "info", "warn", "error"]) {
   };
 }
 addEventListener("message", (e) => {
-  const m = e.data || {}, c = document.querySelector("canvas");
+  const m = e.data || {}, c = window.__canvas || document.querySelector("canvas");
   if (m.type === "set") PLOTART.params[m.name] = m.value;
   else if (m.type === "png" && c) __post({ type: "png", url: window.__shot ? window.__shot() : c.toDataURL("image/png") });
   else if (m.type === "rec" && c && m.on && !__rec) {
@@ -2641,8 +2648,10 @@ p5.prototype.registerMethod("post", function () {
 });
 // sketches without draw() never reach "post": report the canvas once setup() is done
 addEventListener("load", () => setTimeout(() => {
-  if (!__framed && document.querySelector("canvas"))
-    __post({ type: "frame", frame: frameCount, w: width, h: height, looping: isLooping() });
+  const c = document.querySelector("canvas");
+  if (__framed || !c) return;
+  if (typeof frameCount === "undefined") __post({ type: "frame", frame: 0, w: c.width, h: c.height, looping: false });   // plain canvas, no p5
+  else __post({ type: "frame", frame: frameCount, w: width, h: height, looping: isLooping() });
 }, 100));
 `;
 // The library is inlined: a sandboxed iframe has no origin of its own, and browsers block it from
@@ -2665,7 +2674,7 @@ function p5Doc(code, lib, extras = { libs: "", hooks: "" }) {        // extras: 
     "<script>const PLOTART = __SETUP__;" + P5_RUNTIME + close,
     "<script>" + lib + close,
     extras.libs, "<script>" + P5_HOOKS + close, extras.hooks,
-    "</head><body><script>",
+    "</head><body>" + (extras.tag || "<script>"),              // TypeScript runs as a module
   ].join("\n") + "\n";
   const line0 = before.split("\n").length - 1;           // lines in front of the user's code
   const setup = JSON.stringify({ seed: state.seed, params: state.params, line0 });
