@@ -215,6 +215,7 @@ def execute(source: str, params: dict | None = None, seed: int = 1) -> tuple[Ske
                         if sk.input_track:
                             set_input_vars(ns, _track_state(sk.input_track[0]))
                         sk.reset_matrix()
+                        sk.layer()
                         sk._stack.clear()
                         sk.begin_frame3d()
                         _first_beat(ns, sk, source)
@@ -223,6 +224,7 @@ def execute(source: str, params: dict | None = None, seed: int = 1) -> tuple[Ske
                 sk.end_shape()
                 print("Hinweis: end_shape() fehlte und wurde ergänzt.")
             sk._flush3d()
+        sk.items = sk.arranged()
     except Exception as exc:   # report everything to the editor
         err = _error_info(exc)
     log = buf.getvalue()
@@ -237,11 +239,15 @@ def run_sketch(source: str, params: dict | None = None, seed: int = 1) -> dict:
     meta = {"seed": sk.seed, "params": {p.name: (params or {}).get(p.name, p.default) for p in sk.param_specs}}
     if sk._param_keys:
         meta["keyframes"] = sk._param_keys
+    if sk.handles_used:
+        meta["handles"] = {n: h["points"] for n, h in sk.handles_used.items()}
     if sk.features:
         meta["features"] = dict(sk.features)
     return {
         "svg": render_svg(sk, meta) if not err else None,
         "params": [p.to_json() for p in sk.param_specs],
+        "handles": list(sk.handles_used.values()),
+        "layers": sk.layer_info(),
         "features": dict(sk.features),
         "log": log,
         "error": err,

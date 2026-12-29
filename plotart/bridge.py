@@ -230,10 +230,12 @@ def anim_live(req: dict) -> dict:
     values immediately, with "hot" also top-level param() variables.
     """
     from .sketch.animation import Animation
+    from .sketch.layers import clean as clean_layers
 
     source, params, seed = req.get("source", ""), dict(req.get("params") or {}), int(req.get("seed") or 1)
     params.pop("__input__", None)                  # live input replaces a recording
     keys = params.pop("__keys__", None)
+    layer_set = clean_layers(params.pop("__layers__", None))
     hot = bool(req.get("hot"))
     anim = _LIVE["anim"]
     info, extra = None, {}
@@ -265,6 +267,7 @@ def anim_live(req: dict) -> dict:
     anim.sk._param_values.update(params)
     if keys is not None:
         anim.sk._param_keys = keys
+    anim.sk._layer_set = layer_set
     anim.set_input(req.get("input"), req.get("events"))
     out = {"info": info, "sketch_error": anim.error, **extra}
     if anim.error:

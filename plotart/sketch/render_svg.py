@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import html
 import json
+import re
 
 from ..svg import _fmt
 from .color import Color, Gradient
@@ -12,6 +13,21 @@ from .core import Sketch
 _CAPS = {"round": "round", "square": "butt", "project": "square"}
 _VALIGN = {"top": "hanging", "center": "central", "bottom": "text-after-edge", "baseline": None}
 _ANCHOR = {"left": "start", "center": "middle", "right": "end"}
+
+
+def _layer_open(layer, ids: set) -> str:
+    """Opening tag of a layer: a group that Inkscape shows as a layer with its name."""
+    gid = base = "ebene-" + (re.sub(r"[^\w-]+", "_", layer).strip("_") or "x")
+    n = 1
+    while gid in ids:
+        n += 1
+        gid = f"{base}-{n}"
+    ids.add(gid)
+    css = [f"mix-blend-mode:{layer.blend}"] if layer.blend != "normal" else []
+    if layer.opacity < 0.999:
+        css.append(f"opacity:{_fmt(layer.opacity)}")
+    style = f' style="{";".join(css)}"' if css else ""
+    return f'<g id="{gid}" inkscape:groupmode="layer" inkscape:label="{html.escape(layer, quote=True)}"{style}>'
 
 
 class _Defs:
@@ -91,7 +107,14 @@ def render_svg(sk: Sketch, meta: dict | None = None, items=None) -> str:
     cache: dict = {}
     body: list[str] = []
     seam = max(sk.width, sk.height) / 1500
+    layer, layer_ids = None, set()
     for it in (sk.items if items is None else items):
+        if it.layer != layer:
+            if layer is not None:
+                body.append("</g>")
+            layer = it.layer
+            if layer is not None:
+                body.append(_layer_open(layer, layer_ids))
         d = it.data
         tr = ""
         if it.matrix is not None:
@@ -146,8 +169,12 @@ def render_svg(sk: Sketch, meta: dict | None = None, items=None) -> str:
             rule = ' fill-rule="evenodd"' if d.get("evenodd") else ""
             body.append(f'<path d="{_path_d(d["subpaths"], d["closed"])}"{rule} {attrs}{tr}/>')
 
+    if layer is not None:
+        body.append("</g>")
+    ink = 'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ' if layer_ids else ""
+
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
-           f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+           f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" {ink}'
            f'width="{w}{size_unit}" height="{h}{size_unit}" viewBox="0 0 {w} {h}">']
     if meta:
         out.append(f"<metadata><plotart>{html.escape(json.dumps(meta, ensure_ascii=False))}</plotart></metadata>")
