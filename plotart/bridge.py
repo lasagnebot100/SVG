@@ -388,6 +388,12 @@ def export_capabilities(req: dict) -> dict:
     return {"formats": FORMATS, "available": capabilities()}
 
 
+def changelog_response(req: dict) -> dict:
+    """„Was ist neu“: the installed version and everything from CHANGELOG.md."""
+    from . import __version__, changelog
+    return {"version": __version__, "releases": changelog.releases()}
+
+
 def course_lessons(req: dict) -> dict:
     from .course import lessons
     return {"lessons": lessons()}
@@ -400,12 +406,6 @@ def course_check(req: dict) -> dict:
     if err:
         return {"sketch_error": err}
     return check(str(req.get("key")), req.get("source", ""), sk)
-
-
-def changelog_response(req: dict) -> dict:
-    """„Was ist neu“: the installed version and everything from CHANGELOG.md."""
-    from . import __version__, changelog
-    return {"version": __version__, "releases": changelog.releases()}
 
 
 COMMANDS = {

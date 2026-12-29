@@ -253,7 +253,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Syphon (macOS) – fehlt noch, ohne Mac nicht testbar
 - ⬜ Spout unter Python 3.14 – sobald es SpoutGL-Pakete dafür gibt
 
-## 🔄 F – Neue Eingaben (nächste Version, Beispiele 163–166)
+## 🔄 F – Neue Eingaben (Beispiele 163–166)
 
 - ✅ Webcam als Bildquelle, live, mit Bewegungserkennung
 - ⬜ Körper- und Hand-Tracking
@@ -267,7 +267,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ CNC (G-Code)
 - ✅ 3D-Druck (STL aus 3D-Formen, Reliefs und Lithophanien)
 
-## ✅ H – Lernen im Studio (nächste Version, Modul `plotart/course.py`)
+## ✅ H – Lernen im Studio (Modul `plotart/course.py`)
 
 - ✅ Eingebauter Kurs: 15 Lektionen mit Aufgaben, die das Studio überprüft
 
@@ -279,16 +279,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Zoomen und Verschieben, Lineale, Regler-Werte eintippen, Fehler über dem Bild
 - ⬜ Test auf dem Rechner und dem iPad des Nutzers
 
-## ✅ XXIII – Alltag im Studio (nächste Version, Beispiele 163–169)
-
-- ✅ Rückgängig für Regler und Seed, Verlauf der letzten Bilder
-- ✅ PNG und SVG mit Code, Seed und Reglern wieder öffnen (abschaltbar)
-- ✅ Eigene Farbpaletten, auch aus einem Foto
-- ✅ Verständliche Fehler auf Deutsch mit „Meinst du …?“
-- ✅ Skizzen-Übersicht mit Ordnern und Papierkorb
-- ✅ Regler-Vergleich, Druck-PDF mit Beschnitt und Schnittmarken
-
-## 🔄 XXIV – Live-Verbindung mit cables und TouchDesigner (Paket `plotart/live`, Beispiele 170–175)
+## 🔄 XXIII – Live-Verbindung mit cables und TouchDesigner (Paket `plotart/live`, Beispiele 170–175)
 
 - ✅ Verbindung über WebSocket in beide Richtungen: Bild, Regler, Werte, Linien, 3D-Körper
 - ✅ cables: acht Bausteine, fünf fertige Patches, mit cables 0.9.0 getestet
@@ -297,6 +288,15 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Bereich „Verbinden“ im Studio, `live_image()`, `plotart live`
 - ✅ Anleitungen von null: `docs/cables.md`, `docs/touchdesigner.md`
 - ⬜ cables im Browser (cables.gl): eingebaut, aber nicht getestet
+
+## ✅ XXIV – Alltag im Studio (Beispiele 163–169)
+
+- ✅ Rückgängig für Regler und Seed, Verlauf der letzten Bilder
+- ✅ PNG und SVG mit Code, Seed und Reglern wieder öffnen (abschaltbar)
+- ✅ Eigene Farbpaletten, auch aus einem Foto
+- ✅ Verständliche Fehler auf Deutsch mit „Meinst du …?“
+- ✅ Skizzen-Übersicht mit Ordnern und Papierkorb
+- ✅ Regler-Vergleich, Druck-PDF mit Beschnitt und Schnittmarken
 
 ## 🔄 XXV – Andere Programme (Paket `plotart/apps`, Beispiele 220–223)
 

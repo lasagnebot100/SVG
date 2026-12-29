@@ -62,7 +62,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
   - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, emergence.py, databend.py, rigid.py, lettering.py, compose.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–175`, `180–185` (frei: 118, 119, 125–129, 176–179; vergeben: 163–169 Alltag, 170–175 cables und TouchDesigner, 186–199 Studio schneller, 200–219 Sprachen, 220–223 andere Programme (bis 239 frei), 240–249 Kunstdruck): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–175`, `180–185`, `220–223` (frei: 118, 119, 125–129, 176–179; vergeben: 186–199 Studio schneller, 200–219 Sprachen, 224–239 andere Programme, 240–249 Kunstdruck): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/`** – das Studio:
@@ -140,8 +140,8 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - **XXI Körper, Schrift & Farbharmonien:** Module `rigid.py`, `lettering.py`, `compose.py`, Beispiele 157–162, Spickzettel `docs/von-processing.md`
 - **A & G Plotten, Laser, 3D-Druck** (28. Dezember 2026, 1.28.0): Paket `machines`, Beispiele 180–185, Selbstbau-Seite `docs/plotter-selbstbau.md`. Bedienung im Studio seit 1.29.0. Offen: Test an echten Geräten.
 - **XXII Neue Studio-Oberfläche** (29. Dezember 2026, 1.29.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.29.0 führt auch Einbettung (1.27.0), neue Algorithmen und Plotten (beide 1.28.0) zusammen.
-- **XXIII Alltag im Studio** (29. Dezember 2026, nächste Version): Rückgängig, Bild wieder öffnen, Paletten, Fehlertexte, Skizzen-Übersicht, Webcam und Sensoren, Kurs, Regler-Vergleich, Druck-PDF; Beispiele 163–169. Offen: Test mit echter Kamera und echtem Arduino.
-- **XXIV Live-Verbindung mit cables und TouchDesigner** (29. Dezember 2026): Paket `live`, Beispiele 170–175, Bereich „Verbinden“. cables 0.9.0 echt getestet. Offen: Test in TouchDesigner auf dem Rechner des Nutzers.
+- **XXIII Live-Verbindung mit cables und TouchDesigner** (29. Dezember 2026): Paket `live`, Beispiele 170–175, Bereich „Verbinden“. cables 0.9.0 echt getestet. Offen: Test in TouchDesigner auf dem Rechner des Nutzers.
+- **XXIV Alltag im Studio** (29. Dezember 2026): Rückgängig, Bild wieder öffnen, Paletten, Fehlertexte, Skizzen-Übersicht, Webcam und Sensoren, Kurs, Regler-Vergleich, Druck-PDF; Beispiele 163–169. Offen: Test mit echter Kamera und echtem Arduino.
 - **XXV Andere Programme** (29. Dezember 2026): Paket `apps`, Beispiele 220–223, `docs/programme.md`. Echt getestet: Inkscape 1.2, Godot 4.5, VS Code (code-server). Offen: alle anderen Programme und echte Boards.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.

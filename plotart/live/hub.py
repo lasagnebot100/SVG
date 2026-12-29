@@ -84,6 +84,7 @@ class Hub:
     def __init__(self, worker_factory=None, token: str | None = None, version: str = ""):
         self.worker_factory, self.token, self.version = worker_factory, token, version
         self.lock = threading.RLock()
+        self.context: dict = {}                 # palettes, camera, sensors: see remember()
         self.wake = threading.Condition(self.lock)
         self.clients: list[Client] = []
         self.source, self.params, self.seed, self.title = None, {}, 1, ""
@@ -133,12 +134,15 @@ class Hub:
             if source != self.source or seed != self.seed:
                 self.restart = True
             old = self.sketch_message()
+            failed = self.error
             self.source, self.params, self.seed, self.error = source, params, int(seed), None
             self.title = title
             if info:
                 self._take_info(info)
             new = self.sketch_message()
             self._changed()
+        if failed:                                   # otherwise the programs keep showing the old error
+            self.broadcast({"type": "error", "message": ""})
         if new != old:
             self.broadcast(new)
 
@@ -176,7 +180,13 @@ class Hub:
                 req["sensors"] = {**wlan, **(req.get("sensors") or {})}
         if self.images and "live_image" in (req.get("source") or ""):
             req["live_images"] = dict(self.images)
+        for key, value in dict(self.context).items():
+            req.setdefault(key, value)
         return req
+
+    def remember(self, req: dict):
+        """Own palettes, camera and sensors sent by the Studio: the background player needs them too."""
+        self.context.update({k: req[k] for k in ("palettes", "camera", "sensors") if k in req})
 
     # ----------------------------------------------------------------- frames
     def publish(self, out: dict, from_studio: bool = False):
@@ -228,7 +238,9 @@ class Hub:
         self.set_sketch(source, self.params, self.seed, sketch_doc(source)[0])
 
     def play_file(self, path: str | Path, seed: int = 1, params: dict | None = None):
+        from ..sketch.palettes import load_near
         self.file, self.seed, self.params = Path(path), int(seed), dict(params or {})
+        self.context["palettes"] = load_near(path)
         self._check_file()
         self._start_player()
 

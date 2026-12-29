@@ -31,14 +31,9 @@ OUTPUT_DIR = Path(os.environ.get("PLOTART_OUTPUT", "output"))
 PAGES = {"/": "studio.html", "/index.html": "studio.html", "/studio": "studio.html",
          "/generatoren": "generators.html", "/generatoren.html": "generators.html",
          "/ausgabe": "ausgabe.html", "/ausgabe.html": "ausgabe.html"}
-FILES = {"/nodes.js": ("nodes.js", "text/javascript; charset=utf-8"),
-         "/nodes.css": ("nodes.css", "text/css; charset=utf-8"),
-         "/studio.css": ("studio.css", "text/css; charset=utf-8"),
-         "/ui.js": ("ui.js", "text/javascript; charset=utf-8"),
-         **{f"/{n}.js": (f"{n}.js", "text/javascript; charset=utf-8") for n in ("extras", "inputs", "course")},
-         "/extras.css": ("extras.css", "text/css; charset=utf-8"),
-         "/machines.js": ("machines.js", "text/javascript; charset=utf-8"),
-         **{f"/{n}.js": (f"{n}.js", "text/javascript; charset=utf-8") for n in ("connect", "apps")},
+# every script and stylesheet of the Studio: a new file in static/ is served without an entry here
+FILES = {**{f"/{p.name}": (p.name, "text/javascript; charset=utf-8") for p in STATIC.glob("*.js")},
+         **{f"/{p.name}": (p.name, "text/css; charset=utf-8") for p in STATIC.glob("*.css")},
          "/icons.svg": ("icons.svg", "image/svg+xml"),
          **{f"/fonts/{p.name}": (f"fonts/{p.name}", "font/woff2") for p in (STATIC / "fonts").glob("*.woff2")},
          "/vendor/codemirror.js": ("vendor/codemirror.js", "text/javascript; charset=utf-8"),
@@ -610,6 +605,7 @@ class Handler(BaseHTTPRequestHandler):
                 if self.osc_in is not None:
                     req["osc"] = self.osc_in.snapshot()
                 if self.hub is not None:
+                    self.hub.remember(req)
                     self.hub.inputs(req)
                     if cmd == "anim_live" and (wants := self.hub.wanted()) is not None:
                         req["live"] = wants

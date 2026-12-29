@@ -15,7 +15,8 @@ from plotart import bridge, changelog, web
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "plotart" / "static"
-PAGES = ("studio.html", "generators.html", "nodes.js", "ui.js", "machines.js", "connect.js", "apps.js", "extras.js", "inputs.js", "course.js")
+PAGES = ("studio.html", "generators.html", *sorted(p.name for p in STATIC.glob("*.js")))
+SCRIPTS = PAGES[2:]
 
 
 def text(name):
@@ -49,8 +50,8 @@ class Served(unittest.TestCase):
             status, got, body = self.get(path)
             self.assertEqual((status, got), (200, kind), path)
             self.assertTrue(body, path)
-        for script in ("ui", "nodes", "machines", "connect", "apps"):
-            self.assertEqual(self.get(f"/{script}.js")[0], 200)
+        for script in SCRIPTS:
+            self.assertEqual(self.get("/" + script)[0], 200)
 
     def test_fonts_of_the_stylesheets(self):
         for name in ("studio.css", "generators.html"):
@@ -78,13 +79,13 @@ class Consistency(unittest.TestCase):
         html = text("studio.html")
         ids = re.findall(r'\bid="([\w-]+)"', html)
         self.assertEqual(len(ids), len(set(ids)), "doppelte id")
-        used = set(re.findall(r'(?<![\w.])\$\("([\w-]+)"\)', html + "".join(
-            text(n) for n in ("machines.js", "extras.js", "inputs.js", "course.js"))))
-        self.assertEqual(used - set(ids), set())
+        used = set(re.findall(r'(?<![\w.])\$\("([\w-]+)"\)', html + "".join(map(text, SCRIPTS))))
+        made = re.findall(r'(?:\bid=|\.id = )"([\w-]+)"', "".join(map(text, SCRIPTS)))      # built by the scripts themselves
+        self.assertEqual(used - set(ids) - set(made), set())
 
     def test_no_function_is_defined_twice(self):
         """Classic scripts share one namespace: a second definition silently replaces the first."""
-        names = re.findall(r"^(?:async )?function (\w+)", text("studio.html") + "\n" + text("machines.js"), re.M)
+        names = re.findall(r"^(?:async )?function (\w+)", "\n".join(map(text, ("studio.html", *SCRIPTS))), re.M)
         self.assertEqual({n for n in names if names.count(n) > 1}, set())
 
     def test_machines_start_only_after_a_confirmation(self):
@@ -160,8 +161,7 @@ class WebBuild(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "site"
             build_web.build(out, "https://example.invalid/")
-            for name in ("studio.css", "ui.js", "machines.js", "connect.js", "apps.js", "extras.js", "extras.css", "inputs.js", "course.js",
-                         "icons.svg", "LIZENZEN.txt", "thumbs/01_erste_schritte.webp"):
+            for name in ("icons.svg", "LIZENZEN.txt", "thumbs/01_erste_schritte.webp", *SCRIPTS, *(p.name for p in STATIC.glob("*.css"))):
                 self.assertTrue((out / name).is_file(), name)
             self.assertIn("plotart/CHANGELOG.md", build_web.python_files())
             self.assertEqual(len(list((out / "fonts").glob("*.woff2"))), 3)

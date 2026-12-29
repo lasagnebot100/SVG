@@ -71,7 +71,7 @@ Alle anderen Bausteine hängen am Ausgang **Connection** von PlotartLive.
 2. **Farbe und Lage.** Auf den Punkt in der Mitte des Kabels klicken und „Transform“ einfügen, danach „BasicMaterial“.
 3. **Bewegung.** „Timer“ und „LFO“ einfügen, Timer in „Time“, das Ergebnis des LFO in „rotZ“ des Transform.
 4. **plotart dazu.** `1-bild.cables` öffnen und „Texture“ statt an das FullscreenRectangle an „texture“ eines BasicMaterial über einem Würfel hängen.
-5. **Zurück.** `2-regler.cables` öffnen, bei PlotartSlider unter „Slider“ einen anderen Regler wählen und zusehen, wie die Schwingung nun ihn bewegt.
+5. **Zurück.** `2-regler.cables` öffnen, bei PlotartSlider unter „Slider“ einen Regler wählen und **Send** einschalten. Die Schwingung bewegt nun diesen Regler.
 
 Gelbe Kabel bestimmen die Reihenfolge des Zeichnens, grüne tragen Zahlen, violette Texturen, Listen und Objekte ([Erklärung](https://cables.gl/docs/5_writing_ops/dev_creating_ports/dev_creating_ports)).
 
