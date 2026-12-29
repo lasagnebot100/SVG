@@ -17,6 +17,7 @@
 </script>
 <link rel="stylesheet" href="nodes.css">
 <link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="druck.css">
 </head>
 <body data-lang="python">
 <header class="top">
@@ -263,22 +264,11 @@
         <button class="btn primary wide" id="stlSave">STL speichern</button>
         <div class="vidmsg" id="stlMsg"></div></div></details>
 
-      <details class="exp desktop-only py-only" name="export" id="exPdf"><summary><svg class="ic"><use href="icons.svg#crop"/></svg><b>Druck-PDF</b><small>Für die Druckerei, mit Beschnitt</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
-        <div class="row2">
-          <div class="field"><label for="pdfWidth"><span>Breite (mm)</span></label><input type="number" id="pdfWidth" min="5" max="5000" step="any" placeholder="1:1"></div>
-          <div class="field"><label for="pdfHeight"><span>Höhe (mm)</span></label><input type="number" id="pdfHeight" min="5" max="5000" step="any" placeholder="1:1"></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label for="pdfBleed"><span>Beschnitt (mm)</span></label><input type="number" id="pdfBleed" min="0" max="30" step="0.5" value="3"></div>
-          <div class="field"><label for="pdfDpi"><span>Auflösung</span></label><select id="pdfDpi">
-            <option value="150">150 dpi</option><option value="300" selected>300 dpi</option><option value="600">600 dpi</option></select></div>
-        </div>
-        <div class="field"><label for="pdfEdge"><span>Beschnitt füllen</span></label><select id="pdfEdge">
-          <option value="zoom">Motiv leicht vergrößern</option><option value="mirror">Rand spiegeln</option></select></div>
-        <label class="check"><input type="checkbox" id="pdfMarks" checked> Schnittmarken</label>
-        <div class="help" id="pdfInfo" style="margin:0 0 12px"></div>
-        <button class="btn primary wide" id="pdfStart">PDF speichern</button>
-        <div class="vidmsg" id="pdfResult"></div></div></details>
+      <details class="exp desktop-only py-only" name="export" id="exArt"><summary><svg class="ic"><use href="icons.svg#image"/></svg><b>Kunstdruck</b><small>Für Labor, Druckerei und Fotodrucker</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
+        <p class="empty">Papier, Rand, Farbvorschau und Prüfung in einem Fenster. Wo soll gedruckt werden?</p>
+        <button class="btn wide" data-print="labor">Fine-Art-Labor</button>
+        <button class="btn wide" data-print="druckerei">Druckerei</button>
+        <button class="btn wide" data-print="drucker">Eigener Drucker</button></div></details>
 
       <details class="exp desktop-only py-only" name="export" id="exTiles"><summary><svg class="ic"><use href="icons.svg#printer"/></svg><b>Großformat</b><small>Auf mehrere Blätter verteilt</small><svg class="ic chev"><use href="icons.svg#chevron-down"/></svg></summary><div>
         <div class="row2">
@@ -431,6 +421,57 @@
         <button class="btn" id="plotGcode" title="G-Code für GRBL-Geräte und DrawCore">G-Code speichern</button></div>
       </div>
       <button class="btn stop wide" id="runStop" hidden>Sofort stoppen</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="printOverlay" role="dialog" aria-label="Kunstdruck">
+  <header><h2>Kunstdruck</h2>
+    <div class="seg" id="prView" role="group" aria-label="Ansicht">
+      <button class="btn" data-view="normal" aria-pressed="true" title="Farben wie am Bildschirm">Bildschirm</button>
+      <button class="btn" data-view="druck" aria-pressed="false" title="Farben, wie sie der Druck wiedergibt">Druck</button>
+      <button class="btn" data-view="papier" aria-pressed="false" title="Auch mit dem Ton des Papiers und dem schwächeren Schwarz">Mit Papierton</button>
+      <button class="btn" data-view="warnung" aria-pressed="false" title="Markiert Farben, die sich im Druck sichtbar ändern">Farbwarnung</button></div>
+    <span class="grow"></span>
+    <button class="btn icon" id="prClose" title="Schließen (Esc)"><svg class="ic"><use href="icons.svg#x"/></svg></button></header>
+  <div class="plot">
+    <div class="prstage" id="prStage"><div class="prsheet" id="prSheet" hidden><img id="prImg" alt="Vorschau des Drucks"><i id="prTrim"></i></div><div class="plotnote" id="prNote" role="status"></div><div class="prsize" id="prSize"></div></div>
+    <div class="plotside">
+      <form class="plotform" id="prForm" autocomplete="off">
+        <div class="seg prtarget" id="prTarget" role="group" aria-label="Wo wird gedruckt?"></div>
+        <p class="empty" id="prHelp"></p>
+        <h3>Papier</h3>
+        <div class="row2"><div class="field"><label for="prPaper"><span>Format</span></label><select id="prPaper"></select></div><div class="field"><label for="prWidth"><span>Bildbreite (mm)</span></label><input type="number" id="prWidth" min="5" max="5000" step="any" placeholder="passend"></div></div>
+        <div class="field" id="prCustomRow" hidden><label for="prCustom"><span>Eigenes Format (cm)</span></label><input type="text" id="prCustom" maxlength="200" placeholder="35 × 50"></div>
+        <div class="row2"><div class="field"><label for="prBorder"><span>Rand (mm)</span></label><input type="number" id="prBorder" min="0" max="500" step="1"></div><div class="field"><label for="prBleed"><span>Beschnitt (mm)</span></label><input type="number" id="prBleed" min="0" max="30" step="0.5"></div></div>
+        <div class="field" id="prEdgeRow"><label for="prEdge"><span>Beschnitt füllen</span></label><select id="prEdge"></select></div>
+        <div class="row2"><div class="field"><label for="prMat"><span>Passepartout</span></label><select id="prMat"></select></div><div class="field" id="prFrameRow"><label for="prFrame"><span>Rahmen</span></label><select id="prFrame"></select></div></div>
+        <h3>Farbe und Datei</h3>
+        <div class="field"><label for="prProfile"><span id="prProfileLabel">Farbprofil</span></label><select id="prProfile"></select>
+          <div class="help" id="prProfileHelp"></div><button type="button" class="btn small" id="prAdd">Eigenes Profil …</button><input type="file" id="prFile" accept=".icc,.icm" hidden></div>
+        <div class="field"><label for="prBright"><span>Bild aufhellen</span><output class="v" id="prBrightV"></output></label><input type="range" id="prBright" min="-10" max="30" step="1" value="0"></div>
+        <div class="row2"><div class="field"><label for="prFormat"><span>Datei</span></label><select id="prFormat"></select></div><div class="field"><label for="prDpi"><span>Auflösung</span></label><select id="prDpi"><option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300" selected>300 dpi</option><option value="360">360 dpi</option><option value="600">600 dpi</option></select></div></div>
+        <div class="field" id="prSpaceRow"><label for="prSpace"><span>Farbraum</span></label><select id="prSpace"></select></div>
+        <h3>Edition</h3>
+        <div class="row2"><div class="field"><label for="prNumber"><span>Exemplar</span></label><input type="text" id="prNumber" maxlength="200" placeholder="3/25"></div><div class="field"><label for="prAp"><span>Künstlerexemplare</span></label><input type="number" id="prAp" min="0" max="50" placeholder="0"></div></div>
+        <div class="field"><label for="prTitle"><span>Titel</span></label><input type="text" id="prTitle" maxlength="200" placeholder=""></div>
+        <div class="field"><label for="prArtist"><span>Künstlername</span></label><input type="text" id="prArtist" maxlength="200" placeholder=""></div>
+        <div class="field"><label for="prStock"><span>Papiersorte</span></label><input type="text" id="prStock" maxlength="200" placeholder="z. B. Hahnemühle Photo Rag 308 g/m²"></div>
+        <div class="row2"><div class="field"><label for="prYear"><span>Jahr</span></label><input type="text" id="prYear" maxlength="200" placeholder=""></div><div class="field"><label for="prTechnique"><span>Technik</span></label><input type="text" id="prTechnique" maxlength="200" placeholder="Pigmentdruck"></div></div>
+        <div class="field"><label for="prCaption"><span>Unter dem Bild</span></label><select id="prCaption"></select></div>
+        <h3>Dazu erstellen</h3>
+        <label class="check"><input type="checkbox" id="prProof"> Probedruck auf A4</label>
+        <label class="check"><input type="checkbox" id="prRegister"> Verzeichnis der Auflage für Excel</label>
+        <div class="field"><label for="prCert"><span>Echtheitszertifikat</span></label><select id="prCert"><option value="">Nein</option><option value="eins">Für dieses Exemplar</option><option value="alle">Für die ganze Auflage</option></select></div>
+        <details class="keylist" id="prMore"><summary>Feinheiten</summary><div>
+          <div class="field"><label for="prIntent"><span>Nicht druckbare Farben</span></label><select id="prIntent"><option value="relativ">Einzeln anpassen, Rest bleibt gleich</option><option value="perzeptiv">Alle Farben gemeinsam anpassen</option></select></div>
+          <div id="prPdfMore">
+            <div class="field"><label for="prInk"><span>Farbauftrag höchstens (%)</span></label><input type="number" id="prInk" min="200" max="400" step="5" value="300"></div>
+            <label class="check"><input type="checkbox" id="prMarks"> Schnittmarken</label>
+            <label class="check"><input type="checkbox" id="prVector" checked> Linien und Flächen als Vektoren</label></div></div></details>
+      </form>
+      <h3 id="prCheckHead">Prüfung</h3>
+      <div class="prchecks" id="prChecks"></div>
+      <div class="plotacts"><div class="prchecks" id="prAlert"></div><div class="vidmsg" id="prMsg"></div><button class="btn primary wide" id="prStart">Druckdateien erstellen</button></div>
     </div>
   </div>
 </div>
@@ -616,7 +657,7 @@ async function runNow() {
     if (res.sketch_error) { markErrorLine(res.sketch_error.line); stopAnimation(false); return; }
     buildParams(res.params);
     showFeatures(res.features);
-    setTimeout(() => { updateTileInfo(); Extras.pdfInfo(); }, 0);                 // state.width/unit are set just below
+    setTimeout(updateTileInfo, 0);                 // state.width/unit are set just below
     Object.assign(state, { svg: res.svg, width: res.width, height: res.height, unit: res.unit, animated: res.animated });
     $("exp3d").hidden = !res.has3d;
     if (res.has3d && !state.hiddenTouched) $("hiddenLines").checked = true;   // 3D plots need it almost always
@@ -1854,7 +1895,7 @@ function openPalette() {
     py && { label: "Für den 3D-Druck speichern", icon: "cuboid", fn: () => openExport("exPrint"), words: "export stl relief lithophanie" },
     py && { label: "In eine Website einbetten", icon: "globe", fn: () => openExport("exWeb"), words: "export iframe react" },
     py && DESKTOP && { label: "Serie exportieren", icon: "images", fn: () => openExport("exSeries"), words: "edition viele" },
-    py && DESKTOP && { label: "Druck-PDF für die Druckerei", icon: "crop", fn: () => openExport("exPdf"), words: "export beschnitt schnittmarken poster druck" },
+    py && DESKTOP && { label: "Kunstdruck", icon: "image", fn: () => Druck.open(), words: "drucken export pdf druckerei labor tiff cmyk icc farbprofil beschnitt schnittmarken poster passepartout zertifikat edition" },
     py && DESKTOP && { label: "Großformat drucken", icon: "printer", fn: () => openExport("exTiles"), words: "export kacheln poster a4" },
     py && { label: "Als Web-Seite teilen", icon: "globe", fn: () => openExport("exWeb"), words: "export html" },
     py && DESKTOP && { label: "Nach Blender exportieren", icon: "cuboid", fn: () => openExport("exBlender"), words: "3d" },
@@ -2810,5 +2851,6 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
 <script src="machines.js"></script>
 <script src="connect.js"></script>
 <script src="apps.js"></script>
+<script src="druck.js"></script>
 </body>
 </html>

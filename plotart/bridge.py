@@ -132,6 +132,16 @@ def sketch_png(req: dict) -> dict:
     return {"png_base64": base64.b64encode(png).decode()}
 
 
+def print_preview(req: dict) -> dict:
+    """The print as a picture, with sizes and checks (see prints/job.py)."""
+    from .prints import PrintJobError
+    from .prints.job import preview
+    try:
+        return preview(req)
+    except PrintJobError as exc:
+        return {"error": str(exc)}
+
+
 def sketch_3d(req: dict) -> dict:
     """3D shapes of the sketch as .glb (default) or .obj + .mtl (base64)."""
     from .sketch.export3d import to_glb, to_obj
@@ -425,6 +435,7 @@ COMMANDS = {
     "sketch_run": sketch_run,
     "sketch_plotter": sketch_plotter,
     "sketch_png": sketch_png,
+    "print_preview": print_preview,
     "sketch_examples": sketch_examples,
     "scad_prepare": scad_prepare,
     "sketch_reference": sketch_reference,
@@ -449,7 +460,7 @@ COMMANDS = {
     "sketch_layered": sketch_layered,
 }
 # commands that execute user code (the server runs them in a separate process)
-USER_CODE_COMMANDS = {"sketch_run", "course_check", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
+USER_CODE_COMMANDS = {"sketch_run", "course_check", "sketch_plotter", "sketch_png", "print_preview", "anim_frames", "sketch_thumb", "sketch_3d",
                       "anim_live", "audio_data", "edition_features", "embed_package",
                       "sketch_plot", "sketch_laser", "sketch_stl", "sketch_layered"}
 
