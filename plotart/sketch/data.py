@@ -19,6 +19,14 @@ class DataError(Exception):
     pass
 
 
+def near(path) -> list[str]:
+    """Search folders for a sketch file: its own folder and, inside a studio folder, the ones up to its root."""
+    here = Path(path).resolve().parent
+    folders = [here, *list(here.parents)[:2]]
+    root = next((i for i, f in enumerate(folders) if (f / ".plotart").is_dir()), 0)
+    return [str(f) for f in folders[:root + 1]]
+
+
 def resolve(path: str) -> Path:
     """Find a file: absolute path, or relative to the sketch folders / their daten/ subfolder."""
     p = Path(os.path.expanduser(str(path)))

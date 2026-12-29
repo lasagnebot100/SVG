@@ -35,6 +35,8 @@ FILES = {"/nodes.js": ("nodes.js", "text/javascript; charset=utf-8"),
          "/nodes.css": ("nodes.css", "text/css; charset=utf-8"),
          "/studio.css": ("studio.css", "text/css; charset=utf-8"),
          "/ui.js": ("ui.js", "text/javascript; charset=utf-8"),
+         **{f"/{n}.js": (f"{n}.js", "text/javascript; charset=utf-8") for n in ("extras", "inputs", "course")},
+         "/extras.css": ("extras.css", "text/css; charset=utf-8"),
          "/machines.js": ("machines.js", "text/javascript; charset=utf-8"),
          "/icons.svg": ("icons.svg", "image/svg+xml"),
          **{f"/fonts/{p.name}": (f"fonts/{p.name}", "font/woff2") for p in (STATIC / "fonts").glob("*.woff2")},
@@ -43,12 +45,12 @@ FILES = {"/nodes.js": ("nodes.js", "text/javascript; charset=utf-8"),
          "/vendor/p5.min.js": ("vendor/p5.min.js", "text/javascript; charset=utf-8")}
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 EXTENSIONS = {"mp4": "mp4", "webm": "webm", "gif": "gif", "png": "zip", "blend": "blend", "series": "zip",
-              "tiles": "zip"}
+              "tiles": "zip", "pdf": "pdf"}
 ASSET_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".csv", ".json", ".txt",
                ".svg", ".ttf", ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a"}
 MAX_ASSET_BYTES = 50 * 1024 * 1024
 MIME = {".mp4": "video/mp4", ".webm": "video/webm", ".gif": "image/gif", ".zip": "application/zip",
-        ".svg": "image/svg+xml", ".png": "image/png", ".blend": "application/x-blender"}
+        ".svg": "image/svg+xml", ".png": "image/png", ".blend": "application/x-blender", ".pdf": "application/pdf"}
 
 
 # ------------------------------------------------------------------------- export jobs
@@ -57,6 +59,7 @@ def _export_entry(q, req):
     from .sketch import data
     from .sketch.video import ExportError, export_animation
     data.ASSET_DIRS[:] = req.get("asset_dirs") or []
+    bridge.apply_context(req)
     last = [0.0]
 
     def progress(i, n):
@@ -71,6 +74,7 @@ def _export_entry(q, req):
             res = export_series(req["source"], out_dir, req["seeds"], req.get("params"),
                                 formats=req.get("formats") or ["png"], scale=req.get("scale"),
                                 pen_width=float(req.get("pen_width") or 0.45),
+                                recipe=req.get("recipe", True) is not False,
                                 hidden_lines=bool(req.get("hidden_lines")), stem=req.get("stem") or "skizze",
                                 progress=progress, zip_path=req["out_path"], artist=str(req.get("artist") or ""))
             res = {**res, "bytes": os.path.getsize(req["out_path"]), "width": 0, "height": 0}
@@ -93,6 +97,23 @@ def _export_entry(q, req):
                 raise ExportError(str(exc)) from exc
             shutil.make_archive(str(out_dir), "zip", out_dir.parent, out_dir.name)
             q.put(("done", {**res, "bytes": os.path.getsize(req["out_path"]), "width": 0, "height": 0}))
+            return
+        if req["format"] == "pdf":
+            from .sketch import execute
+            from .sketch.printpdf import PrintError, export_print_pdf
+            from .viewer import sketch_doc
+            q.put(("progress", 0, 1))
+            sk, _log, err, _ms = execute(req["source"], req.get("params"), int(req.get("seed") or 1))
+            if err:
+                raise ExportError(f"Die Skizze hat einen Fehler: {err['message']}")
+            bleed = req.get("bleed")
+            try:
+                res = export_print_pdf(sk, req["out_path"], req.get("print_width") or None,
+                                       3.0 if bleed is None else float(bleed), bool(req.get("marks", True)),
+                                       int(req.get("dpi") or 300), req.get("edge") or "zoom", sketch_doc(req["source"])[0])
+            except PrintError as exc:
+                raise ExportError(str(exc)) from exc
+            q.put(("done", res))
             return
         if req["format"] == "blend":
             from .blender.make import BlenderError, make_blend
@@ -280,7 +301,33 @@ class Handler(BaseHTTPRequestHandler):
             from .live.kit import write_kit
             return write_kit(req.get("program") or "cables", OUTPUT_DIR, self.server.server_address[1])
         if cmd == "sketch_files":
-            return {"dir": str(self.sketches.dir), "files": self.sketches.list()}
+            return {"dir": str(self.sketches.dir), "files": self.sketches.list(), "folders": self.sketches.folders()}
+        if cmd == "sketch_thumbs":
+            return {"thumbs": self.sketches.thumbs(req.get("names") or [])}
+        if cmd == "sketch_thumb_save":
+            return self.sketches.thumb_save(req.get("name", ""), req.get("data", ""))
+        if cmd == "sketch_file_move":
+            return self.sketches.move(req.get("name", ""), req.get("to", ""))
+        if cmd == "sketch_file_copy":
+            return self.sketches.copy(req.get("name", ""))
+        if cmd == "sketch_folder_new":
+            return self.sketches.folder_new(req.get("folder", ""))
+        if cmd == "sketch_folder_remove":
+            return self.sketches.folder_remove(req.get("folder", ""))
+        if cmd == "trash_put":
+            return self.sketches.trash(req.get("name", ""))
+        if cmd == "trash_list":
+            return {"items": self.sketches.trash_list()}
+        if cmd == "trash_restore":
+            return self.sketches.trash_restore(req.get("id", ""))
+        if cmd == "trash_empty":
+            return self.sketches.trash_empty()
+        if cmd == "palettes_load":
+            from .sketch import palettes
+            return {"palettes": palettes.load(self.sketches.dir)}
+        if cmd == "palettes_save":
+            from .sketch import palettes
+            return {"palettes": palettes.save(self.sketches.dir, req.get("palettes"))}
         if cmd == "sketch_file_load":
             return self.sketches.load(req.get("name", ""))
         if cmd == "sketch_file_save":
@@ -337,6 +384,9 @@ class Handler(BaseHTTPRequestHandler):
                     return {"error": "Keine Seeds angegeben"}
                 stem = f"{_safe_stem(req.get('name'))}_serie_{seeds[0]}-{seeds[-1]}"
                 req = {**req, "seeds": seeds, "frames": len(seeds), "stem": _safe_stem(req.get("name"))}
+            elif fmt == "pdf":
+                stem += "_druck"
+                req = {**req, "frames": 0}
             elif fmt == "tiles":
                 stem += f"_grossformat_{_safe_stem(req.get('paper') or 'A4')}"
                 req = {**req, "frames": 0}

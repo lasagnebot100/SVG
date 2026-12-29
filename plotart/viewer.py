@@ -61,6 +61,8 @@ def _js(obj) -> str:
 def build_viewer(source: str, seed: int = 1, params: dict | None = None, title: str | None = None,
                  description: str | None = None, pyodide_url: str = PYODIDE_URL, poster: str | None = None) -> str:
     """→ HTML text of the stand-alone viewer. `poster`: data URL shown while Python is loading (embed view)."""
+    from .sketch.color import USER_PALETTES
+    from .sketch.palettes import used_in
     t, d = sketch_doc(source)
     title = title or t
     description = d if description is None else description
@@ -73,6 +75,7 @@ def build_viewer(source: str, seed: int = 1, params: dict | None = None, title: 
         "%%SOURCE%%": _js(source),
         "%%SEED%%": _js(int(seed)),
         "%%PARAMS%%": _js(params),
+        "%%PALETTES%%": _js(used_in(source, params, USER_PALETTES)),
         "%%FILES%%": _js(package_files()),
         "%%PYODIDE%%": _js(pyodide_url),
         "%%POSTER%%": _js(poster),
@@ -237,6 +240,7 @@ const SOURCE = %%SOURCE%%;
 const FILES = %%FILES%%;
 const PYODIDE_URL = %%PYODIDE%%;
 const START = { seed: %%SEED%%, params: %%PARAMS%% };
+const PALETTES = %%PALETTES%%;
 const POSTER = %%POSTER%%;
 const publicParams = (o) => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([k]) => !k.startsWith("__")));
 const validSeed = (v) => Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null;
@@ -264,7 +268,7 @@ self.onmessage = async (e) => {
         py.FS.writeFile(full, src);
       }
       await py.loadPackagesFromImports(arg.source);
-      if (/load_image|create_image|to_image\\(|capture\\(|pixel_sort\\(|channel_shift\\(|slice_shift\\(|jpeg_glitch\\(|data_glitch\\(|Datamosh\\(|noise_smear\\(|SlitScan\\(|stipple\\(|snapshot\\(|apply_shader|filter\\(|load_svg|draw_svg|text_shape/.test(arg.source)) await py.loadPackage("pillow");
+      if (/load_image|webcam\\(|create_image|to_image\\(|capture\\(|pixel_sort\\(|channel_shift\\(|slice_shift\\(|jpeg_glitch\\(|data_glitch\\(|Datamosh\\(|noise_smear\\(|SlitScan\\(|stipple\\(|snapshot\\(|apply_shader|filter\\(|load_svg|draw_svg|text_shape/.test(arg.source)) await py.loadPackage("pillow");
       if (/shape_union|shape_difference|shape_intersection|offset_shape|draw_geometry|fill_lines\\(/.test(arg.source)) await py.loadPackage("shapely");
       if (/reaction_diffusion\\(|mandelbrot\\(|julia\\(|newton_fractal\\(|Physarum\\(|ParticleLife\\(|PrimordialParticles\\(|Lenia\\(|SmoothLife\\(|Lightning\\(|Fluid\\(|minimal_surface\\(|metaballs\\(|isosurface\\(|SurfaceGrowth\\(|PhaseSeparation\\(|Photogram\\(|InkPaper\\(|surface_points\\(|glass_lights\\(|pixel_sort\\(|channel_shift\\(|slice_shift\\(|jpeg_glitch\\(|data_glitch\\(|Datamosh\\(|noise_smear\\(|SlitScan\\(|stipple\\(|domain_coloring\\(|domain_warp\\(|density\\(|colorize\\(/.test(arg.source)) await py.loadPackage("numpy");
       gpu = /gpu_?(particles|info)|fractal_?(form|cloud)/i.test(arg.source);
@@ -293,7 +297,7 @@ async function call(cmd, body) { await boot(); const out = JSON.parse(await send
 // ---------------------------------------------------------------- rendering
 const box = document.getElementById("canvas-container");
 let gen = 0, renderBusy = false, renderAgain = false;
-function payload() { return { source: SOURCE, params: state.params, seed: state.seed }; }
+function payload() { return { source: SOURCE, params: state.params, seed: state.seed, palettes: PALETTES }; }
 function setBusy(on) { document.getElementById("busy").classList.toggle("on", on); }
 function showError(e) {
   const text = e ? (e.line ? "Zeile " + e.line + ": " : "") + (e.message || e) : "";

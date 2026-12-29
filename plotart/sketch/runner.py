@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .color import Color, Gradient
 from .core import CATEGORIES, Sketch
+from .errors import explain
 from .render_svg import render_svg
 from .tools import TOOLS
 from . import algorithms  # noqa: F401,E402  (registers growth/simulation/pattern tools)
@@ -55,7 +56,7 @@ INPUT_ALIASES = {"mouseX": "mouse_x", "mouseY": "mouse_y", "pmouseX": "pmouse_x"
 INPUT_CALLBACKS = ("mouse_pressed", "mouse_released", "mouse_clicked", "mouse_moved", "mouse_dragged",
                    "mouse_wheel", "key_pressed", "key_released", "key_typed")
 INTERACTIVE_HINTS = ("mouse_", "pmouse_", "key_", "mouseX", "mouseY", "mouseIsPressed", "keyIsPressed",
-                     "orbit_control", "orbitControl", "live_image(", "osc(", "midi(", "wheel")
+                     "orbit_control", "orbitControl", "live_image(", "osc(", "midi(", "webcam", "sensor(", "wheel")
 
 
 def _track_state(entry: dict) -> dict:
@@ -159,14 +160,20 @@ def _seed_libraries(seed: int, source: str):
 
 
 def _error_info(exc: BaseException) -> dict:
+    """{"message", "line", "trace"}: message in plain German if errors.explain() knows the case."""
     if isinstance(exc, SyntaxError) and exc.filename == SKETCH_FILE:
-        return {"message": f"Syntaxfehler: {exc.msg}", "line": exc.lineno,
+        return {"message": f"Syntaxfehler: {explain(exc) or exc.msg}", "line": exc.lineno,
                 "trace": "".join(traceback.format_exception_only(type(exc), exc))}
     frames = [f for f in traceback.extract_tb(exc.__traceback__) if f.filename == SKETCH_FILE]
     line = frames[-1].lineno if frames else None
     # trace limited to the sketch's own frames + the final error
     trace = "".join(traceback.format_list(frames)) + "".join(traceback.format_exception_only(type(exc), exc))
-    return {"message": f"{type(exc).__name__}: {exc}", "line": line, "trace": trace}
+    names, tb = {}, exc.__traceback__
+    while tb is not None:                      # names visible in the sketch where it went wrong
+        if tb.tb_frame.f_code.co_filename == SKETCH_FILE:
+            names = {**tb.tb_frame.f_globals, **tb.tb_frame.f_locals}
+        tb = tb.tb_next
+    return {"message": explain(exc, names) or f"{type(exc).__name__}: {exc}", "line": line, "trace": trace}
 
 
 def _first_beat(ns: dict, sk: Sketch, source: str):

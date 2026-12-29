@@ -12,7 +12,8 @@ from dataclasses import dataclass, replace
 from ..core import PAPER_SIZES
 from ..noise import Perlin
 from ..params import Param
-from .color import PALETTES, Color, Gradient, color_ramp, hsb, lerp_color, mix_paint, to_color
+from .color import PALETTES, USER_PALETTES, Color, Gradient, color_ramp, hsb, lerp_color, mix_paint, to_color
+from .errors import suggest
 from .png import to_png
 from .three import (I4, Scene3D, from_2d, geo_box, geo_cylinder, geo_ellipsoid, geo_plane, geo_torus, m4_apply,
                     m4_mul, m4_rot_x, m4_rot_y, m4_rot_z, m4_scale, m4_translate)
@@ -308,20 +309,24 @@ class Sketch:
 
     @api("Farbe & Stil")
     def palette(self, name=None, shuffle=False) -> list:
-        """Kuratierte Palette (Liste von Farben). Ohne Name: zufällige Palette. palettes() listet alle."""
+        """Palette (Liste von Farben), eingebaut oder deine eigene aus „Farben“. Ohne Name: zufällig. palettes() listet alle."""
         if name is None:
             name = self.rng.choice(sorted(PALETTES))
-        if name not in PALETTES:
-            raise SketchError(f"Unbekannte Palette {name!r}. Möglich: {', '.join(PALETTES)}")
-        cols = list(PALETTES[name])
+        if name not in PALETTES and name not in USER_PALETTES:        # „Bauhaus“ meint „bauhaus“
+            name = next((n for n in (*USER_PALETTES, *PALETTES) if n.lower() == str(name).lower()), name)
+        if name not in PALETTES and name not in USER_PALETTES:
+            hit = suggest(str(name), [*USER_PALETTES, *PALETTES])
+            raise SketchError(f"Unbekannte Palette „{name}“." + (f" Meinst du „{hit}“?" if hit else "")
+                              + f" Möglich: {', '.join([*USER_PALETTES, *PALETTES])}")
+        cols = list(PALETTES.get(name) or USER_PALETTES[name])
         if shuffle:
             self.rng.shuffle(cols)
         return cols
 
     @api("Farbe & Stil")
     def palettes(self) -> list:
-        """Namen aller eingebauten Paletten."""
-        return list(PALETTES)
+        """Namen aller Paletten: zuerst die eingebauten, dann deine eigenen."""
+        return [*PALETTES, *USER_PALETTES]
 
     @api("Farbe & Stil")
     def linear_gradient(self, x0, y0, x1, y1, colors) -> Gradient:
@@ -1314,6 +1319,31 @@ class Sketch:
         m = self.input.get("midi") or {}
         v = m.get(f"{channel}:{cc}" if channel is not None else str(cc))
         return default if v is None else float(v)
+
+    @api("Ton & Interaktion")
+    def webcam(self, mirror=True):
+        """Aktuelles Kamerabild als Bild (Studio: Bereich „Eingänge“). Ohne Kamera ein Beispielbild."""
+        from .live_inputs import camera_image
+        return camera_image(mirror)
+
+    @api("Ton & Interaktion")
+    def webcam_on(self):
+        """True, wenn gerade ein Kamerabild ankommt."""
+        from .live_inputs import CAMERA
+        return CAMERA["jpg"] is not None
+
+    @api("Ton & Interaktion")
+    def webcam_motion(self, mirror=True):
+        """Bewegung vor der Kamera: x, y, menge = webcam_motion() – x und y auf der Leinwand, menge 0–1."""
+        from .live_inputs import CAMERA
+        x, y, amount = CAMERA["motion"]
+        return (1 - x if mirror else x) * self.width, y * self.height, amount
+
+    @api("Ton & Interaktion")
+    def sensor(self, name=0, default=0.0, low=None, high=None):
+        """Messwert eines Arduino (Name oder Nummer): sensor("licht"). Mit low und high auf 0–1 umgerechnet."""
+        from .live_inputs import sensor_value
+        return sensor_value(name, default, low, high)
 
     @api("Animation")
     def no_loop(self):

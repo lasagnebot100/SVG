@@ -54,7 +54,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
   - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, emergence.py, databend.py, rigid.py, lettering.py, compose.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–162`, `180–185` (frei: 118, 119, 125–129, 163–179; davon 170–175 für cables und TouchDesigner vorgemerkt): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–169`, `180–185` (frei: 118, 119, 125–129, 170–179; davon 170–175 für cables und TouchDesigner vorgemerkt): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/`** – das Studio:
@@ -62,12 +62,14 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `studio.css`: das gesamte Aussehen (Farben als Variablen für hell und dunkel; Gelb nur für Hauptaktion und aktiven Zustand)
   - `ui.js` (`window.UI`): Menü, Dialog `ask()`, Hinweise, Suche (Strg+K), Beispiel-Galerie, Lineale, Trennlinien
   - `machines.js` (`Machines`): Fenster „Zeichnen/Lasern“, Laser-, STL- und Einbett-Exporte; `plot_start` nur nach dem Bestätigungsdialog
+  - `extras.js` (`Extras`): Rückgängig, Verlauf, Rezept im Bild, Paletten, Skizzen-Übersicht, Regler-Vergleich, Druck-PDF; `inputs.js` (`Inputs`): Webcam, Sensoren (Web Serial), Leinwand-Aufnahme; `course.js` (`Course`): Kurs; Aussehen in `extras.css`
   - `icons.svg`: Symbole (Lucide), Verwendung `<svg class="ic"><use href="icons.svg#name"/></svg>`, keine Emojis in der Oberfläche
   - `thumbs/`: Vorschaubilder der Beispiele, erzeugt mit `python tools/build_thumbs.py`
   - Neue Bereiche rechts: Knopf in `.rail` und `<section>` in `.side`; neue Exporte: `<details class="exp">` im Bereich Export; Befehle zusätzlich in `openPalette()`
 - **`plotart/nodes/`:** Baustein-Editor. `catalog.py` = Grundbausteine, `media.py` = Bilder und Ton, `scenes.py` = 3D, Simulation, Shader (`@node(…)`, der Dekorator genügt für einen neuen), `shaders.py` = GLSL-Texte, `compiler.py` = Graph → Skizze, Graph steht als Kommentar am Ende der `.py`; Oberfläche in `static/nodes.js` und `static/nodes.css` (Haken in `studio.html`: `NodeEditor.codeLoaded()`, `.markLine()`). Beispiele 130–139.
 - **`plotart/machines/`:** Plotter und Laser. `profiles.py` (Geräte), `motion.py` (Tempo), `job.py` (Prüfung, Zeiten), `drivers.py` (EBB, GRBL, DrawCore), `virtual.py` (simulierte Platinen), `runner.py` (Start, Pause, Stopp), `setup.py` (Optionen → Auftrag), `console.py` (`plotart plot`), `player.html` (Simulation). Regeln: Nichts bewegt sich ohne `start(bestätigung)`, `stop()` wirkt immer. Nur simuliert getestet.
 - **Dateien für Maschinen:** `sketch/fills.py`, `sketch/strokefont.py` + `hershey.json` (Lizenzhinweis muss dabei bleiben), `sketch/laser.py`, `sketch/stl.py`.
+- **Alltag im Studio:** `sketch/recipe.py` (Code im PNG/SVG), `sketch/palettes.py` (eigene Paletten, `.plotart/` im Skizzen-Ordner), `sketch/errors.py` (deutsche Fehler), `sketch/live_inputs.py` (letzter Stand von Kamera und Sensoren), `sketch/printpdf.py`, `course.py` (Lektionen; jede braucht Startcode, der nicht besteht, und eine Lösung, die besteht). Paletten, Kamera und Sensoren reisen bei jedem Befehl mit: `bridge.apply_context()`.
 - **Weitere Module:**
   - `plotart/blender/`: Brücke zu Blender
   - `plotart/touchdesigner/`: Script-TOP-Renderer
@@ -92,7 +94,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **Zufall immer über `sk.rng`** bzw. `needs_rng=True`, damit derselbe Seed dasselbe Bild ergibt.
 - **Namen und Texte:** Texte für Nutzer und Funktionsbeschreibungen auf Deutsch; die API-Namen auf Englisch (snake_case).
 - **Neue Funktionen bekommen immer:**
-  - eine Beispiel-Skizze (fortlaufende Nummer, also als Nächstes 163, ab 180 belegt) samt Vorschaubild (`python tools/build_thumbs.py`),
+  - eine Beispiel-Skizze (fortlaufende Nummer, also als Nächstes 176, ab 180 belegt) samt Vorschaubild (`python tools/build_thumbs.py`),
   - Tests in `tests/`,
   - einen Eintrag im README.
 - **Browser-Version:** Braucht eine neue Funktion ein Pyodide-Paket (numpy, shapely, Pillow), die Erkennung in `tools/build_web.py` und `plotart/viewer.py` ergänzen.
@@ -126,6 +128,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - **XXI Körper, Schrift & Farbharmonien:** Module `rigid.py`, `lettering.py`, `compose.py`, Beispiele 157–162, Spickzettel `docs/von-processing.md`
 - **A & G Plotten, Laser, 3D-Druck** (28. Dezember 2026, 1.28.0): Paket `machines`, Beispiele 180–185, Selbstbau-Seite `docs/plotter-selbstbau.md`. Bedienung im Studio seit 1.29.0. Offen: Test an echten Geräten.
 - **XXII Neue Studio-Oberfläche** (29. Dezember 2026, 1.29.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.29.0 führt auch Einbettung (1.27.0), neue Algorithmen und Plotten (beide 1.28.0) zusammen.
+- **XXIII Alltag im Studio** (29. Dezember 2026, nächste Version): Rückgängig, Bild wieder öffnen, Paletten, Fehlertexte, Skizzen-Übersicht, Webcam und Sensoren, Kurs, Regler-Vergleich, Druck-PDF; Beispiele 163–169. Offen: Test mit echter Kamera und echtem Arduino.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
 - **Stufe 9 (Desktop-App mit Installer)** kommt bewusst später.
