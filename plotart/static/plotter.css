@@ -1,0 +1,73 @@
+/* plotart Studio – Bereich „Plotter“ (plotter.js). Farben und Bedienelemente kommen aus studio.css. */
+#areaPlotter { display: flex; flex-direction: column; overflow: hidden; }
+.plhead { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+.plhead h1 { font: 600 16px var(--sans); margin: 0 6px 0 0; }
+.plhead .grow { flex: 1; }
+.plhead .ic:last-child:not(:first-child) { width: 13px; height: 13px; }
+.plarea { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.plbody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 82px 372px; }
+
+/* Schritte */
+.plsteps { background: var(--bg); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; }
+.plsteps button { position: relative; display: grid; justify-items: center; gap: 4px; padding: 10px 0 8px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: 500 12px var(--sans); cursor: pointer; }
+.plsteps button:hover { background: var(--hover); color: var(--ink); }
+.plsteps button[aria-current="step"] { background: var(--accent-soft); color: var(--mark); }
+.plsteps .ic { width: 19px; height: 19px; }
+.plsteps b { position: absolute; top: 5px; right: 12px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--err); color: #fff; font: 600 11px/17px var(--sans); }
+:root[data-theme="dark"] .plsteps b { color: #1d1f22; }
+.running .plsteps { opacity: .4; pointer-events: none; }
+
+/* Einstellungen */
+.plside { background: var(--panel); border-left: 1px solid var(--line); min-height: 0; display: flex; flex-direction: column; }
+.plside form, .plrun { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
+.plside h2 { font: 600 15px var(--sans); margin: 0 0 14px; }
+.plside .help { margin: 0 0 12px; }
+.plfields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; align-items: end; }
+.plfields > * { grid-column: 1 / 3; }
+.plfields > .half { grid-column: auto; }
+.plfields .field input[type=color] { width: 100%; }
+.plmachine { padding: 8px 12px 0; }
+.plside details .help { padding: 0 12px; }
+.plbuttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.plfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.plfoot div { min-width: 0; } .plfoot b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; } .plfoot small { color: var(--muted); font-size: 12.5px; }
+.plfoot .btn { height: 40px; padding: 0 20px; font-size: 14px; }
+
+/* Werk */
+.plcards { display: grid; gap: 8px; margin-bottom: 14px; }
+.plcard { display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: center; padding: 11px 13px; border: 1px solid var(--line2); border-radius: 9px; cursor: pointer; }
+.plcard:hover { background: var(--hover); }
+.plcard:has(:checked) { border-color: var(--fill); background: var(--accent-soft); }
+.plcard:has(:disabled) { opacity: .5; cursor: default; }
+.plcard:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.plcard input { position: absolute; opacity: 0; pointer-events: none; }
+.plcard .ic { width: 19px; height: 19px; }
+.plcard span { min-width: 0; } .plcard b, .plcard small { display: block; overflow-wrap: anywhere; } .plcard b { font-weight: 600; } .plcard small { color: var(--muted); font-size: 12.5px; }
+.plexamples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.plex { border: 0; background: none; padding: 0; font: 12px/1.3 var(--sans); color: var(--ink); text-align: left; cursor: pointer; }
+.plex img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: var(--stage); border-radius: 7px; display: block; margin-bottom: 4px; }
+.plex:hover span { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Stifte */
+.plpens { margin-bottom: 18px; border-top: 1px solid var(--line); }
+.plpen { display: grid; grid-template-columns: 30px 18px minmax(0, 1fr) 26px 26px; gap: 9px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.plpen > i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line2); }
+.plpen.off > i, .plpen.off .plname { opacity: .5; }
+.plname { border: 0; background: none; padding: 0; text-align: left; color: var(--ink); font: 13px var(--sans); cursor: pointer; }
+.plname b, .plname small { display: block; overflow: hidden; text-overflow: ellipsis; } .plname b { font-weight: 600; } .plname small { color: var(--muted); font-size: 12px; }
+.plname:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.plpen [data-act="up"] .ic { transform: rotate(180deg); } .plpen .btn.small.icon { margin-inline: -2px; }
+.plown { grid-column: 1 / -1; padding-top: 6px; }
+.plown .field { margin-bottom: 10px; } .plown label { display: grid; gap: 4px; } .plown label > * { width: 100%; }
+
+/* Prüfen */
+.plfind { display: grid; grid-template-columns: 18px 1fr; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.plfind .ic { width: 18px; height: 18px; color: var(--muted); }
+.plfind.warnung .ic, .plfind.fehler .ic { color: var(--err); } .plfind.ok .ic { color: var(--ok); }
+.plfind b { font-weight: 500; display: block; } .plfind small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; } .plfind .btn { margin-top: 7px; }
+.plfacts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 16px; font-size: 13px; }
+.plfacts dt { color: var(--muted); } .plfacts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.plrun .btn { margin-top: 8px; } #runStop { margin-top: 14px; height: 48px; font-size: 15px; }
+.plcal { max-width: none; } .plcalbox { display: grid; place-items: center; min-height: 200px; overflow: auto; } .plcalbox i { display: block; border: 2px solid var(--fill); border-radius: 10px; }
+.plcal input { width: 100%; margin: 12px 0; }
+@media (max-width: 900px) { .plhead { flex-wrap: wrap; height: auto; padding: 8px 12px; } .plbody { display: block; overflow-y: auto; } .plbody .plotsim { height: 46vh; } .plsteps { flex-direction: row; overflow-x: auto; border: 0; } .plsteps button { flex: 1 0 58px; } .plside { border: 0; } .plside form { overflow: visible; } .plfoot { position: sticky; bottom: 0; background: var(--panel); } }

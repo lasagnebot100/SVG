@@ -38,7 +38,8 @@ const ok = (name, fine, got = "") => { if (!fine) { bad++; console.log("FEHLER "
   const sections = await page.$$eval("#setNav .item", (all) => all.length);
   for (let i = 0; i < sections; i++) {
     await page.click(`#setNav .item >> nth=${i}`);
-    ok("Abschnitt " + i, (await page.textContent("#setMain .setbody")).length > 20);
+    const full = await page.waitForFunction(() => document.querySelector("#setMain .setbody").textContent.length > 20, null, { timeout: 20000 }).catch(() => null);
+    ok("Abschnitt " + i, full);                                       // „Einrichtung“ und „Pakete“ sehen erst am Computer nach
   }
   await page.keyboard.press("v");
   ok("Tasten von „Arbeiten“ ruhen", !await page.isVisible("#vOverlay"));

@@ -104,7 +104,8 @@ class Consistency(unittest.TestCase):
         self.assertEqual({n for n in names if names.count(n) > 1}, set())
 
     def test_machines_start_only_after_a_confirmation(self):
-        js = text("machines.js")
+        js = text("plotter.js")
+        self.assertNotIn("plot_start", "".join(text(p) for p in PAGES if p != "plotter.js"))
         self.assertEqual(js.count('"plot_start"'), 1)
         self.assertLess(js.index("if (!yes)"), js.index('"plot_start"'))
 

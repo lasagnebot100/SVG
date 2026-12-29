@@ -120,7 +120,7 @@ Hints.add({
   "#penWidth": "Stiftbreite: Wie dick dein Stift schreibt. Danach richten sich Schraffur und Vorschau.",
   "#hiddenLines": "Verdeckte Linien: Lässt weg, was hinter einer Fläche liegt, damit der Stift nicht hindurchzeichnet.",
   "#expPlot": "Plotter-SVG speichern: Eine Datei für Inkscape oder das Programm deines Plotters.",
-  "#plotOpen": "Simulieren und zeichnen: Zeigt den Weg des Stifts und schickt die Zeichnung erst nach deiner Bestätigung ans Gerät.",
+  "#plotOpen": "Plotter: Führt in den eigenen Bereich, dort stellst du Papier, Stifte und Gerät ein und zeichnest.",
   "#exLaser": "Laser und Schneideplotter: Datei mit Schnitt- und Gravurlinien.",
   "#cutKerf": "Schnittbreite: So viel Material nimmt der Laser weg. plotart gleicht es aus, damit Teile genau passen.",
   "#cutMirror": "Spiegeln: Für Bügelfolie, die verkehrt herum geschnitten wird.",

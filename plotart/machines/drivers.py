@@ -90,6 +90,7 @@ class Driver:
         self.write_lock = threading.Lock()
         self.buffer = b""
         self.version = ""
+        self.layer = None                      # whose pen height counts
         self.pos = job.zero                    # last known position on the paper
         self.on_pause = None                   # set by the runner: blocks until resume, raises Stopped
         self.on_progress = None                # set by the runner: (mm drawn or travelled, x, y)
@@ -164,7 +165,7 @@ class Driver:
         raise NotImplementedError
 
     def begin_layer(self, layer):
-        pass
+        self.layer = layer
 
     def end_layer(self):
         pass
@@ -249,6 +250,11 @@ class EBBDriver(Driver):
         self.pen(False)
         self.command("EM,1,1")                                   # 1/16 steps; also sets the step counters to zero
         self.steps, self.pos = (0, 0), self.job.zero
+
+    def begin_layer(self, layer):
+        if self.job.down(layer) != self.job.down(self.layer):
+            self.command(f"SC,5,{self._servo(self.job.down(layer))}")
+        self.layer = layer
 
     def pen(self, down: bool, stoppable: bool = True):
         self.command(f"SP,{0 if down else 1},{max(1, round(self.m.pen_time * 1000))}", stoppable=stoppable)
@@ -418,11 +424,12 @@ class GrblDriver(Driver):
     def pen(self, down: bool):
         if self.laser:
             return
-        for line in gcode.pen_lines(self.job, down):
+        for line in gcode.pen_lines(self.job, down, self.layer):
             self.command(line)
         self._reserve(self.m.pen_time)
 
     def begin_layer(self, layer):
+        self.layer = layer
         if self.laser:
             self.command("M5")
             self.command(gcode.laser_on(self.job, layer, self.s_max))
