@@ -227,7 +227,8 @@ body.no-console .consolebox { height: auto; } body.no-console :is(#console, #spl
 @container (max-width: 490px) { .bar .seg .btn .ic, #run .ic { display: none; } .bar { gap: 2px; padding: 6px; } .bar > .btn, .bar .seg .btn { padding: 0 9px; } }   /* schmaler Editor: Leiste bleibt einzeilig */
 @container (max-width: 426px) { .bar .switch { font-size: 0; gap: 0; } }
 @container (max-width: 680px) { .timeline .scrub { flex-basis: calc(100% - 210px); } }      /* zwei ruhige Zeilen statt drei */
-@container (max-width: 530px) { .dock .lbl { display: none; } .dock .btn:not(.icon) { width: 34px; padding: 0; } }
+@container (max-width: 680px) { .dock { gap: 6px; } .dock .btn:not(.icon) { padding: 0 9px; } .dock .lab { display: none; } }   /* fünf Knöpfe in einer Zeile */
+@container (max-width: 600px) { .dock .lbl { display: none; } .dock .btn:not(.icon) { width: 34px; padding: 0; } }
 #tlBpm { width: 70px; height: 30px; }
 .beatdot { width: 12px; height: 12px; border-radius: 50%; background: var(--line2); flex: none; margin: 0 4px; }
 .beatdot.hit { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); }
@@ -310,6 +311,7 @@ body.midi-learn .field[data-param] { outline: 1px dashed var(--mark); outline-of
 .exp > div { padding: 4px 16px 18px; }
 .exp:has(> div > #exp3d[hidden]) { display: none; }
 .check { display: flex; flex-direction: row-reverse; justify-content: space-between; gap: 10px; align-items: center; font-size: 13px; margin: 0 0 14px; cursor: pointer; }
+.btn.wide + .vidmsg:empty + .check, .btn.wide + .check { margin-top: 12px; }
 .progress { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; margin: 12px 0 5px; }
 .progress i { display: block; height: 100%; width: 0; background: var(--fill); transition: width .2s; }
 .vidmsg { font-size: 12.5px; color: var(--muted); } .vidmsg:not(:empty) { margin: 6px 0; }

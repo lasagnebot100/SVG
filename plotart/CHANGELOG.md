@@ -4,6 +4,83 @@ Diese Datei ist die einzige Quelle für „Was ist neu“ im Studio und für die
 Versionen: **2.x.0** neue Funktionen, **2.0.x** nur Korrekturen, **3.0.0** ein großer Schritt.
 Neue Einträge schreibt `python tools/release.py`, die Regeln stehen in `CLAUDE.md`.
 
+## 2.0.0 – Kunstdruck, Verbindungen und ein schnelleres Studio (29. Dezember 2026)
+
+### Neu
+- **Rückgängig:** Regler, Seed und Würfeln mit Strg+Z zurücknehmen und mit Strg+Umschalt+Z wiederholen.
+- **Verlauf der letzten Bilder:** Unter „Favoriten“ stehen die letzten Bilder dieser Sitzung; ein Klick stellt eines wieder her.
+- **Bild wieder öffnen:** Ein gespeichertes PNG oder SVG ins Studio ziehen, schon sind Code, Seed und Regler wieder da. Beim Export abschaltbar.
+- **Eigene Farbpaletten:** Paletten selbst zusammenstellen oder aus einem Foto holen und in jeder Skizze verwenden.
+- **Skizzen-Übersicht:** Alle eigenen Skizzen mit Vorschaubild sehen (Taste M), in Ordner legen, umbenennen und duplizieren; Gelöschtes lässt sich aus dem Papierkorb zurückholen.
+- **Webcam:** Das Kamerabild und die Bewegung davor steuern die Skizze live. Das Bild bleibt auf dem eigenen Gerät.
+- **Sensoren:** Messwerte von Arduino, ESP32 oder Raspberry Pi Pico live verwenden, mit Testwerten auch ohne Board.
+- **Leinwand aufnehmen:** Als Video speichern, was gerade live zu sehen ist.
+- **Eingebauter Kurs:** 15 Lektionen vom ersten Kreis bis zur Animation; das Studio überprüft die Aufgaben selbst.
+- **Regler vergleichen:** Zwei Regler gegeneinander als Raster ansehen (Taste R) und das beste Bild übernehmen.
+- **Sieben neue Beispiele:** Webcam, Sensoren, eigene Palette, Regler-Vergleich und ein Plakat zum Drucken.
+- **Kunstdruck:** Druckdateien für Fine-Art-Labor, Druckerei oder eigenen Drucker erstellen, in voller Druckgröße gerechnet.
+- **Druckvorschau:** Vorher sehen, wie die Farben auf dem Papier wirken, und welche sich im Druck sichtbar ändern.
+- **Bestes Bild fürs Labor:** TIFF mit 16 Bit in Adobe RGB, damit Verläufe glatt bleiben.
+- **PDF für die Druckerei:** PDF/X in Druckfarben mit Beschnitt und begrenztem Farbauftrag. Linien und Flächen bleiben meist scharf in jeder Größe.
+- **Papier und Rahmen:** Gängige Formate, weißer Rand, Passepartout und passender Rahmen, mit Vorschau des fertigen Blatts.
+- **Nummerierte Edition:** Nummer, Titel und Platz für die Unterschrift unter dem Bild, dazu Echtheitszertifikate und ein Verzeichnis der Auflage.
+- **Prüfung vor dem Druck:** Hinweise zu Auflösung, Farben, feinen Linien und Beschnitt, bevor es Geld kostet.
+- **Probedruck:** Ein A4-Blatt mit Ausschnitt, Helligkeiten und Farbfeldern zum Ausprobieren.
+- **Vier neue Beispiele:** Morgenlicht, Linienfeld, Farbprobe und ein Blatt für eine Edition.
+- **Verbindung zu cables:** Deine Skizze läuft live in cables mit, als Bild, als Linien im Raum oder als 3D-Körper. Fünf fertige Patches und acht Bausteine sind dabei.
+- **Verbindung zu TouchDesigner:** Eine Zeile einfügen, und TouchDesigner bekommt einen fertigen Baustein mit Bild, Reglern, Werten, Linien und 3D-Körpern. Der Test in TouchDesigner selbst steht noch aus.
+- **Regler von außen bewegen:** Beide Programme sehen alle Regler deiner Skizze und können sie steuern, zum Beispiel mit Musik oder der Maus.
+- **Bilder aus anderen Programmen:** Mit live_image() holt eine Skizze das laufende Bild aus cables oder TouchDesigner und macht daraus etwa Linien für den Plotter.
+- **Bereich „Verbinden“ im Studio:** Zeigt, wer verbunden ist, und legt die nötigen Dateien an.
+- **Skizze ohne Studio laufen lassen:** Der Befehl „plotart live“ spielt eine Skizze für Installationen und Auftritte.
+- **Sechs Beispiele (170–175):** Fernsteuerung, Linien im Raum, Körper, Bild zu Linien, Werte senden und Rückkopplung.
+- **Einstieg von null:** Anleitungen für cables und TouchDesigner mit den ersten fünf Schritten.
+- **In Inkscape, Illustrator oder Affinity weiterarbeiten:** Die Zeichnung öffnet sich dort in sauberen Ebenen. Was du verschiebst, umfärbst, löschst oder dazuzeichnest, erscheint nach dem Speichern in der Skizze, und die Regler funktionieren weiter. Mit Inkscape getestet, mit den beiden anderen noch nicht.
+- **Verbindung zu Figma:** Zeichnungen als Vektoren einfügen oder mit einem eigenen Plugin Regler in Figma bewegen und Änderungen zurückschicken. Der Test in Figma selbst steht noch aus.
+- **Verbindung zu Ableton Live und Max:** Pegel, Tempo und Makros bewegen das Bild, die Skizze startet Clips oder spielt Noten. Der Test in den echten Programmen steht noch aus.
+- **Verbindung zu Godot, Unity und Unreal:** Bild und 3D-Körper der Skizze kommen in dein Spiel, in Godot und Unity live samt Reglern. Mit Godot getestet, mit Unity und Unreal noch nicht.
+- **Skizzen in VS Code schreiben:** Eine Erweiterung zeigt Vorschau und Regler daneben, unterstreicht Fehler und schlägt alle Funktionen vor.
+- **LED-Streifen:** Mit leds() leuchtet ein Streifen in den Farben der Skizze, über USB oder WLAN. Programme für Arduino und ESP32 sind dabei. Der Test mit einem echten Board steht noch aus.
+- **Sensoren über WLAN:** Ein ESP32 schickt Messwerte ohne Kabel an sensor().
+- **Vier Beispiele (220–223):** Blätter in Ebenen, Musik, LED-Streifen und eine Figur für Spiele.
+- **Bibliotheken für Processing:** Im Bereich „Bibliotheken“ kannst du das ganze Verzeichnis von Processing durchsuchen, mit einem Klick einbauen und die mitgelieferten Beispiele öffnen. Fehlt einer Skizze eine Bibliothek, bietet das Studio sie von selbst an.
+- **Ton, Physik und Spielfiguren in p5.js:** Klänge, fallende Körper, Figuren mit Tastatursteuerung, Pinselstriche und Filmkorn sind eingebaut und werden geladen, sobald du ihre Befehle verwendest.
+- **Hydra:** Live-Visuals mit kurzen Befehlsketten schreiben, mit Reglern, Ton vom Mikrofon und Videoaufnahme, auch im Browser.
+- **OpenSCAD:** 3D-Modelle als Code schreiben. Zahlen am Anfang werden zu Reglern, das Modell lässt sich mit der Maus drehen und als STL für den 3D-Druck speichern. Läuft auch im Browser, ohne Installation.
+- **openFrameworks:** Programme in C++ schreiben und die Bilder samt Reglern im Studio sehen. Braucht ein installiertes openFrameworks; unter Linux getestet, unter Windows noch nicht.
+- **3D-Modelle laden:** load_mesh() holt STL-, OBJ- und OFF-Dateien in die Skizze (Beispiel 200).
+- **Elf neue Beispiele in den anderen Sprachen:** darunter ein kleines Hüpfspiel, Klangscheiben, Zahnräder und eine Vase zum Drucken.
+- **Automatische Sicherungen:** Jede Änderung wird kurz danach gesichert. Nach einem Absturz holt ein Klick den letzten Stand zurück, ältere Stände stehen im Datei-Menü.
+- **Projekt als eine Datei:** Skizze, Regler, Favoriten, Paletten, Bilder und Schriften gemeinsam sichern, weitergeben und wieder öffnen.
+- **Im Bild arbeiten:** Mit „Bearbeiten“ (Taste E) Formen anklicken, verschieben, vergrößern, verdoppeln und löschen. Der Code ändert sich von selbst mit.
+- **Punkte zum Ziehen:** Mit `handle()` und `handles()` Punkte und Linien anlegen, die sich im Bild mit der Maus verschieben lassen.
+- **Zahlen und Farben im Code ziehen:** Eine Zahl anklicken und schieben, bei Farben öffnet sich die Farbauswahl. Ein Knopf macht aus der Zahl einen Regler.
+- **Ebenen:** Teile einer Skizze ausblenden, sperren, umordnen, durchsichtig machen und mischen.
+- **Zwei Bilder vergleichen:** Ein Bild festhalten (Taste A), etwas ändern und mit dem Schieber hin- und herziehen, auch mit Favoriten.
+- **Export-Warteschlange:** Mehrere Bilder und Videos nacheinander im Hintergrund rechnen lassen, auch alle Favoriten auf einmal.
+- **Eigene Tastenkürzel:** Jedes Kürzel selbst festlegen.
+- **Codebausteine:** Fertige und eigene Code-Stücke mit Strg+J einfügen.
+- **Arbeitsbereiche:** Aufteilungen des Fensters sichern und mit Alt+1 bis 4 wechseln.
+- **Zwei neue Beispiele:** ein Bergsee aus Ebenen und ein Band aus ziehbaren Punkten.
+- **Was ist neu:** rechts unten steht die Version. Ein Klick zeigt, was in jeder Version dazugekommen ist.
+
+### Verbessert
+- **Fehlermeldungen:** Fehler stehen auf Deutsch da, mit Vorschlag („Meinst du …?“) und dem richtigen Aufruf.
+- **Palettennamen:** Groß- und Kleinschreibung ist egal, „Bauhaus“ findet „bauhaus“.
+- **Druck-PDF:** Der bisherige Export ist jetzt Teil des Fensters „Kunstdruck“.
+- **Fernsteuerung mit OSC:** Lässt sich im Bereich „Verbinden“ ein- und ausschalten, schickt an mehrere Programme zugleich und merkt sich die Einstellung.
+- **SVG-Dateien laden:** Farben aus Stilvorlagen, Ebenen, Texte und Deckkraft von Gruppen werden jetzt erkannt.
+- **Dateien in p5.js:** loadImage(), loadTable() und andere finden jetzt die Dateien aus dem Bereich „Daten“.
+- **Tempo:** Beim Ziehen an Reglern bewegt sich das Bild laufend mit, schon gerechnete Bilder sind sofort da, Varianten und Vergleiche entstehen mehrfach gleichzeitig.
+- **Abbrechen:** Endlos laufende Skizzen lassen sich sofort abbrechen, ohne auf einen Neustart zu warten.
+- **Laufend speichern:** Auf Wunsch landet jede Änderung von selbst in der Datei (Datei-Menü).
+
+### Behoben
+- **Schutz vor fremden Webseiten:** Eine Webseite, die du gerade besuchst, kann keine Befehle mehr an das laufende Studio schicken.
+- **Processing-Skizzen ohne draw():** Sie blieben bis zum Zeitlimit hängen und zeigen ihr Bild jetzt sofort.
+- **Regler in p5.js:** Bei schnellen Skizzen erschienen sie manchmal nicht, und alte Regler blieben nach dem Wechsel der Skizze stehen.
+- **Übertragung von Processing nach plotart:** Zeilen mit import machten das Ergebnis unbrauchbar. Jetzt steht dort ein Hinweis, welche Bibliothek fehlt.
+
 ## 1.29.0 – Neue Studio-Oberfläche (29. Dezember 2026)
 
 ### Neu

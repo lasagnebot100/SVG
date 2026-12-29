@@ -284,7 +284,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Zoomen und Verschieben, Lineale, Regler-Werte eintippen, Fehler über dem Bild
 - ⬜ Test auf dem Rechner und dem iPad des Nutzers
 
-## 🔄 XXIII – Live-Verbindung mit cables und TouchDesigner (Paket `plotart/live`, Beispiele 170–175)
+## 🔄 XXIII – Live-Verbindung mit cables und TouchDesigner (Version 2.0.0, Paket `plotart/live`, Beispiele 170–175)
 
 - ✅ Verbindung über WebSocket in beide Richtungen: Bild, Regler, Werte, Linien, 3D-Körper
 - ✅ cables: acht Bausteine, fünf fertige Patches, mit cables 0.9.0 getestet
@@ -294,7 +294,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Anleitungen von null: `docs/cables.md`, `docs/touchdesigner.md`
 - ⬜ cables im Browser (cables.gl): eingebaut, aber nicht getestet
 
-## ✅ XXIV – Alltag im Studio (Beispiele 163–169)
+## ✅ XXIV – Alltag im Studio (Version 2.0.0, Beispiele 163–169)
 
 - ✅ Rückgängig für Regler und Seed, Verlauf der letzten Bilder
 - ✅ PNG und SVG mit Code, Seed und Reglern wieder öffnen (abschaltbar)
@@ -303,7 +303,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Skizzen-Übersicht mit Ordnern und Papierkorb
 - ✅ Regler-Vergleich, Druck-PDF mit Beschnitt und Schnittmarken
 
-## 🔄 XXV – Andere Programme (Paket `plotart/apps`, Beispiele 220–223)
+## 🔄 XXV – Andere Programme (Version 2.0.0, Paket `plotart/apps`, Beispiele 220–223)
 
 - ✅ Inkscape, Illustrator, Affinity: Ebenen, Änderungen zurück in die Skizze; mit Inkscape 1.2 getestet
 - ✅ Figma: Kopieren als Vektoren, eigenes Plugin
@@ -315,7 +315,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Test in Illustrator, Affinity, Figma, Ableton Live, Max, Unity und Unreal
 - ⬜ Test mit echtem Arduino, ESP32 und LED-Streifen
 
-## ✅ XXVII – Werkbank im Studio (Beispiele 186, 187)
+## ✅ XXVII – Werkbank im Studio (Version 2.0.0, Beispiele 186, 187)
 
 - ✅ Automatische Sicherungen, Wiederherstellen nach einem Absturz
 - ✅ Flüssige Vorschau beim Ziehen, sofortiger Abbruch, mehrere Rechnungen gleichzeitig
@@ -326,7 +326,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Eigene Tastenkürzel, Codebausteine und Arbeitsbereiche
 - ⬜ Formen auch in Skizzen mit `apply_edits()` im Bild anfassen
 
-## 🔄 XXVI – Kunstdruck (Paket `plotart/prints`, Beispiele 240–243)
+## 🔄 XXVI – Kunstdruck (Version 2.0.0, Paket `plotart/prints`, Beispiele 240–243)
 
 - ✅ Bild in voller Druckgröße mit 16 Bit, Adobe RGB, TIFF und JPEG
 - ✅ PDF/X-4 und PDF/X-1a mit Beschnitt, Vektoren wo möglich

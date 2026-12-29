@@ -63,7 +63,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Webcam & Sensoren:** Kamerabild, Bewegung und Messwerte eines Arduino live in der Skizze
 - **Kunstdruck:** Druckdateien für Labor, Druckerei und eigenen Drucker, mit Farbvorschau, 16 Bit, PDF/X, Passepartout, Nummerierung und Echtheitszertifikat
 - **Eingebauter Kurs:** 15 Lektionen mit Aufgaben, die das Studio selbst überprüft
-- **172 Beispiel-Skizzen** zum Lernen und Weiterbauen
+- **185 Beispiel-Skizzen** zum Lernen und Weiterbauen
 - **Bausteine statt Code:** Formen, Bilder, Ton, 3D, Simulationen und Shader im Studio zusammenstecken; daraus entsteht eine normale plotart-Skizze
 - **Reproduzierbar:** gleicher Seed + gleiche Regler = identisches Bild
 - **Plotter, Laser und 3D-Druck:** AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker

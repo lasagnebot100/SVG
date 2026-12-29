@@ -8,7 +8,7 @@
 .stagebar small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; margin-right: 6px; }
 .stagebar code { overflow: hidden; text-overflow: ellipsis; min-width: 40px; flex: 0 1 auto; } .stagebar > span { margin-right: 6px; }
 .busy.on > div { z-index: 5; }
-@container (max-width: 640px) { .stagebar .btn .ic { display: none; } .stagebar code { display: none; } }
+@container (max-width: 640px) { .stagebar .btn:not(.icon) .ic { display: none; } .stagebar code { display: none; } }
 
 /* Im Bild arbeiten */
 #editBtn { position: relative; } #editBtn.dot::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--fill); }
