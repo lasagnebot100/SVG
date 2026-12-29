@@ -55,7 +55,7 @@ INPUT_ALIASES = {"mouseX": "mouse_x", "mouseY": "mouse_y", "pmouseX": "pmouse_x"
 INPUT_CALLBACKS = ("mouse_pressed", "mouse_released", "mouse_clicked", "mouse_moved", "mouse_dragged",
                    "mouse_wheel", "key_pressed", "key_released", "key_typed")
 INTERACTIVE_HINTS = ("mouse_", "pmouse_", "key_", "mouseX", "mouseY", "mouseIsPressed", "keyIsPressed",
-                     "orbit_control", "orbitControl", "osc(", "midi(", "wheel")
+                     "orbit_control", "orbitControl", "live_image(", "osc(", "midi(", "wheel")
 
 
 def _track_state(entry: dict) -> dict:

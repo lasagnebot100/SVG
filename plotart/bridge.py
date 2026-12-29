@@ -283,8 +283,14 @@ def anim_live(req: dict) -> dict:
                 vo.send(sk, fr, anim.fps)
         except VideoOutError as exc:
             out["video_error"] = str(exc)
-    return {**out, "frame": {"index": fr.index, "svg": anim.frame_svg(fr), "clears": fr.clears,
-                             "ms": round(fr.ms, 1)},
+    if req.get("live") is not None and fr.error is None:      # cables, TouchDesigner (see plotart/live)
+        from .live.stream import STREAMER
+        try:
+            out["live"] = STREAMER.frame(sk, fr, req["live"])
+        except ImportError as exc:                 # Pillow is missing: values still work, pictures do not
+            out["live_error"] = str(exc)
+    return {**out, "frame": {"index": fr.index, "svg": "" if req.get("headless") else anim.frame_svg(fr),
+                             "clears": fr.clears, "ms": round(fr.ms, 1)},
             "log": fr.log, "sketch_error": fr.error, "osc_out": osc_out, "tempo": beat_info}
 
 
@@ -412,6 +418,10 @@ def dispatch(cmd: str, req: dict) -> dict:
         from .sketch.core import OSC_VALUES
         OSC_VALUES.clear()
         OSC_VALUES.update({str(k): list(v) for k, v in (req["osc"] or {}).items()})
+    if "live_images" in req:           # pictures from cables, TouchDesigner & co. for live_image()
+        from .live.stream import LIVE_IMAGES
+        LIVE_IMAGES.clear()
+        LIVE_IMAGES.update(req["live_images"] or {})
     return fn(req)
 
 

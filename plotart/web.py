@@ -17,10 +17,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 
-from . import bridge
+from . import __version__, bridge
+from .live import websocket
+from .live.hub import Hub
 from .sketch.worker import SketchWorker
 from .sketchfiles import SketchFileError, SketchFolder
 from .tempo import resolve_tempo
+from .viewer import sketch_doc
 
 STATIC = Path(__file__).parent / "static"
 OUTPUT_DIR = Path(os.environ.get("PLOTART_OUTPUT", "output"))
@@ -175,6 +178,8 @@ class Handler(BaseHTTPRequestHandler):
     plot = None                       # PlotRunner: the one job on the machine, with .id
     plot_lock = threading.Lock()
     listeners: list = []              # Server-Sent-Event queues of open Studio tabs
+    hub: Hub = None                   # live connection to cables, TouchDesigner … (see plotart/live)
+    live_web = False                  # may patches on the website cables.gl connect as well?
 
     @classmethod
     def broadcast(cls, msg: dict):
@@ -263,6 +268,16 @@ class Handler(BaseHTTPRequestHandler):
             return {"frames": [{"svg": s, "clears": True} for s in frames_as_svg(r["frames"])],
                     "width": r["width"], "height": r["height"], "fps": r["fps"], "log": r["log"], "ms": r["ms"],
                     "params": r["params"], "sketch_error": r["error"]}
+        if cmd == "live_status":
+            if self.hub is None:
+                return {"error": "Die Live-Verbindung ist nicht verfügbar"}
+            if "web" in req:
+                Handler.live_web = bool(req["web"])
+            return {**self.hub.status(), "web": self.live_web, "port": self.server.server_address[1],
+                    "token": self.token or ""}
+        if cmd == "live_kit":
+            from .live.kit import write_kit
+            return write_kit(req.get("program") or "cables", OUTPUT_DIR, self.server.server_address[1])
         if cmd == "sketch_files":
             return {"dir": str(self.sketches.dir), "files": self.sketches.list()}
         if cmd == "sketch_file_load":
@@ -392,7 +407,37 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": "Der Kopf kann nicht selbst zurückfahren. Bitte Motoren ausschalten und von Hand schieben."}
         return {"id": run.id, **run.status()}
 
+    def _own_page(self) -> bool:
+        """False if another website sent the request. Browsers always name it in "Origin"; without this
+        check any page you visit could run code here through a plain form post."""
+        origin = self.headers.get("Origin")
+        if origin is None or self.token:           # other programs send none; a token cannot be guessed
+            return True
+        o = urlparse(origin)
+        return o.netloc == self.headers.get("Host") and o.hostname in LOCAL_HOSTS
+
+    def _live_origin(self) -> bool:
+        """Who may open the live connection: programs, local pages and – if allowed – patches on cables.gl."""
+        origin = self.headers.get("Origin")
+        if origin is None or origin.startswith("file:") or self.token:     # with a token, "hello" must contain it
+            return True
+        host = urlparse(origin).hostname or ""
+        return host in LOCAL_HOSTS or self.live_web and origin.startswith("https://") and \
+            (host == "cables.gl" or host.endswith(".cables.gl"))
+
+    def _live_socket(self):
+        self.close_connection = True
+        if self.hub is None or not self._live_origin():
+            return self._send("Diese Seite darf sich nicht mit plotart verbinden".encode(), "text/plain; charset=utf-8", 403)
+        self.wfile.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                          f"Sec-WebSocket-Accept: {websocket.accept_key(self.headers['Sec-WebSocket-Key'])}\r\n\r\n").encode())
+        self.wfile.flush()
+        self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        self.hub.handle(websocket.WebSocket(self.rfile, self.wfile), self.client_address[0], self.connection.settimeout)
+
     def do_GET(self):
+        if websocket.is_upgrade(self.headers):   # any path, because TouchDesigner only knows host and port
+            return self._live_socket()
         path = urlparse(self.path).path
         if path in PAGES:
             self._send((STATIC / PAGES[path]).read_bytes(), "text/html; charset=utf-8")
@@ -453,6 +498,8 @@ class Handler(BaseHTTPRequestHandler):
             Handler.listeners.remove(q)
 
     def do_POST(self):
+        if not self._own_page():
+            return self._json({"error": "Anfragen von fremden Webseiten sind nicht erlaubt"}, 403)
         if not self._authorized():
             return self._json({"error": "Zugangs-Token fehlt oder ist falsch"}, 403)
         try:
@@ -471,6 +518,10 @@ class Handler(BaseHTTPRequestHandler):
                 req["asset_dirs"] = [str(self.sketches.dir)]
                 if self.osc_in is not None:
                     req["osc"] = self.osc_in.snapshot()
+                if self.hub is not None:
+                    self.hub.inputs(req)
+                    if cmd == "anim_live" and (wants := self.hub.wanted()) is not None:
+                        req["live"] = wants
                 link_error = resolve_tempo(req) if cmd == "anim_live" else None
                 peers = ((req.get("input") or {}).get("tempo") or {}).get("peers")
                 out = self.worker.call(cmd, req)
@@ -484,6 +535,12 @@ class Handler(BaseHTTPRequestHandler):
                             self.osc_out.send(address, *values)
                         except OSError:
                             pass
+                if self.hub is not None and "error" not in out:
+                    if cmd == "sketch_run" and not out.get("sketch_error"):
+                        self.hub.set_sketch(req.get("source", ""), req.get("params"), int(req.get("seed") or 1),
+                                            sketch_doc(req.get("source", ""))[0], out)
+                    elif cmd == "anim_live":
+                        self.hub.publish(out, from_studio=True)
                 self._json(out, 500 if "error" in out else 200)
             elif cmd in bridge.COMMANDS:
                 self._json(bridge.dispatch(cmd, req))
@@ -507,6 +564,23 @@ def _osc_to_studio(address: str, values: list):
         Handler.broadcast({"type": "live", "value": bool(v) if v is not None else True})
 
 
+def make_hub(timeout: float = 30.0) -> Hub:
+    """The live connection, wired to this server's sketch folder, OSC ports and Studio tabs."""
+    hub = Hub(lambda: SketchWorker(timeout=timeout), Handler.token, __version__)
+    hub.asset_dirs = [str(Handler.sketches.dir)] if Handler.sketches else []
+    hub.on_control = Handler.broadcast
+    hub.extra_osc = lambda: Handler.osc_in.snapshot() if Handler.osc_in is not None else {}
+
+    def send(address, values):
+        if Handler.osc_out is not None:
+            try:
+                Handler.osc_out.send(address, *values)
+            except OSError:
+                pass
+    hub.on_osc = send
+    return hub
+
+
 class _IPv6Server(ThreadingHTTPServer):
     address_family = socket.AF_INET6
 
@@ -524,7 +598,8 @@ def _ipv6_loopback(port: int):
 
 def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
           timeout: float = 30.0, sketch_dir: str | Path = "skizzen",
-          osc_in: int | None = None, osc_out: str | None = None):
+          osc_in: int | None = None, osc_out: str | None = None, live_web: bool = False,
+          play: str | Path | None = None, seed: int = 1, params: dict | None = None):
     if osc_in:
         from .osc import OSCServer
         Handler.osc_in = OSCServer(osc_in, on_message=_osc_to_studio)
@@ -537,6 +612,10 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
     Handler.worker = SketchWorker(timeout=timeout)
     Handler.sketches = SketchFolder(sketch_dir)
     Handler.token = None if host in LOCAL_HOSTS else secrets.token_urlsafe(12)
+    hub = Handler.hub = make_hub(timeout)
+    Handler.live_web = live_web
+    if play:
+        hub.play_file(play, seed, params)
     httpd = ThreadingHTTPServer((host, port), Handler)
     ipv6 = _ipv6_loopback(port) if host in ("127.0.0.1", "localhost") else None
     shown = "localhost" if host in LOCAL_HOSTS or host == "0.0.0.0" else host
@@ -565,6 +644,7 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
             Handler.plot.wait(5)
             Handler.plot.close()
             Handler.plot = None
+        hub.close()
         Handler.worker.close()
         for job in Handler.jobs.values():
             job.cancel()

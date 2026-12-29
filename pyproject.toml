@@ -48,4 +48,6 @@ plotart = [
     "embed/react/src/three/*",
     "sketch/*.json",
     "machines/*.html",
+    "cables/ops/*/*",
+    "touchdesigner/*.py",
 ]
