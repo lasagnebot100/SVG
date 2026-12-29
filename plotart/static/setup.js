@@ -2,7 +2,6 @@
    Beides sind Abschnitte der Einstellungen. Von überall: Setup.open("einrichtung", "java"), Setup.open("pakete", "scipy"). */
 const Setup = window.Setup = (() => {
   const SEEN = "plotart-einrichtung-gesehen";
-  const framed = () => typeof Settings !== "undefined";
   const wait = (ms) => new Promise(r => setTimeout(r, ms));
   const STATES = { ok: ["check", "bereit"], teil: ["triangle-alert", "unvollständig"], alt: ["triangle-alert", "zu alt"], fehlt: ["plus", "nicht da"], prüft: ["ellipsis", "wird geprüft"] };
   let data = null, cards = null, wanted = null, marked = null, setupBox = null, packBox = null, busy = false;
@@ -94,7 +93,7 @@ const Setup = window.Setup = (() => {
     let r;
     try { r = await backend.call("setup_packages", { source: getCode(), lang: state.lang }); } catch (e) { box.innerHTML = `<p class="su-note">${esc(e.message)}</p>`; return; }
     const before = box.querySelector("input")?.value || "", open = [...box.querySelectorAll("details[open]")].map(d => d.dataset.group);
-    box.innerHTML = `<p class="su-lead">Pakete erweitern Python. In der Skizze holst du sie mit <code>import</code>. ${r.app ? "Sie bleiben auch nach Updates von plotart." : ""}</p>
+    box.innerHTML = `<p class="su-lead">In der Skizze holst du sie mit <code>import</code>. ${r.app ? "Sie bleiben auch nach Updates von plotart." : ""}</p>
       ${r.needed.length ? `<h3>Deine offene Skizze braucht</h3><ul class="su-list su-need">${r.needed.map(n => packRow({ name: n.name, use: n.known ? `für „import ${n.module}“` :
         `für „import ${n.module}“. Diesen Namen kennt plotart nicht. Prüf zuerst, ob er stimmt.` })).join("")}</ul>` : ""}
       <label class="su-search">${icon("search")}<input type="search" placeholder="Paket suchen: Name oder Zweck, z. B. Karte" aria-label="Paket suchen" autocomplete="off" spellcheck="false"${hint("Paketsuche", "sucht in den Vorschlägen und in den 15 000 beliebtesten Paketen von pypi.org")}></label>
@@ -143,36 +142,26 @@ const Setup = window.Setup = (() => {
   const run_ = () => window.run ? window.run(0) : null;
 
   // ================================================================== öffnen, einhängen, erster Start
-  const buildSetup = (el) => { el.classList.add("su"); setupBox = el; refresh(false); };
-  const buildPacks = (el) => { el.classList.add("su"); packBox = el; drawPacks(); };
-  const SECTIONS = { einrichtung: ["Einrichtung", buildSetup], pakete: ["Python-Pakete", buildPacks] };
   function open(id = "einrichtung", key = null) {
-    if (typeof DESKTOP !== "undefined" && !DESKTOP) return;
+    if (!DESKTOP) return;
     wanted = key; marked = null;
-    if (framed()) { Settings.open(id); if (wanted) id === "pakete" ? drawPacks() : draw(); return; }
-    const [title, build] = SECTIONS[id], d = document.createElement("dialog");
-    d.className = "su-dialog";
-    d.innerHTML = `<header><h2>${title}</h2><button class="btn icon ghost" aria-label="Schließen">${icon("x")}</button></header><div></div>`;
-    d.querySelector("button").onclick = () => d.close();
-    d.addEventListener("keydown", (e) => e.stopPropagation());
-    d.onclose = () => d.remove();
-    document.body.appendChild(d); d.showModal(); build(d.querySelector("div"));
+    const there = id === "pakete" ? packBox?.isConnected && drawPacks : setupBox?.isConnected && draw;
+    Settings.open(id);
+    if (there && wanted) there();                           // der Abschnitt war schon offen
+  }
+  if (DESKTOP) {
+    Settings.add({ id: "einrichtung", label: "Einrichtung", icon: "check", order: 12, text: "Was plotart für welche Funktion braucht, was davon da ist, und wie du den Rest bekommst.",
+      build(el) { el.classList.add("su"); setupBox = el; }, show() { data ? draw() : refresh(false); }});
+    Settings.add({ id: "pakete", label: "Python-Pakete", icon: "package", order: 14, text: "Zusätzliche Bibliotheken für deine Skizzen: Karten, Bilderkennung, MIDI und vieles mehr.",
+      build(el) { el.classList.add("su"); packBox = el; }, show: drawPacks });
   }
   async function start() {
-    if (framed()) {
-      Settings.add({ id: "einrichtung", label: "Einrichtung", icon: "check", order: 20, text: "Was plotart für welche Funktion braucht und was davon da ist", build: buildSetup });
-      Settings.add({ id: "pakete", label: "Python-Pakete", icon: "package", order: 30, text: "Zusätzliche Bibliotheken für deine Skizzen", build: buildPacks });
-    }
     if (localStorage.getItem(SEEN)) return;
     try { await load(); } catch (e) { return; }
-    const box = document.querySelector("#startSetup"), done = () => { localStorage.setItem(SEEN, "1"); if (box) box.hidden = true; };
-    if (box) {
-      box.innerHTML = `<div class="su-start"><div><b>Dein Computer ist geprüft</b><p>${esc(summary())}</p></div><div class="su-acts"><button class="btn primary">Ansehen</button><button class="btn ghost">Später</button></div></div>`;
-      const [yes, later] = box.querySelectorAll("button");
-      yes.onclick = () => { done(); open(); }; later.onclick = done; box.hidden = false;
-    }
+    const box = $("startSetup"), done = () => { localStorage.setItem(SEEN, "1"); box.hidden = true; };
+    box.innerHTML = `<div class="su-start"><div><b>Dein Computer ist geprüft</b><p>${esc(summary())}</p></div><div class="su-acts"><button class="btn">Ansehen</button><button class="btn ghost">Später</button></div></div>`;
+    const [yes, later] = box.querySelectorAll("button");
+    yes.onclick = () => { done(); open(); }; later.onclick = done; box.hidden = false;
   }
-  const commands = () => [{ label: "Einrichtung prüfen", icon: "check", fn: () => open(), words: "installieren java r blender grafikkarte treiber fehlt download programme" },
-    { label: "Python-Pakete hinzufügen", icon: "package", fn: () => open("pakete"), words: "pip bibliothek import modul pypi" }];
-  return { open, start, commands };
+  return { open, start };
 })();

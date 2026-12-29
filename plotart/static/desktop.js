@@ -15,7 +15,7 @@ const Desktop = (() => {
     const KEY = "plotart-skizzen-ordner", before = localStorage.getItem(KEY);
     if (before && before !== info.skizzen) { state.file = null; state.savedSource = null; updateFileLabel(); persist(); toast(`Skizzen-Ordner: ${info.skizzen}`, 5000); }
     localStorage.setItem(KEY, info.skizzen);
-    if (typeof Settings !== "undefined") Settings.add({ id: "app", label: "plotart", icon: "folder", order: 90, text: "Updates und Ordner", build });
+    Settings.add({ id: "app", label: "Updates und Ordner", icon: "folder", order: 16, text: "Neue Versionen und der Platz für deine Skizzen und Exporte.", build, show: refreshApp });
     host?.addEventListener("message", (e) => { if (e.data === "close") close(); });
     const b = document.createElement("button");
     b.id = "newsUpdate"; b.className = "btn"; b.textContent = "Nach Updates suchen"; b.onclick = () => { $("news").close(); look(true); };
@@ -30,7 +30,7 @@ const Desktop = (() => {
     let r;
     try { r = await backend.call("desktop_update_check", {}); } catch (e) { if (asked) toast(e.message, 5000); return; }
     news = r.newer ? r : null;
-    showButton();
+    showButton(); refreshApp();
     if (!asked) return;
     if (news) install(); else toast(`Version ${r.current} ist die neueste`, 4000);
   }
@@ -99,21 +99,19 @@ const Desktop = (() => {
   async function changeFolder() {
     if (await ready("Trotzdem wechseln")) { leaving = true; send("folder"); setTimeout(() => { leaving = false; }, 1000); }
   }
-  // Mit den neuen Einstellungen stehen Ordner und Updates dort (Abschnitt „plotart“), sonst im Datei-Menü
-  const items = () => on() ? ["-", { label: "Skizzen-Ordner öffnen", icon: "folder-open", fn: () => show("skizzen") },
-    { label: "Anderer Skizzen-Ordner …", icon: "folder", fn: changeFolder },
-    { label: "Exporte öffnen", icon: "download", fn: () => show("exporte") }] : [];
-  const fileItems = () => typeof Settings === "undefined" ? items() : [];
+  let box = null;
   function build(el) {
-    el.classList.add("su");
-    el.innerHTML = `<ul class="su-list">
-      <li class="su-row"><div><b>Version ${esc(info.version)}</b><p>${news ? `Version ${esc(news.latest)} ist da.` : "Neue Versionen meldet plotart von selbst."}</p></div><div class="su-acts"><button class="btn small" data-do="update" data-hint="Updates: sucht auf GitHub nach einer neuen Version und installiert sie auf Wunsch">Nach Updates suchen</button></div></li>
-      <li class="su-row"><div><b>Skizzen</b><p>${esc(info.skizzen)}</p></div><div class="su-acts"><button class="btn small" data-do="skizzen" data-hint="Skizzen-Ordner öffnen: zeigt deine Skizzen im Explorer">Öffnen</button><button class="btn small" data-do="wechseln" data-hint="Anderer Ordner: plotart startet mit den Skizzen aus dem gewählten Ordner neu">Anderer Ordner …</button></div></li>
-      <li class="su-row"><div><b>Exporte</b><p>${esc(info.exporte)}</p></div><div class="su-acts"><button class="btn small" data-do="exporte" data-hint="Exporte öffnen: zeigt fertige Bilder und Videos im Explorer">Öffnen</button></div></li></ul>`;
-    const acts = { update: () => look(true), skizzen: () => show("skizzen"), wechseln: changeFolder, exporte: () => show("exporte") };
-    el.querySelectorAll("[data-do]").forEach(b => { b.onclick = acts[b.dataset.do]; });
+    box = el;
+    const acts = (...b) => { const d = document.createElement("div"); d.className = "su-acts"; d.append(...b); return d; };
+    el.append(Settings.row("Version", "…", Settings.button("Nach Updates suchen", () => look(true))),
+      Settings.row("Skizzen", info.skizzen, acts(Settings.button("Öffnen", () => show("skizzen")), Settings.button("Anderer Ordner …", changeFolder))),
+      Settings.row("Exporte", info.exporte, Settings.button("Öffnen", () => show("exporte"))));
   }
-  const commands = () => on() ? [...items().slice(1).map(i => ({ ...i, words: "windows explorer ordner" })),
+  function refreshApp() {
+    if (box) box.querySelector("small").textContent = `${info.version}. ` + (news ? `Version ${news.latest} ist da.` : "Neue Versionen meldet plotart von selbst.");
+  }
+  const commands = () => on() ? [{ label: "Skizzen-Ordner öffnen", icon: "folder-open", fn: () => show("skizzen"), words: "windows explorer ordner" },
+    { label: "Exporte öffnen", icon: "download", fn: () => show("exporte"), words: "windows explorer ordner" },
     { label: "Nach Updates suchen", icon: "sparkles", fn: () => look(true), words: "version aktualisieren neu" }] : [];
-  return { start, opened, fileItems, commands, follow, app: on, leaving: () => leaving };
+  return { start, opened, commands, follow, app: on, leaving: () => leaving };
 })();

@@ -15,14 +15,14 @@ Für Windows 10 (ab Version 1809) und Windows 11, 64 Bit.
 
 | Was | Wo |
 |---|---|
-| Skizzen | `Dokumente\plotart\skizzen`, änderbar im Datei-Menü unter „Anderer Skizzen-Ordner“ |
+| Skizzen | `Dokumente\plotart\skizzen`, änderbar in den Einstellungen unter „Updates und Ordner“ |
 | Exporte | `Dokumente\plotart\output` |
 | Programm | `%LOCALAPPDATA%\Programs\plotart` |
 | Einstellungen, Protokoll, nachgeladene Pakete | `%LOCALAPPDATA%\plotart` |
 
 Update und Deinstallation löschen nie Skizzen oder Exporte.
 
-**Schon mit der alten Version gearbeitet?** Im Datei-Menü „Anderer Skizzen-Ordner“ wählen und den bisherigen Ordner `SVG` angeben. plotart nimmt darin von selbst `skizzen`.
+**Schon mit der alten Version gearbeitet?** In den Einstellungen unter „Updates und Ordner“ bei „Skizzen“ auf „Anderer Ordner …“ klicken und den bisherigen Ordner `SVG` angeben. plotart nimmt darin von selbst `skizzen`.
 
 ## Aktualisieren
 

@@ -2,6 +2,7 @@
 
 Names may contain subfolders ("Serie/wellen.py"). Everything about a sketch lives in .plotart/ under the same
 relative name: favourites (.json), earlier versions (verlauf/), preview picture (bilder/), trash (papierkorb/).
+Every sketch also has a number that stays with it when it is renamed or moved (.nummern.json).
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import json
 import re
 import secrets
 import shutil
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -31,6 +33,7 @@ class SketchFileError(Exception):
 class SketchFolder:
     def __init__(self, folder: str | Path):
         self.dir = Path(folder).resolve()
+        self._lock = threading.Lock()
 
     def _folder(self, folder: str) -> Path:
         """A subfolder ("" = the sketch folder itself); the path never leaves the sketch folder."""
@@ -88,7 +91,35 @@ class SketchFolder:
             d = self.dir / folder
             files += [p for p in d.glob("*.py") if p.is_file()] if d.exists() else []
         files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-        return [{"name": self.rel(p), "mtime": p.stat().st_mtime, "size": p.stat().st_size} for p in files]
+        numbers = self.numbers([self.rel(p) for p in reversed(files)])         # the oldest one is number 1
+        return [{"name": self.rel(p), "mtime": p.stat().st_mtime, "size": p.stat().st_size, "nr": numbers.get(self.rel(p))} for p in files]
+
+    # ------------------------------------------------------------- numbers: given once, never reused
+    def numbers(self, names: list[str] = (), change=None) -> dict[str, int]:
+        """{"wellen.py": 7}; names without a number get the next free one. change(works) edits the list."""
+        path = self.dir / ".plotart" / ".nummern.json"         # no sketch can be called that, so no clash with favourites
+        with self._lock:
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                works = {str(k): int(v) for k, v in data["works"].items()}
+                free = max([int(data["next"]), *(n + 1 for n in works.values())])
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                works, free = {}, 1
+            before = dict(works)
+            if change:
+                change(works)
+            for name in names:
+                if name not in works:
+                    works[name], free = free, free + 1
+            if works != before:
+                try:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    tmp = path.with_suffix(".tmp")
+                    tmp.write_text(json.dumps({"next": free, "works": works}, ensure_ascii=False, indent=1), encoding="utf-8")
+                    tmp.replace(path)
+                except OSError:
+                    pass                                       # read-only folder: numbers for this session only
+        return works
 
     def load(self, name: str) -> dict:
         path = self._path(name)
@@ -230,7 +261,9 @@ class SketchFolder:
                         self._discard(b)
                     b.parent.mkdir(parents=True, exist_ok=True)
                     a.rename(b)
-        return self.stat(self.rel(dst))
+        old, new = self.rel(src), self.rel(dst)
+        self.numbers(change=lambda works: works.update({new: works.pop(old)}) if old in works else None)
+        return self.stat(new)
 
     def copy(self, name: str) -> dict:
         """Duplicate next to the original: „wellen Kopie.py“, „wellen Kopie 2.py“ … (with favourites)."""
@@ -285,7 +318,9 @@ class SketchFolder:
         tid = f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}"
         box = self._trash / tid
         box.mkdir(parents=True)
-        (box / "info.json").write_text(json.dumps({"name": self.rel(path)}, ensure_ascii=False), encoding="utf-8")
+        info = {"name": self.rel(path)}
+        self.numbers(change=lambda works: info.update(nr=works.pop(info["name"], None)))
+        (box / "info.json").write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
         for src, to in zip(self._extras(path), ("favoriten.json", "verlauf", "bild.jpg")):
             if src.exists():
                 src.rename(box / to)
@@ -312,7 +347,8 @@ class SketchFolder:
 
     def trash_restore(self, tid: str) -> dict:
         box = self._trash_box(tid)
-        name = json.loads((box / "info.json").read_text(encoding="utf-8"))["name"]
+        info = json.loads((box / "info.json").read_text(encoding="utf-8"))
+        name = info["name"]
         path = self._path(name)
         base, n = path, 2
         while path.exists():                                  # meanwhile there is a new sketch with this name
@@ -327,6 +363,8 @@ class SketchFolder:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 (box / src).rename(dst)
         shutil.rmtree(box)
+        if isinstance(info.get("nr"), int):
+            self.numbers(change=lambda works: works.setdefault(self.rel(path), info["nr"]))
         return self.stat(self.rel(path))
 
     def trash_empty(self) -> dict:

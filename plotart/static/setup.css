@@ -27,8 +27,3 @@
 .su-start { display: flex; gap: 16px; align-items: center; }
 .su-start > div:first-child { flex: 1; }
 .su-start p { margin: 2px 0 0; color: var(--muted); }
-.su-dialog { width: min(720px, 94vw); height: min(760px, 88vh); padding: 0; border: 0; border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
-.su-dialog[open] { display: flex; flex-direction: column; }
-.su-dialog header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 10px 22px; border-bottom: 1px solid var(--line); }
-.su-dialog h2 { margin: 0; font-size: 16px; }
-.su-dialog > div { overflow: auto; padding: 16px 22px 24px; }

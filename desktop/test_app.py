@@ -113,7 +113,8 @@ def main():
         def studio():
             browser = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{CDP}")
             page = next(p for c in browser.contexts for p in c.pages if p.url.startswith("http://localhost:") and "ausgabe" not in p.url)
-            page.wait_for_selector("#svgView svg", timeout=20000)
+            page.wait_for_function("() => document.body.dataset.area && document.querySelector('#svgView svg')", timeout=20000)
+            page.evaluate("() => Areas.go('arbeiten')")                              # das Programm beginnt mit der Startseite
             return page
 
         def call(page, cmd, body=None):
@@ -143,6 +144,29 @@ def main():
             r = call(page, "sketch_run", {"source": source})
             print(name, "→", r.get("log"), r.get("sketch_error"))
             assert "No module named" not in str(r), "Ein Paket fehlt im Installer"
+
+        step("Ein Beispiel anklicken: Code, Regler, Titel und Bild wechseln")
+        def work():
+            return page.evaluate("""() => ({ code: getCode(), specs: JSON.stringify(state.specs), params: $("params").innerText, title: Werke.label(),
+                image: $("svgView").querySelector("svg")?.outerHTML.length || 0, stale: $("sheet").classList.contains("stale") })""")
+
+        def pick(number):
+            page.evaluate("() => { Areas.go('arbeiten'); UI.openGallery(exampleLists(), 'python', loadExample, exampleThumb); }")
+            page.fill("#galSearch", str(number))
+            page.click("#galGrid .tile")
+            want = page.evaluate("n => exampleLists().python.find(e => UI.nr(e) === n).source", number)
+
+            def ready():
+                w = work()
+                return w if w["code"] == want and w["image"] and not w["stale"] and w["specs"] != "[]" else None
+            return until(f"Beispiel {number} gezeichnet", ready, 90)
+
+        one, two = pick(3), pick(44)
+        print(one["title"], "|", two["title"], "|", two["params"][:120].replace("\n", " "))
+        assert "Nr. 3 " in one["title"] and "Nr. 44 " in two["title"], (one["title"], two["title"])
+        for part in ("code", "specs", "params"):
+            assert one[part] != two[part], part
+        page.screenshot(path=SHOTS / "3-beispiel.png")
 
         step("Speichern und Video exportieren")
         source = "size(320, 240)\n\ndef draw():\n    background('#1d1f22')\n    fill('#ffcf33')\n    circle(160 + 80 * cos(t * TAU), 120, 60)\n"
@@ -195,7 +219,7 @@ def main():
         t = until("OpenSCAD installiert", lambda: (t := call(page, "setup_task"))["state"] != "running" and t, 300)
         assert t["state"] == "done", t
         assert call(page, "setup_status", {"key": "openscad"})["program"]["state"] == "ok"
-        page.click(".su-dialog header button")
+        page.evaluate("() => Areas.go('arbeiten')")
 
         step("Paket suchen und hinzufügen")
         page.evaluate("() => { setCode('import colorcet\\nsize(50, 50)'); Setup.open('pakete'); }")
@@ -203,7 +227,7 @@ def main():
         page.click("dialog[open] .primary", timeout=30000)
         page.wait_for_selector(".su-need", state="detached", timeout=120000)
         shot("4c-pakete")
-        page.click(".su-dialog header button")
+        page.evaluate("() => Areas.go('arbeiten')")
         r = call(page, "sketch_run", {"source": "import colorcet\nsize(50, 50)\nprint('PAKET', len(colorcet.fire))"})
         assert "PAKET 256" in str(r.get("log")), r
 
