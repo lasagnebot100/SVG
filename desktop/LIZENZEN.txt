@@ -5,7 +5,7 @@ Die vollständigen Lizenztexte liegen im Programmordner:
   python\LICENSE.txt bzw. python\Lib\site-packages\<Paket>.dist-info
 
 - Python (PSF License): https://www.python.org
-- Pillow (MIT-CMU), numpy (BSD-3-Clause), shapely mit GEOS (BSD-3-Clause, LGPL-2.1), moderngl (MIT), wgpu und rendercanvas
+- Pillow (MIT-CMU), numpy (BSD-3-Clause), shapely mit GEOS (BSD-3-Clause, LGPL-2.1), moderngl und glcontext (MIT), wgpu und rendercanvas
   (BSD-2-Clause), cffi (MIT-0), pycparser (BSD-3-Clause), pyserial (BSD-3-Clause), SpoutGL (BSD-3-Clause)
 - imageio-ffmpeg (BSD-2-Clause) mit dem Programm FFmpeg. FFmpeg ist ein eigenständiges Programm unter der GNU General Public
   License, Version 3; plotart ruft es nur auf. Quelltext: https://ffmpeg.org/download.html, dieser Bau: https://www.gyan.dev/ffmpeg/builds/

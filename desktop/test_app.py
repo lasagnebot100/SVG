@@ -128,6 +128,7 @@ def main():
             source = (APP / f"python/Lib/site-packages/plotart/sketch/examples/{name}.py").read_text(encoding="utf-8")
             r = call(page, "sketch_run", {"source": source})
             print(name, "→", r.get("log"), r.get("sketch_error"))
+            assert "No module named" not in str(r), "Ein Paket fehlt im Installer"
 
         step("Speichern und Video exportieren")
         source = "size(320, 240)\n\ndef draw():\n    background('#1d1f22')\n    fill('#ffcf33')\n    circle(160 + 80 * cos(t * TAU), 120, 60)\n"
@@ -142,7 +143,7 @@ def main():
         page.evaluate("(s) => { setCode(s); run(0); }", source)
         page.wait_for_function("() => state.animated", timeout=20000)
         page.evaluate("() => $('tlOut').click()")
-        until("Ausgabefenster", lambda: any("ausgabe.html" in p.url for p in page.context.pages))
+        until("Ausgabefenster", lambda: page.wait_for_timeout(100) or any("ausgabe.html" in p.url for p in page.context.pages))      # nur beim Warten erfährt Playwright von neuen Fenstern
         time.sleep(2)
         shot("3-ausgabe")
 
@@ -155,11 +156,12 @@ def main():
         page.wait_for_selector("dialog[open] .primary", timeout=20000)
         shot("4-projekt")
         assert sum(x.lower().endswith("plotart.exe") for x in processes()) == 1, processes()
-        page.click("dialog[open] .primary")
-        page.wait_for_function("() => getCode().includes('teal') || document.querySelector('dialog[open] .primary')")
-        if "teal" not in page.evaluate("() => getCode()"):
-            page.click("dialog[open] .primary")                                    # „Ungespeicherte Änderungen verwerfen?“
-        page.wait_for_function("() => getCode().includes('teal')")
+
+        def opened():
+            if "teal" in page.evaluate("() => getCode()"):
+                return True
+            page.click("dialog[open] .primary", timeout=1500)                      # öffnen, dann vielleicht „Änderungen verwerfen?“
+        until("Projekt geöffnet", opened, 30)
 
         step("Paket nachinstallieren")
         page.evaluate("() => { window.fertig = null; }")
@@ -172,7 +174,8 @@ def main():
 
         step("Update per Klick")
         page.evaluate("() => { setCode(\"size(70, 70)\\nbackground('orchid')  # noch nicht gespeichert\"); persist(); }")
-        old = (APP / "python/python.exe").stat().st_ctime
+        marker = APP / "python/Lib/this.py"                                        # der Installer muss die Datei wiederherstellen
+        marker.unlink()
         page.wait_for_selector("#appUpdate", timeout=20000)
         page.click("#appUpdate")
         page.click("dialog[open] .primary")
@@ -180,7 +183,7 @@ def main():
         time.sleep(3)
         shot("5-update")
         page = until("neues plotart gestartet", studio, 240)
-        assert (APP / "python/python.exe").stat().st_ctime != old, "Dateien nicht erneuert"
+        assert marker.is_file(), "Dateien nicht erneuert"
         assert "noch nicht gespeichert" in page.evaluate("() => getCode()"), "offene Skizze verloren"
         r = call(page, "sketch_run", {"source": "import colorcet\nsize(50, 50)\nprint('PAKET NOCH DA')"})
         assert "PAKET NOCH DA" in str(r.get("log")), r

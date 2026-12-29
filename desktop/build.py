@@ -56,6 +56,7 @@ def python():
     pip = [exe, "-m", "pip", "install", "--no-compile", "--disable-pip-version-check", "--no-warn-script-location"]
     run(*pip, "--no-deps", "--require-hashes", "--only-binary", ":all:", "-r", HERE / "requirements.txt", env=env)
     run(*pip, "--no-deps", ROOT, env=env)
+    run(exe, "-m", "pip", "check", env=env)                      # fehlt ein Paket, das ein anderes braucht?
     shutil.rmtree(home / "Scripts", ignore_errors=True)          # Startdateien mit dem Pfad dieses Rechners
     return exe, env
 
