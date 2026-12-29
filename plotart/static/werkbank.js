@@ -23,11 +23,26 @@ window.Werkbank = (() => {
   // Nur für Skizzen, deren Bild allein von Code, Seed und Reglern abhängt.
   const VOLATILE = /\b(time|datetime|os|urllib|requests|secrets|uuid|open|subprocess|socket|webcam\w*|sensor|osc|midi|load_\w+|draw_svg|text_font|text_paths|text_points|text_shape|\w*gpu\w*|draw_fractal_cloud|millis)\b/i;
   const cache = new Map(); let cacheSize = 0;
-  function forget() { cache.clear(); cacheSize = 0; }
+  function forget() { cache.clear(); cacheSize = 0; films.clear(); }
+  // verbundene Programme (cables, TouchDesigner) bekommen jeden Stand vom Server: dann immer rechnen lassen
+  const keyOf = (payload) => VOLATILE.test(payload.source) || $("connectCount").textContent ? null : JSON.stringify(Extras.context(payload));
+  // fertig gerechnete Animationen, die zuletzt benutzten zuerst weiterverwenden (höchstens 200 MB)
+  const films = new Map();
+  function keepFrames(payload, film) {
+    const key = keyOf(payload);
+    if (!key || film.bytes > 150e6) return;
+    films.delete(key); films.set(key, { frames: film.frames, bytes: film.bytes });
+    let sum = 0;
+    for (const [k, f] of [...films].reverse()) { sum += f.bytes; if (sum > 200e6) films.delete(k); }
+  }
+  function framesOf(payload) {
+    const key = keyOf(payload), film = key && films.get(key);
+    if (film) { films.delete(key); films.set(key, film); }
+    return film ? film.frames : null;
+  }
   async function compute(payload) {
     if (editor.on) payload = { ...payload, inspect: true };
-    // verbundene Programme (cables, TouchDesigner) bekommen jeden Stand vom Server: dann immer rechnen lassen
-    const key = VOLATILE.test(payload.source) || $("connectCount").textContent ? null : JSON.stringify(Extras.context(payload));
+    const key = keyOf(payload);
     const hit = key && cache.get(key);
     if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
     const res = await backend.call("sketch_run", payload);
@@ -1041,6 +1056,6 @@ window.Werkbank = (() => {
     ...spaceNames().map(n => ({ label: "Arbeitsbereich: " + n, icon: "panel-left", fn: () => openSpace(n), words: "layout aufteilung" })),
     { label: "Tastenkürzel und Bausteine anpassen", icon: "settings-2", fn: () => openTune("keys"), words: "shortcuts einstellungen snippets" },
   ];
-  return { init, started, noteState, backupNow, compute, forget, preview, showStill, ran, shown, parallel, commands, withKeys, fileItems, tuneItems, favourites, isProject, openProject, keptParams,
+  return { init, started, noteState, backupNow, compute, keepFrames, framesOf, forget, preview, showStill, ran, shown, parallel, commands, withKeys, fileItems, tuneItems, favourites, isProject, openProject, keptParams,
            scrubbing: () => scrub.on, editing: () => editor.on };
 })();

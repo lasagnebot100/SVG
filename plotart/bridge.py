@@ -42,7 +42,10 @@ def _execute(req: dict):
 
 def sketch_run(req: dict) -> dict:
     from .sketch import run_sketch
-    out = run_sketch(req.get("source", ""), req.get("params"), int(req.get("seed") or 1), inspect_calls=bool(req.get("inspect")))
+    from .sketch.preview import RUNNER
+    # the drawn sketch goes on as animation, so setup() does not run twice
+    out = run_sketch(req.get("source", ""), req.get("params"), int(req.get("seed") or 1), inspect_calls=bool(req.get("inspect")),
+                     on_animated=lambda sk: RUNNER.adopt(req, sk))
     out["sketch_error"] = out.pop("error")
     return out
 
@@ -202,40 +205,16 @@ def sketch_reference(req: dict) -> dict:
 
 # The running animation is kept between calls, so the editor can stream frames chunk by
 # chunk. Asking for an earlier frame (or other code/params/seed) restarts it.
-_ANIM: dict = {"key": None, "anim": None}
-
-
 def anim_frames(req: dict) -> dict:
-    import time
-    from .sketch.animation import Animation
+    """The next frames of an animation, in order (see sketch/preview.py)."""
+    from .sketch.preview import RUNNER
+    return RUNNER.frames(req)
 
-    source, params, seed = req.get("source", ""), req.get("params") or {}, int(req.get("seed") or 1)
-    start = int(req.get("start") or 0)
-    count = max(1, int(req.get("count") or 10))
-    budget = float(req.get("budget_ms") or 400) / 1000
-    key = (source, json.dumps(params, sort_keys=True), seed)
-    anim = _ANIM["anim"]
-    if anim is None or _ANIM["key"] != key or anim.frame > start:
-        anim = Animation(source, params, seed)
-        _ANIM.update(key=key, anim=anim)
-    anim.skip_to(start)
-    out, logs, err = [], [], anim.error
-    t0 = time.perf_counter()
-    while len(out) < count and not anim.done:
-        fr = anim.next_frame()
-        if fr is None:
-            break
-        if fr.log:
-            logs.append(fr.log)
-        if fr.error:
-            err = fr.error
-            break
-        out.append({"svg": anim.frame_svg(fr), "clears": fr.clears, "ms": round(fr.ms, 1)})
-        if time.perf_counter() - t0 > budget:
-            break
-    return {"start": start, "frames": out, "next": anim.frame, "total": anim.total, "fps": anim.fps,
-            "animated": anim.animated, "done": anim.done, "log": "".join(logs)[-20000:],
-            "sketch_error": err}
+
+def anim_part(req: dict) -> dict:
+    """Some frames from the middle of an animation, for several processes side by side."""
+    from .sketch.preview import RUNNER
+    return RUNNER.part(req)
 
 
 _LIVE: dict = {"seed": None, "anim": None, "params": None, "failed": None, "failed_error": None}
@@ -471,6 +450,7 @@ COMMANDS = {
     "scad_prepare": scad_prepare,
     "sketch_reference": sketch_reference,
     "anim_frames": anim_frames,
+    "anim_part": anim_part,
     "sketch_thumb": sketch_thumb,
     "sketch_3d": sketch_3d,
     "anim_live": anim_live,
@@ -491,7 +471,7 @@ COMMANDS = {
     "sketch_layered": sketch_layered,
 }
 # commands that execute user code (the server runs them in a separate process)
-USER_CODE_COMMANDS = {"sketch_run", "sketch_view", "course_check", "sketch_plotter", "sketch_png", "print_preview", "anim_frames", "sketch_thumb", "sketch_3d",
+USER_CODE_COMMANDS = {"sketch_run", "sketch_view", "course_check", "sketch_plotter", "sketch_png", "print_preview", "anim_frames", "anim_part", "sketch_thumb", "sketch_3d",
                       "anim_live", "audio_data", "edition_features", "embed_package",
                       "sketch_plot", "sketch_laser", "sketch_stl", "sketch_layered"}
 

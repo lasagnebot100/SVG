@@ -4,9 +4,21 @@ from __future__ import annotations
 import io
 import struct
 import zlib
+from contextlib import contextmanager
 
 
 LEVEL = 6                    # effort of the compression; the preview of animations uses 1 (same pixels, much faster)
+
+
+@contextmanager
+def quick():
+    """Pictures inside this block are packed quickly instead of small."""
+    global LEVEL
+    before, LEVEL = LEVEL, 1
+    try:
+        yield
+    finally:
+        LEVEL = before
 
 
 def _chunk(tag: bytes, data: bytes) -> bytes:

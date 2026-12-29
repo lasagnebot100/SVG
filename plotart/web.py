@@ -308,6 +308,7 @@ def _safe_stem(name: str) -> str:
 class Handler(BaseHTTPRequestHandler):
     server_version = "plotart"
     worker: SketchWorker = None
+    previews: WorkerPool = None       # frames of a running animation, several at once (see sketch/preview.py)
     helpers: WorkerPool = None        # variants, comparisons, exports: next to the picture being edited
     token: str | None = None          # required when the server is reachable from the network
     sketches: SketchFolder = None
@@ -779,7 +780,11 @@ class Handler(BaseHTTPRequestHandler):
                 link_error = resolve_tempo(req) if cmd == "anim_live" else None
                 peers = ((req.get("input") or {}).get("tempo") or {}).get("peers")
                 worker = self.worker if cmd in FRONT_COMMANDS or self.helpers is None else self.helpers
+                if cmd == "anim_part" and self.previews is not None:
+                    worker = self.previews
                 out = worker.call(cmd, req)
+                if cmd == "anim_frames" and out.get("free") and self.previews is not None:
+                    out["lanes"] = self.previews.size
                 if link_error:
                     out["link_error"] = link_error
                 elif peers is not None and isinstance(out.get("tempo"), dict):
@@ -870,6 +875,9 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
         print(f"OSC: sende osc_send()-Nachrichten an {Handler.osc_out.text}")
     Handler.worker = SketchWorker(timeout=timeout, spare=True)
     Handler.helpers = WorkerPool(timeout=timeout)
+    # four at most: a browser keeps no more than six connections open, two stay free for everything else
+    cores = os.cpu_count() or 1
+    Handler.previews = WorkerPool(size=min(4, cores - 1), timeout=timeout) if cores > 2 else None
     Handler.sketches = SketchFolder(sketch_dir)
     Handler.token = None if host in LOCAL_HOSTS else secrets.token_urlsafe(12)
     hub = Handler.hub = make_hub(timeout)
@@ -915,4 +923,7 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
         Handler.apps = None
         Handler.worker.close()
         Handler.helpers.close()
+        if Handler.previews is not None:
+            Handler.previews.close()
+            Handler.previews = None
         Handler.exports.close()

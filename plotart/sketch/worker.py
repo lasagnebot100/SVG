@@ -7,6 +7,7 @@ after a cancel the next picture appears at once instead of after the 0.5–2 s a
 """
 from __future__ import annotations
 
+import gc
 import multiprocessing as mp
 import os
 import threading
@@ -17,6 +18,8 @@ CANCELLED = "Abgebrochen"
 def _loop(conn):
     from .. import bridge
     from . import runner  # noqa: F401  (load the sketch language before the first sketch arrives)
+    gc.freeze()                                    # what is loaded now stays: no need to look through it again and again
+    gc.set_threshold(100_000, 20, 50)              # a 3D picture makes hundreds of thousands of small objects
     while True:
         try:
             cmd, payload = conn.recv()

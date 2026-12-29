@@ -236,7 +236,7 @@ def execute(source: str, params: dict | None = None, seed: int = 1, trace=None) 
     return sk, log, err, (time.perf_counter() - t0) * 1000
 
 
-def run_sketch(source: str, params: dict | None = None, seed: int = 1, inspect_calls: bool = False) -> dict:
+def run_sketch(source: str, params: dict | None = None, seed: int = 1, inspect_calls: bool = False, on_animated=None) -> dict:
     """Run a sketch and return everything the editor needs (JSON-serialisable).
 
     inspect_calls=True also says which line of the code drew which shape: "calls", in the SVG data-c="…"."""
@@ -255,7 +255,7 @@ def run_sketch(source: str, params: dict | None = None, seed: int = 1, inspect_c
         meta["handles"] = {n: h["points"] for n, h in sk.handles_used.items()}
     if sk.features:
         meta["features"] = dict(sk.features)
-    return {
+    out = {
         **({"calls": tracer.result()} if tracer else {}),
         "svg": render_svg(sk, meta, marks=tracer.marks if tracer else None) if not err else None,
         "params": [p.to_json() for p in sk.param_specs],
@@ -277,6 +277,9 @@ def run_sketch(source: str, params: dict | None = None, seed: int = 1, inspect_c
         "interactive": is_interactive(source),
         "audio": list(sk.audio_sources),
     }
+    if on_animated and out["animated"] and not err and tracer is None:
+        on_animated(sk)
+    return out
 
 
 def api_reference() -> list[dict]:

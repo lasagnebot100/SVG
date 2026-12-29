@@ -746,7 +746,7 @@ async function runNow() {
     updateConcept(getCode());
     Werkbank.ran(res);
     if (res.animated && !Werkbank.editing()) {
-      startAnimation(res);
+      startAnimation(res, live.on ? null : Werkbank.framesOf(sketchPayload()));
       if (live.on) { stopAnimation(false); setPlaying(false); if (!live.hot) live.restart = true; }
       else if (res.interactive && !state.hintedLive) {
         state.hintedLive = true;
@@ -882,7 +882,7 @@ function startAnimation(res, readyFrames = null) {
   const gen = ++anim.gen;
   Object.assign(anim, { frames: readyFrames || [], next: readyFrames ? readyFrames.length : 0, total: res.frames,
                         fps: res.fps || 30, done: !!readyFrames, foreign: !!readyFrames, cur: -1, bytes: 0,
-                        seekTo: null, acc: 0 });
+                        seekTo: null, acc: 0, cost: 0, slow: false, failed: false });
   anim.checkpoints.clear();
   $("svgView").hidden = true; $("animView").hidden = false;
   $("timeline").classList.add("on");
@@ -891,8 +891,7 @@ function startAnimation(res, readyFrames = null) {
   $("tlScrub").max = res.frames - 1;
   $("vidFrames").value = res.frames; $("vidFps").value = Math.round(anim.fps);
   updateVidLength(); updateVidScales();
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  updateTimeline();
+  updateTimeline();                              // das alte Bild bleibt stehen, bis das erste neue da ist
   if (readyFrames) { showFrame(0); return; }
   fetchFrames(gen);
 }
@@ -911,12 +910,11 @@ function stopAnimation(hide) {
 async function fetchFrames(gen) {
   if (anim.foreign) return;                      // Processing: all frames are already there
   const payload = sketchPayload();
+  let inOrder = false;                           // einmal der Reihe nach, immer der Reihe nach
   while (gen === anim.gen && !anim.done) {
-    // keep a healthy buffer ahead of the playhead, but don't run away with memory
-    const ahead = anim.frames.length - Math.max(anim.cur, anim.seekTo ?? -1);
-    if (ahead > 120 && anim.seekTo == null) { await new Promise(r => setTimeout(r, 120)); continue; }
-    if (anim.bytes > 400e6) { appendLog("Vorschau-Puffer voll (400 MB) – für die ganze Animation bitte exportieren.\n", "muted"); return; }
+    if (await bufferFull(gen)) return;
     let r;
+    const began = performance.now();
     try {
       r = await whenSlow(backend.call("anim_frames", { ...payload, start: anim.next, count: 12, budget_ms: 300 }));
     } catch (e) {
@@ -924,19 +922,71 @@ async function fetchFrames(gen) {
       return;
     }
     if (gen !== anim.gen) return;
-    for (const f of r.frames) { anim.frames.push(f); anim.bytes += f.svg.length; }
+    takeFrames(r.frames);
+    if (r.frames.length) anim.cost = (performance.now() - began) / r.frames.length;
     anim.next = r.next; anim.done = r.done; anim.total = r.total;
     if (r.log) appendLog(r.log);
     if (r.sketch_error) {
       const e = r.sketch_error;
       appendLog(`Bild ${anim.next + 1}: ${e.line ? "Zeile " + e.line + ": " : ""}${e.message}\n`, "err");
       markErrorLine(e.line);
-      anim.done = true; anim.total = anim.frames.length || 1;
+      anim.done = anim.failed = true; anim.total = anim.frames.length || 1;
       $("tlScrub").max = Math.max(0, anim.total - 1);
     }
     updateTimeline();
     if (anim.cur < 0 && anim.frames.length) showFrame(0);
+    // zu langsam für die Wiedergabe, und die Bilder hängen nicht voneinander ab: mehrere Rechenkerne gleichzeitig
+    if (!inOrder && r.lanes > 1 && !r.sketch_error && !anim.done && anim.cost > 500 / anim.fps) inOrder = !await fetchParts(gen, payload, r.lanes);
   }
+  if (gen === anim.gen && anim.done && !anim.failed) Werkbank.keepFrames(payload, anim);
+}
+
+function takeFrames(frames) { for (const f of frames) { anim.frames.push(f); anim.bytes += f.svg.length; } }
+
+// Genug Vorrat vor dem Abspielkopf? Dann warten. true: aufhören (anderes Bild oder Speicher voll)
+async function bufferFull(gen) {
+  while (gen === anim.gen && anim.seekTo == null && anim.cost < 700 / anim.fps && anim.frames.length - anim.cur > 120) await new Promise(r => setTimeout(r, 120));
+  if (gen !== anim.gen) return true;
+  if (anim.bytes < 400e6) return false;
+  appendLog("Vorschau-Puffer voll (400 MB) – für die ganze Animation bitte exportieren.\n", "muted");
+  anim.total = anim.frames.length; $("tlScrub").max = anim.total - 1; anim.done = anim.failed = true; updateTimeline();
+  return true;
+}
+
+// Mehrere Prozesse rechnen je ein paar aufeinanderfolgende Bilder. An den Nahtstellen wird verglichen, ob beide Seiten
+// dasselbe Bild liefern. false: Die Bilder hängen doch voneinander ab, dann geht es ab dem letzten sicheren Bild der Reihe nach weiter.
+async function fetchParts(gen, payload, lanes) {
+  const safe = anim.frames.length, size = Math.max(2, Math.min(12, Math.round(600 / anim.cost)));
+  const blocks = new Map(), began = performance.now();
+  let next = safe, good = true, count = 0;
+  const work = async () => {
+    while (good && next < anim.total && !await bufferFull(gen)) {
+      const start = next, check = count < 2 || count % 4 === 0;
+      next += size; count++;
+      let r;
+      try { r = await backend.call("anim_part", { ...payload, start, count: size, check }); } catch (e) { good = false; return; }
+      if (gen !== anim.gen) return;
+      if (!r.free || r.sketch_error || !r.frames.length) { good = false; return; }     // Fehler meldet der Lauf der Reihe nach
+      blocks.set(start, r);
+      for (let b; good && (b = blocks.get(anim.frames.length)); ) {
+        blocks.delete(anim.frames.length);
+        if (b.lead != null && b.lead !== anim.frames.at(-1).svg) { good = false; return; }
+        takeFrames(b.frames);
+        anim.cost = (performance.now() - began) / (anim.frames.length - safe);
+      }
+      updateTimeline();
+    }
+  };
+  await Promise.all(Array.from({ length: lanes }, work));
+  if (gen !== anim.gen) return true;
+  if (!good) {
+    for (const f of anim.frames.splice(safe)) anim.bytes -= f.svg.length;
+    anim.checkpoints.clear();
+    if (anim.cur >= safe) { anim.cur = -1; showFrame(0); }
+  }
+  anim.next = anim.frames.length;
+  if (good && anim.next >= anim.total) anim.done = true;
+  return good;
 }
 
 function decode(svg) {
@@ -1004,7 +1054,11 @@ function tick(now) {
   anim.lastTick = now;
   if (!anim.playing) return;
   anim.acc += dt;
-  const frameMs = 1000 / (anim.fps * anim.speed);
+  // Kommen die Bilder langsamer als abgespielt wird, läuft die Vorschau gleichmäßig langsamer statt zu stocken
+  let frameMs = 1000 / (anim.fps * anim.speed);
+  const left = anim.total - anim.frames.length, need = left * anim.cost / Math.max(1, anim.total - anim.cur);
+  anim.slow = !anim.done && need > frameMs * 1.1;
+  if (anim.slow) frameMs = need;
   if (anim.acc < frameMs || anim.waiting) return;     // slow pictures: never queue the same frame again and again
   anim.acc = anim.acc % frameMs;
   let n = anim.cur + 1;
@@ -1012,7 +1066,7 @@ function tick(now) {
     if (!anim.loop) { setPlaying(false); return; }
     n = 0;
   }
-  if (n >= anim.frames.length) { $("tlCount").textContent = `puffert … ${anim.frames.length} / ${anim.total}`; return; }
+  if (n >= anim.frames.length) { anim.slow = !anim.done; updateTimeline(); return; }
   showFrame(n);
 }
 requestAnimationFrame(tick);
@@ -1022,7 +1076,10 @@ function updateTimeline() {
   $("tlBuf").style.width = (100 * anim.frames.length / Math.max(1, anim.total)) + "%";
   if (document.activeElement !== $("tlScrub") || anim.playing) $("tlScrub").value = Math.max(0, anim.cur);
   UI.fillRange($("tlScrub"));
-  $("tlCount").textContent = `${Math.max(0, anim.cur) + 1} / ${anim.total}`;
+  const place = `${Math.max(0, anim.cur) + 1} / ${anim.total}`, secs = Math.ceil((anim.total - anim.frames.length) * anim.cost / 1000);
+  $("tlCount").textContent = anim.slow && !anim.done && secs > 1
+    ? `${place} · Vorschau rechnet, noch ${secs < 90 ? secs + " s" : Math.round(secs / 60) + " min"}` : place;
+  $("tlCount").title = anim.slow ? "Die Bilder dieser Animation brauchen länger zum Rechnen als zum Abspielen. Sind alle fertig, läuft sie im richtigen Tempo." : "";
 }
 $("tlPlay").onclick = () => setPlaying(!anim.playing);
 $("tlStart").onclick = () => seek(0);
@@ -1545,7 +1602,7 @@ $("tlMute").onclick = () => {
   if (state.muted) audioEl.pause();
 };
 setInterval(() => { if (!live.on) syncAudio(Math.max(0, anim.cur), state.animated && anim.playing && anim.cur >= 0 &&
-  anim.cur < anim.frames.length && (anim.cur + 1 < anim.frames.length || anim.done)); }, 100);
+  !anim.slow && anim.cur < anim.frames.length && (anim.cur + 1 < anim.frames.length || anim.done)); }, 100);
 
 // ================================================================== MIDI (Web MIDI: Chrome, Edge, Firefox)
 const midi = { access: null, learnMode: false, learn: null, map: {} };

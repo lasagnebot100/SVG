@@ -168,6 +168,23 @@ class Animation:
         sk.items = []
         self._pending_setup_meshes = sk.meshes3d
 
+    @classmethod
+    def adopt(cls, source: str, sk: Sketch):
+        """Go on with a sketch that runner.execute() has just drawn: (animation, its first frame) or None."""
+        ns = sk.ns
+        if sk.input_track or not callable(ns.get("draw")) or not sk.looping:
+            return None                    # recorded input is replayed from the start
+        self = cls.__new__(cls)
+        self.source, self.endless, self.sk, self.ns = source, False, sk, ns
+        self._input, self._events, self._live_input, self._tempo, self._last_beat = dict(INPUT_DEFAULTS), [], False, None, 0
+        self.error, self.log, self._stmts = None, "", _statements(source)
+        self.draw, self.animated, self.total, self.fps = ns["draw"], True, sk.anim_frames, sk.anim_fps
+        self._pending_setup_items, self._pending_setup_meshes, self.frame = [], [], 1
+        items, _ = trim_frame(sk.items)
+        first = Frame(0, items, True, "", None, 0.0, sk.meshes3d)
+        sk.items, sk._hid_background, sk.input = [], False, dict(INPUT_DEFAULTS)
+        return self, first
+
     # -------------------------------------------------------------- info
     @property
     def width(self):
@@ -379,6 +396,13 @@ class Animation:
         """Advance (without keeping items) until the next produced frame is `index`."""
         while self.frame < index and not self.done:
             self.next_frame()
+
+    def jump(self, index: int):
+        """Make `index` the next frame without drawing the ones between (only for frames that stand alone, see preview.py)."""
+        if index != self.frame:
+            if index > 0:
+                self._pending_setup_items, self._pending_setup_meshes = [], []
+            self.frame = index
 
     def frame_svg(self, frame: Frame) -> str:
         return render_svg(self.sk, items=frame.items)

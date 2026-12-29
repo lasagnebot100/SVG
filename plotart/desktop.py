@@ -272,9 +272,11 @@ def run_command(cmd: str, req: dict, server) -> dict | None:
         if cmd == "desktop_packages_reload":       # fresh processes, so that a new package can be imported
             importlib.invalidate_caches()          # Ableton Link runs in this process
             server.worker.renew()
-            old = server.helpers
-            type(server).helpers = type(old)(timeout=old.timeout)
-            old.close()
+            for name in ("helpers", "previews"):
+                old = getattr(server, name, None)
+                if old is not None:
+                    setattr(type(server), name, type(old)(size=old.size, timeout=old.timeout))
+                    old.close()
             return {"ok": True}
         if cmd == "desktop_task":
             return TASK.status()
