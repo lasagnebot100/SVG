@@ -128,12 +128,15 @@ class Hub:
             if source != self.source or seed != self.seed:
                 self.restart = True
             old = self.sketch_message()
+            failed = self.error
             self.source, self.params, self.seed, self.error = source, params, int(seed), None
             self.title = title
             if info:
                 self._take_info(info)
             new = self.sketch_message()
             self._changed()
+        if failed:                                   # otherwise the programs keep showing the old error
+            self.broadcast({"type": "error", "message": ""})
         if new != old:
             self.broadcast(new)
 
