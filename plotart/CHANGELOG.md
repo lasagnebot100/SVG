@@ -15,6 +15,9 @@ Neue Einträge schreibt `python tools/release.py`, die Regeln stehen in `CLAUDE.
 ### Verbessert
 - **Kurs im Studio:** Die bisherigen 15 Lektionen sind Teil des Kurses „Python: Grundlagen“. Dein Stand wird übernommen.
 
+### Behoben
+- **Wurzel aus einer negativen Zahl:** Mit Python 3.14 kam die Meldung auf Englisch, jetzt wieder auf Deutsch.
+
 ## 2.2.0 – Eigene Bereiche, Plotter und Einrichtung (29. Dezember 2026)
 
 ### Neu

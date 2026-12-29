@@ -123,7 +123,7 @@ _e("P399", "Wert von falscher Art", r"TypeError", "Eine Funktion hat einen Wert 
 # ============================================================================================ P4 Rechnen und Listen
 _e("P401", "Division durch 0", r"ZeroDivisionError", "Der Wert unter dem Bruchstrich ist 0. Das passiert oft, wenn ein Regler auf 0 steht oder eine Schleife bei 0 beginnt.",
    ["Setze eine Untergrenze: 100 / max(1, n).", "Lass den Regler bei 1 beginnen."], "n = 0\nd = width / n", "n = 0\nd = width / max(1, n)")
-_e("P402", "Rechnung nicht möglich", r"math domain error|expected a (non-negative|positive) input|expected a number in range|math range error", "Zum Beispiel die Wurzel oder der Logarithmus einer negativen Zahl.",
+_e("P402", "Rechnung nicht möglich", r"math domain error|expected a (non-?negative|positive) input|expected a number in range|math range error", "Zum Beispiel die Wurzel oder der Logarithmus einer negativen Zahl.",
    "Begrenze den Wert: sqrt(max(0, x)).", "sqrt(-4)", "sqrt(max(0, -4))")
 _e("P403", "Stelle in der Liste gibt es nicht", r"IndexError", "Die Zählung beginnt bei 0. Eine Liste mit drei Einträgen hat also die Stellen 0, 1 und 2.",
    ["Mit farben[i % len(farben)] beginnt es nach dem letzten Eintrag von vorne.", "Prüf mit print(len(liste)), wie lang die Liste ist."], "farben = [1, 2, 3]\nfarben[3]", "farben = [1, 2, 3]\nfarben[2]")
