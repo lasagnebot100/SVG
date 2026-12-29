@@ -2,6 +2,7 @@
 import base64
 import io
 import json
+import os
 import math
 import re
 import struct
@@ -414,12 +415,13 @@ class Job(unittest.TestCase):
 @needs
 class Program(unittest.TestCase):
     def test_command_line(self):
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8"}               # Windows would use the console code page
         with tempfile.TemporaryDirectory() as tmp:
             r = subprocess.run([sys.executable, "-m", "plotart", "druck", "243", "-o", tmp, "--ziel", "druckerei", "--profil", "fogra39",
-                                "--ordner", tmp], capture_output=True, text=True, cwd=ROOT, encoding="utf-8")
+                                "--ordner", tmp], capture_output=True, text=True, cwd=ROOT, encoding="utf-8", env=env)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(len(list(Path(tmp).rglob("*.pdf"))), 1)
-            r = subprocess.run([sys.executable, "-m", "plotart", "druck", "243", "--papier", "A77"], capture_output=True, text=True, cwd=ROOT, encoding="utf-8")
+            r = subprocess.run([sys.executable, "-m", "plotart", "druck", "243", "--papier", "A77"], capture_output=True, text=True, cwd=ROOT, encoding="utf-8", env=env)
             self.assertEqual(r.returncode, 1)
             self.assertIn("A77", r.stderr)
 
