@@ -216,7 +216,7 @@ class TextLook(_Text):
 
 
 def look_for(lang: str, source: str, report: dict | None):
-    if lang == "p5":
+    if lang in ("p5", "typescript", "three"):
         return JsLook(source, report)
     if lang == "glsl":
         return GlslLook(source, report)

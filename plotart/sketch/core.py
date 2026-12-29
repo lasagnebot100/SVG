@@ -252,6 +252,17 @@ class Sketch:
         self.items = []
 
     @api("Leinwand")
+    def trim(self, margin=15):
+        """Schneidet alles bisher Gezeichnete am Rand ab, margin in der Einheit des Blattes (bei size("A4") Millimeter).
+        Für den Plotter: am Ende der Skizze (oder von draw()) aufrufen, dann bleibt jede Linie im Zeichenbereich."""
+        from .trim import trim
+        margin = max(0.0, float(margin))
+        if margin * 2 >= min(self.width, self.height):
+            raise SketchError(f"trim({margin:g}): Der Rand ist größer als das halbe Blatt")
+        self._flush3d()
+        trim(self, (margin, margin, self.width - margin, self.height - margin))
+
+    @api("Leinwand")
     def layer(self, name=None, opacity=1.0, blend="normal", visible=True):
         """Ebene: with layer("Himmel"): … oder layer("Himmel") für alles danach; layer() beendet sie.
         Im Studio lassen sich Ebenen ausblenden, umordnen und mischen (opacity 0–1, blend wie bei blend_mode())."""

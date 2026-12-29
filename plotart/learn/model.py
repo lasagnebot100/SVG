@@ -17,11 +17,13 @@ LEVELS = [
     {"key": 2, "name": "Aufbau", "about": "Muster, Simulationen und Bewegung. Du kennst Schleifen und Funktionen."},
     {"key": 3, "name": "Profi", "about": "Eigene Algorithmen, Mathematik und Feinschliff."},
 ]
-# run: "python" = rechnet plotart, "p5"/"glsl" = im Browser, "server" = braucht das Programm am Computer
+# run: "python" = rechnet plotart, "p5"/"ts"/"three"/"glsl" = im Browser, "server" = braucht das Programm am Computer
 LANGUAGES = {
     "python": {"name": "Python", "run": "python", "about": "Die Sprache von plotart. Damit stehen alle Funktionen offen."},
     "p5": {"name": "p5.js", "run": "p5", "about": "JavaScript für bewegte und interaktive Bilder im Browser."},
     "processing": {"name": "Processing", "run": "python", "about": "Der Klassiker des Creative Coding, verwandt mit Java."},
+    "typescript": {"name": "TypeScript", "run": "ts", "about": "JavaScript mit Typen, die Fehler früh finden."},
+    "three": {"name": "Three.js", "run": "three", "about": "3D-Szenen mit Kamera, Licht und Körpern."},
     "glsl": {"name": "GLSL", "run": "glsl", "about": "Shader: Die Grafikkarte berechnet jeden Bildpunkt gleichzeitig."},
     "r": {"name": "R", "run": "server", "about": "Statistik-Sprache, stark bei Daten und Diagrammen."},
     "kotlin": {"name": "Kotlin", "run": "server", "about": "Moderne Sprache für Java-Kundige, zeichnet mit gȧrt."},
