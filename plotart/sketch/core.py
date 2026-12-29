@@ -1322,6 +1322,16 @@ class Sketch:
         self._osc_out.append((str(address), [v if isinstance(v, (int, float, str)) else float(v) for v in values]))
 
     @api("Ton & Interaktion")
+    def leds(self, colors, brightness=1.0):
+        """Farben an einen LED-Streifen schicken, eine je LED: leds([hsb(i * 6) for i in range(60)]). Ziel im Bereich „Verbinden“."""
+        k = max(0.0, min(1.0, float(brightness)))
+        out = []
+        for c in colors:
+            r, g, b, a = self._c(tuple(c) if isinstance(c, (tuple, list)) else (c,)).rgba
+            out += [int(max(0, min(255, v * k * a / 255)) + 0.5) for v in (r, g, b)]
+        self._osc_out.append(("/leds", [bytes(out).hex()]))
+
+    @api("Ton & Interaktion")
     def midi(self, cc, default=0.0, channel=None):
         """Wert 0–1 eines MIDI-Reglers (Control Change cc) – im Studio-Live-Modus mit angeschlossenem Controller."""
         m = self.input.get("midi") or {}

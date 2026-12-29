@@ -7,6 +7,7 @@ Clients can move sliders, change the seed and send values and pictures. They can
 """
 from __future__ import annotations
 
+import hmac
 import json
 import threading
 import time
@@ -101,8 +102,11 @@ class Hub:
         self.file, self.file_time = None, None       # plotart live <file>
         self.worker, self.thread = None, None
         self.on_control = lambda msg: None           # → open Studio tabs (Server-Sent Events)
+        self.outputs = lambda source: False          # does an LED strip or an OSC target need the sketch to run?
         self.on_osc = lambda address, values: None   # → UDP (studio --osc-out)
         self.extra_osc = lambda: {}                  # ← UDP (studio --osc-in)
+        self.key: str | None = None                  # opens the door for Figma plugins (Origin "null"), see handle()
+        self.on_svg = None                           # a drawing from another program: f(client name, title, svg) → answer
 
     # ----------------------------------------------------------------- state
     def sketch_message(self) -> dict:
@@ -165,6 +169,10 @@ class Hub:
         osc = self.osc_values()
         if osc:
             req["osc"] = osc
+        if "sensor(" in (req.get("source") or ""):   # an ESP32 sends /sensor/<name> over WLAN
+            wlan = {a[len("/sensor/"):]: v[0] for a, v in osc.items() if a.startswith("/sensor/") and v}
+            if wlan:
+                req["sensors"] = {**wlan, **(req.get("sensors") or {})}
         if self.images and "live_image" in (req.get("source") or ""):
             req["live_images"] = dict(self.images)
         return req
@@ -226,7 +234,7 @@ class Hub:
     def _start_player(self):
         with self.lock:
             if self.thread is None and self.worker_factory is not None:
-                self.worker = self.worker_factory()
+                self.worker = self.worker or self.worker_factory()
                 self.thread = threading.Thread(target=self._play, daemon=True, name="live-player")
                 self.thread.start()
 
@@ -244,7 +252,7 @@ class Hub:
                 due = due or self.version_no != self.drawn_no        # a slider moved while paused
                 # headless: also without pictures the sketch must run once, so that its sliders are known
                 need = wants is not None or any("osc" in c.wants for c in self.clients) or \
-                    (self.file is not None and not self.meta)
+                    (self.file is not None and not self.meta) or self.source is not None and self.outputs(self.source)
                 if self.source is None or self.error and self.version_no == self.drawn_no or not need or not due \
                         or t0 - self.last_studio < STUDIO_PAUSE:
                     self.wake.wait(0.25)
@@ -277,17 +285,56 @@ class Hub:
                 if rest > 0:
                     time.sleep(rest)
 
+    # ----------------------------------------------------------------- whole files
+    def export(self, what: str, width: int = 1600, height3d: float = 2.0) -> dict:
+        """The open sketch as a file: {"what", "title", "seed", "data": text (svg) or base64 (png, glb)} or {"error"}."""
+        with self.lock:
+            if self.source is None:
+                return {"error": "Im Studio ist noch keine Skizze gelaufen."}
+            req = {"source": self.source, "params": dict(self.params), "seed": self.seed,
+                   "asset_dirs": list(self.asset_dirs)}
+            longest = max(self.meta.get("width") or 800, self.meta.get("height") or 800)
+            head = {"what": what, "title": self.title, "seed": self.seed}
+            self.inputs(req)
+        if what == "svg":
+            cmd, field = "sketch_layered", "svg"
+        elif what == "png":
+            cmd, field = "sketch_png", "png_base64"
+            req["scale"] = max(16, min(MAX_WIDTH * 2, int(width))) / longest
+        elif what == "glb":                          # metres: the longer side of the canvas becomes 2 m
+            cmd, field = "sketch_3d", "glb_base64"
+            req["scale"] = height3d / longest
+        else:
+            return {"error": "Möglich sind svg, png und glb."}
+        with self.lock:
+            if self.worker is None and self.worker_factory is not None:
+                self.worker = self.worker_factory()
+        if self.worker is None:
+            return {"error": "Kein Skizzen-Prozess verfügbar"}
+        out = self.worker.call(cmd, req)
+        err = out.get("sketch_error")
+        if err:
+            return {"error": f"Die Skizze hat einen Fehler: {err.get('message')}"}
+        if out.get("error"):
+            return {"error": out["error"]}
+        return {**head, "data": out[field]}
+
     # ----------------------------------------------------------------- one client
-    def handle(self, ws: WebSocket, where: str = "", settimeout=lambda s: None):
-        """Serves a connection until it ends (runs in the thread of the request)."""
+    def handle(self, ws: WebSocket, where: str = "", settimeout=lambda s: None, need_key: bool = False):
+        """Serves a connection until it ends (runs in the thread of the request).
+
+        need_key: the origin says nothing about who is there (Figma plugins, but also any page in a sandbox).
+        Then "hello" must contain the key that plotart wrote into the plugin."""
         client = Client(ws, where)
         settimeout(HELLO_TIMEOUT)
         try:
             hello = self._parse(ws.receive())
             if hello.get("type") != "hello":
                 raise Closed("hello fehlt")
+            if need_key and not (self.key and hmac.compare_digest(str(hello.get("key") or "").encode(), self.key.encode())):
+                ws.close(1008)
+                return
             if self.token:
-                import hmac
                 if not hmac.compare_digest(str(hello.get("token") or "").encode(), self.token.encode()):
                     ws.send(json.dumps({"type": "error", "message": "Zugangs-Token fehlt oder ist falsch"}))
                     ws.close(1008)
@@ -365,6 +412,15 @@ class Hub:
             self._set_params(c, {str(msg.get("name")): msg.get("value")})
         elif kind == "params" and isinstance(msg.get("values"), dict):
             self._set_params(c, msg["values"])
+        elif kind == "get":                          # in a thread of its own, so that sliders keep moving meanwhile
+            def answer():
+                c.put({"type": "file", "id": msg.get("id"),
+                       **self.export(str(msg.get("what")), int(_number(msg.get("width"), 1600, 16, MAX_WIDTH * 2)))})
+            threading.Thread(target=answer, daemon=True, name="live-file").start()
+        elif kind == "svg" and isinstance(msg.get("data"), str):
+            out = self.on_svg(c.name, str(msg.get("title") or "")[:80], msg["data"]) if self.on_svg else \
+                {"error": "Das Studio läuft nicht."}
+            c.put({"type": "taken", "id": msg.get("id"), **out})
         elif kind == "values" and isinstance(msg.get("values"), dict):
             with self.lock:
                 for address, v in list(msg["values"].items())[:MAX_VALUES]:
@@ -393,7 +449,11 @@ class Hub:
             self.on_control({"type": kind})
             self.broadcast(self.sketch_message())
 
-    def _set_params(self, c: Client, values: dict):
+    def set_from_outside(self, values: dict):
+        """Sliders moved by something without a connection of its own (OSC from Ableton, Max …)."""
+        self._set_params(None, values)
+
+    def _set_params(self, c: Client | None, values: dict):
         changed = {}
         with self.lock:
             specs = {p["name"]: p for p in self.specs}
