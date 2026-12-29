@@ -55,8 +55,7 @@ body.editing #svgView [data-c] { cursor: move; } body.editing #svgView [data-c]:
 .job small { color: var(--muted); font-size: 12px; } .job.error small { color: var(--err); } .job .progress { grid-column: 1 / -1; margin: 5px 0 2px; }
 
 /* Anpassen */
-#tuneBody { flex: 1; min-height: 0; overflow: auto; padding: 4px 20px 32px; width: 100%; max-width: 720px; margin: 0 auto; }
 .tunelist { margin: 10px 0 14px; } .tunerow { display: flex; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid var(--line); } .tunerow > span { flex: 1; }
 .tunerow .key { min-width: 120px; } .tunerow.snip2 { display: grid; grid-template-columns: 1fr 26px; padding: 10px 0; }
 .tunerow textarea { grid-column: 1 / -1; padding: 9px 11px; border: 1px solid var(--line2); border-radius: 7px; background: var(--code-bg); color: var(--ink); font: 12px/1.55 var(--mono); resize: vertical; }
-#tuneBody .acts { display: flex; gap: 8px; }
+.tunebox .acts { display: flex; gap: 8px; }

@@ -686,8 +686,7 @@ window.NodeEditor = (() => {
       return;
     }
     const src = getCode();
-    if (src.includes("\n" + MARK)) openCode(src, true);
-    else if (await confirmDiscard()) startNew();
+    if (src.includes("\n" + MARK)) openCode(src, true);              // ohne Bausteine bleibt es beim Code, siehe Werke.nodes()
   }
   function markLine(line) {                                          // Laufzeitfehler beim verursachenden Baustein zeigen
     if (!active || !cat) return;
