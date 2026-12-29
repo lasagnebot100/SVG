@@ -230,7 +230,11 @@ body.no-console .consolebox { height: auto; } body.no-console :is(#console, #spl
 #tlBpm { width: 70px; height: 30px; }
 .beatdot { width: 12px; height: 12px; border-radius: 50%; background: var(--line2); flex: none; margin: 0 4px; }
 .beatdot.hit { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); }
-.status { flex: none; height: 26px; padding: 0 12px; display: flex; align-items: center; gap: 18px; overflow: hidden; white-space: nowrap; border-top: 1px solid var(--line);
+.statusbar { flex: none; height: 26px; display: flex; border-top: 1px solid var(--line); }
+#version { flex: none; padding: 0 12px; border: 0; background: none; color: var(--muted); font: 12px var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; }
+#version:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+#version.new::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent); }
+.status { flex: 1; min-width: 0; padding: 0 12px; display: flex; align-items: center; gap: 18px; overflow: hidden; white-space: nowrap;
   font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .status b { color: var(--ink); font-weight: 500; margin-left: 2px; }
 
@@ -325,6 +329,14 @@ body.midi-learn .field[data-param] { outline: 1px dashed var(--mark); outline-of
 dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px; width: min(420px, calc(100vw - 32px)); background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
 dialog[open] { animation: menu .18s var(--ease); transform-origin: center; } dialog::backdrop { background: rgba(15, 17, 20, .45); animation: fade .18s; } @keyframes fade { from { opacity: 0; } }
 dialog h2 { margin: 0 0 6px; font: 600 17px/1.3 var(--sans); } dialog p { margin: 0 0 14px; color: var(--muted); } dialog input { width: 100%; }
+#news { width: min(680px, calc(100vw - 32px)); height: min(720px, calc(100dvh - 48px)); padding: 0; overflow: hidden; } #news[open] { display: flex; flex-direction: column; }
+#news header { display: flex; align-items: center; padding: 14px 12px 14px 20px; border-bottom: 1px solid var(--line); } #news h2 { flex: 1; margin: 0; }
+#news .list { flex: 1; overflow-y: auto; padding: 0 20px 20px; }
+#news details { border-bottom: 1px solid var(--line); } #news details:last-child { border: 0; }
+#news summary { display: grid; grid-template-columns: 58px 1fr auto; gap: 8px; align-items: baseline; padding: 12px 0; cursor: pointer; list-style: none; } #news summary::-webkit-details-marker { display: none; }
+#news summary b { font-variant-numeric: tabular-nums; } #news summary small { color: var(--muted); } #news summary:hover span { text-decoration: underline; text-underline-offset: 3px; }
+#news details[open] > summary span { font-weight: 600; } #news h3 { margin: 4px 0 6px 66px; font: 600 13px var(--sans); }
+#news ul { margin: 0 0 14px 66px; padding: 0; list-style: none; max-width: 62ch; } #news li { margin-bottom: 7px; color: var(--muted); } #news li b { color: var(--ink); font-weight: 600; }
 dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 #palette { padding: 0; width: min(620px, calc(100vw - 32px)); margin-top: 12vh; overflow: hidden; }
 #palette .srch { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
@@ -404,7 +416,7 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1
   body { height: 100dvh; }
   .top { gap: 2px; padding: 0 6px 0 10px; } .top .lbl, #palBtn, #fileBtn .filename, .top .chev { display: none; } .top .btn { width: 40px; height: 40px; padding: 0; }
   main, body.nodes main, body.no-editor main, body.no-side main, body.nodes.no-side main, body.no-editor.no-side main { display: flex; flex-direction: column; }
-  .stage-col { order: -1; flex: 0 0 47%; } .stage { --r: 0px; } .ruler, .stagetools, #stage .zoom, .status { display: none; }
+  .stage-col { order: -1; flex: 0 0 47%; } .stage { --r: 0px; } .ruler, .stagetools, #stage .zoom, .statusbar { display: none; } #news summary { grid-template-columns: 50px 1fr; } #news summary small { grid-column: 2; } #news :is(ul, h3) { margin-left: 0; }
   .busy { top: 0; left: 0; } #stageErr { left: 12px; top: 12px; }
   .dock { padding: 6px; gap: 6px; flex-wrap: nowrap; } .dock .lab, .dock .lbl { display: none; } .dock .btn.icon, .dock .btn { width: 40px; height: 38px; padding: 0; }
   .timeline { overflow-x: auto; flex-wrap: nowrap; padding: 6px 8px; } .timeline > * { flex-shrink: 0; } .scrub { flex: 1 0 110px; }

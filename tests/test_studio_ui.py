@@ -11,7 +11,7 @@ from fnmatch import fnmatch
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from plotart import web
+from plotart import bridge, changelog, web
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "plotart" / "static"
@@ -81,6 +81,11 @@ class Consistency(unittest.TestCase):
         used = set(re.findall(r'(?<![\w.])\$\("([\w-]+)"\)', html + text("machines.js")))
         self.assertEqual(used - set(ids), set())
 
+    def test_no_function_is_defined_twice(self):
+        """Classic scripts share one namespace: a second definition silently replaces the first."""
+        names = re.findall(r"^(?:async )?function (\w+)", text("studio.html") + "\n" + text("machines.js"), re.M)
+        self.assertEqual({n for n in names if names.count(n) > 1}, set())
+
     def test_machines_start_only_after_a_confirmation(self):
         js = text("machines.js")
         self.assertEqual(js.count('"plot_start"'), 1)
@@ -102,6 +107,50 @@ class Consistency(unittest.TestCase):
                 self.assertTrue(any(fnmatch(rel, p) for p in patterns), rel)
 
 
+class News(unittest.TestCase):
+    """„Was ist neu“: one source for Studio, GitHub and version number."""
+
+    def test_newest_entry_is_the_installed_version(self):
+        import plotart
+        r = bridge.dispatch("changelog", {})
+        self.assertEqual(r["version"], plotart.__version__)
+        self.assertEqual(r["releases"][0]["version"], plotart.__version__)
+        numbers = [tuple(map(int, v["version"].split("."))) for v in r["releases"]]
+        self.assertEqual(numbers, sorted(set(numbers), reverse=True))
+        for v in r["releases"]:
+            self.assertTrue(v["groups"] and all(g["items"] for g in v["groups"]), v["version"])
+
+    def test_waiting_notes_can_be_read(self):
+        for path in (ROOT / "docs/neu").glob("*.md"):
+            if path.name != "LIESMICH.md":
+                self.assertTrue(changelog.read_items(path.read_text(encoding="utf-8"), path.name), path.name)
+
+    def test_release_collects_the_notes(self):
+        import datetime
+        import shutil
+        sys.path.insert(0, str(ROOT / "tools"))
+        self.addCleanup(sys.path.remove, str(ROOT / "tools"))
+        import release
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "plotart").mkdir()
+            (root / "docs/neu").mkdir(parents=True)
+            for name in ("CHANGELOG.md", "__init__.py"):
+                shutil.copy(ROOT / "plotart" / name, root / "plotart" / name)
+            with self.assertRaises(SystemExit):                      # nothing described yet
+                release.release("99.0.0", "Test", root)
+            (root / "docs/neu/a.md").write_text("### Behoben\n- **A:** geht\n", encoding="utf-8")
+            (root / "docs/neu/b.md").write_text("### Neu\n- **B:** „neu“\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):                      # not higher than the last one
+                release.release("1.0.0", "Test", root)
+            release.release("99.0.0", "Test", root, datetime.date(2027, 1, 5))
+            top = changelog.releases((root / "plotart/CHANGELOG.md").read_text(encoding="utf-8"))[0]
+            self.assertEqual((top["version"], top["title"], top["date"]), ("99.0.0", "Test", "5. Jänner 2027"))
+            self.assertEqual([g["kind"] for g in top["groups"]], ["Neu", "Behoben"])
+            self.assertIn('__version__ = "99.0.0"', (root / "plotart/__init__.py").read_text(encoding="utf-8"))
+            self.assertEqual(list((root / "docs/neu").glob("*.md")), [])
+
+
 class WebBuild(unittest.TestCase):
     def test_browser_version_has_the_ui_files(self):
         sys.path.insert(0, str(ROOT / "tools"))
@@ -112,6 +161,7 @@ class WebBuild(unittest.TestCase):
             build_web.build(out, "https://example.invalid/")
             for name in ("studio.css", "ui.js", "machines.js", "icons.svg", "LIZENZEN.txt", "thumbs/01_erste_schritte.webp"):
                 self.assertTrue((out / name).is_file(), name)
+            self.assertIn("plotart/CHANGELOG.md", build_web.python_files())
             self.assertEqual(len(list((out / "fonts").glob("*.woff2"))), 3)
 
 

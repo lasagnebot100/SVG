@@ -368,6 +368,12 @@ def export_capabilities(req: dict) -> dict:
     return {"formats": FORMATS, "available": capabilities()}
 
 
+def changelog_response(req: dict) -> dict:
+    """„Was ist neu“: the installed version and everything from CHANGELOG.md."""
+    from . import __version__, changelog
+    return {"version": __version__, "releases": changelog.releases()}
+
+
 COMMANDS = {
     "schema": lambda req: schema(),
     "render": render_response,
@@ -390,6 +396,7 @@ COMMANDS = {
     "viewer_html": viewer_html,
     "embed_package": embed_package,
     "export_capabilities": export_capabilities,
+    "changelog": changelog_response,
     "plot_options": plot_options,
     "sketch_plot": sketch_plot,
     "sketch_laser": sketch_laser,
