@@ -253,7 +253,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Syphon (macOS) – fehlt noch, ohne Mac nicht testbar
 - ⬜ Spout unter Python 3.14 – sobald es SpoutGL-Pakete dafür gibt
 
-## 🔄 F – Neue Eingaben (Version 1.30.0, Beispiele 163–166)
+## 🔄 F – Neue Eingaben (nächste Version, Beispiele 163–166)
 
 - ✅ Webcam als Bildquelle, live, mit Bewegungserkennung
 - ⬜ Körper- und Hand-Tracking
@@ -267,7 +267,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ CNC (G-Code)
 - ✅ 3D-Druck (STL aus 3D-Formen, Reliefs und Lithophanien)
 
-## ✅ H – Lernen im Studio (Version 1.30.0, Modul `plotart/course.py`)
+## ✅ H – Lernen im Studio (nächste Version, Modul `plotart/course.py`)
 
 - ✅ Eingebauter Kurs: 15 Lektionen mit Aufgaben, die das Studio überprüft
 
@@ -279,7 +279,7 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Zoomen und Verschieben, Lineale, Regler-Werte eintippen, Fehler über dem Bild
 - ⬜ Test auf dem Rechner und dem iPad des Nutzers
 
-## ✅ XXIII – Alltag im Studio (Version 1.30.0, Beispiele 163–169)
+## ✅ XXIII – Alltag im Studio (nächste Version, Beispiele 163–169)
 
 - ✅ Rückgängig für Regler und Seed, Verlauf der letzten Bilder
 - ✅ PNG und SVG mit Code, Seed und Reglern wieder öffnen (abschaltbar)
