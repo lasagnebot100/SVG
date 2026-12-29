@@ -364,14 +364,12 @@ window.Werkbank = (() => {
   function drawSelection(call, box) {
     const first = shapesOf(call.id)[0];
     if (!first) { editor.sel = null; drawEditBar(); return; }
-    const s = sheetRect(), frame = el('<div class="frame"></div>');
-    let r = null;
-    for (const e of shapesOf(call.id).slice(0, 400)) {
-      const b = e.getBoundingClientRect();
-      r = r ? { left: Math.min(r.left, b.left), top: Math.min(r.top, b.top), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom) }
-            : { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+    const s = sheetRect(), frame = el(`<svg class="frame" viewBox="0 0 ${s.width} ${s.height}" preserveAspectRatio="none"></svg>`);
+    for (const e of shapesOf(call.id).slice(0, 200)) {      // Rahmen je Form, gedreht wie die Form selbst
+      const b = e.getBBox(), m = e.getScreenCTM(), points = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => {
+        const p = new DOMPoint(b.x + u * b.width, b.y + v * b.height).matrixTransform(m); return `${p.x - s.left},${p.y - s.top}`; }).join(" ");
+      for (const c of ["halo", "edge"]) { const q = document.createElementNS("http://www.w3.org/2000/svg", "polygon"); q.setAttribute("class", c); q.setAttribute("points", points); frame.appendChild(q); }
     }
-    frame.style.cssText = `left:${100 * (r.left - s.left) / s.width}%;top:${100 * (r.top - s.top) / s.height}%;width:${100 * (r.right - r.left) / s.width}%;height:${100 * (r.bottom - r.top) / s.height}%`;
     box.appendChild(frame);
     const m = first.getScreenCTM(), at = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(m); return `left:${100 * (p.x - s.left) / s.width}%;top:${100 * (p.y - s.top) / s.height}%`; };
     if (call.points.length > 1) call.points.forEach(([x, y], i) => {

@@ -24,7 +24,7 @@ body.editing #svgView [data-c] { cursor: move; } body.editing #svgView [data-c]:
 .grip.small { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; } .grip.square { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 3px; cursor: nwse-resize; }
 .grip span { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 2px 7px; border-radius: 5px; background: #1f2226; color: #fff; font: 500 11.5px var(--sans); white-space: nowrap; opacity: 0; transition: opacity .12s; pointer-events: none; }
 .grip:is(:hover, :focus-visible, .on) span { opacity: 1; }
-.frame { position: absolute; outline: 1.5px solid #1f2226; box-shadow: 0 0 0 3px rgba(255, 255, 255, .75); }
+.frame polygon { fill: none; vector-effect: non-scaling-stroke; } .frame .halo { stroke: rgba(255, 255, 255, .8); stroke-width: 4; } .frame .edge { stroke: #1f2226; stroke-width: 1.5; }
 #editLayer.moving > * { visibility: hidden; }
 
 /* Zahlen im Code */
