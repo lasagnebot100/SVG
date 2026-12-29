@@ -325,12 +325,25 @@ def listen(stream, stop, broadcast):
     stop()
 
 
+def private_stdin():
+    """Keep the line to plotart.exe for this process alone; children get an empty stdin.
+
+    Windows would hang otherwise: a new process looks at its stdin first, and that waits as long as the
+    thread in listen() is reading from the same pipe. No sketch would ever run.
+    """
+    own = os.fdopen(os.dup(0), encoding="utf-8")
+    null = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(null, 0)
+    os.close(null)
+    return own
+
+
 def main():
     os.environ["PLOTART_APP"] = "1"
     os.environ.setdefault("PLOTART_OUTPUT", str(output_dir()))        # read when plotart.web is imported
-    if hasattr(sys.stdin, "reconfigure"):
-        sys.stdin.reconfigure(encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    window = private_stdin()
     use_packages()
     from .web import Handler, serve
     folder = sketch_dir()
@@ -338,7 +351,7 @@ def main():
 
     def ready(url, stop):
         print(json.dumps({"plotart": "ready", "url": url}), flush=True)
-        threading.Thread(target=listen, args=(sys.stdin, stop, Handler.broadcast), daemon=True).start()
+        threading.Thread(target=listen, args=(window, stop, Handler.broadcast), daemon=True).start()
     serve(port=free_port(), open_browser=False, sketch_dir=folder, on_ready=ready)
 
 

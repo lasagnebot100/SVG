@@ -141,8 +141,9 @@ class Program(Case):
                 return json.load(r)
         except urllib.error.HTTPError as exc:
             with exc:
-                self.assertFalse(ok, exc)
-                return json.load(exc)
+                answer = json.load(exc)
+                self.assertFalse(ok, answer)
+                return answer
 
     def tell(self, line):
         self.p.stdin.write(line + "\n")
