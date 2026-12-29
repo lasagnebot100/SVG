@@ -27,6 +27,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Andere Programme:** Zeichnungen in Inkscape, Illustrator, Affinity oder Figma bearbeiten und zurückholen; Ableton Live und Max, Unity, Unreal und Godot, VS Code, Arduino, ESP32 und LED-Streifen anbinden
 - **TouchDesigner & OSC:** Studio per OSC fernsteuern, `osc()`/`osc_send()` in Skizzen, Skizzen als Live-Textur in einem Script TOP
 - **Hydra, OpenSCAD und openFrameworks im Studio:** Live-Visuals, 3D-Modelle mit Reglern und STL-Export, C++-Programme; dazu alle **Processing-Bibliotheken** per Klick und Ton, Physik und Spielfiguren für p5.js
+- **TypeScript und Three.js im Studio:** Zeichnen mit Typprüfung und deutschen Fehlermeldungen, 3D-Szenen mit Reglern, die sich als Zeichnung für den Plotter, als 3D-Modell oder als Web-Seite speichern lassen; alles ohne Internet
 - **p5.js, Processing, R und Kotlin im Studio:** Kotlin-Programme mit [gȧrt](https://github.com/igr/gart) und Skia; R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
 - **Live & VJ:** Live-Coding ohne Neustart (der Zustand bleibt), Takt mit `bpm`/`beat`/`on_beat()` aus Tap-Tempo oder Ableton Link, Ausgabefenster für den Beamer, Video live per NDI oder Spout an OBS, Resolume und TouchDesigner
 - **Einbetten in Websites und React:** Werk als iframe-Schnipsel oder als Komponente `<PlotartWerk>`, dazu ein Startprojekt mit React Three Fiber
@@ -34,6 +35,8 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **p5.js/py5-kompatibel:** camelCase-Namen (`noFill()`, `strokeWeight()`, `createCanvas(…, WEBGL)`, `frameCount` …), shapely-Geometrie und Schraffur eingebaut
 - **GPU-Shader:** GLSL-Fragment-Shader im Shadertoy-Stil als Bildebene oder Nachbearbeitung (`shader_image()`, `apply_shader()`), am Computer über moderngl, im Browser über WebGL2
 - **GPU-Partikel:** Millionen Teilchen und beleuchtete 3D-Fraktale über WebGPU (`create_gpu_particles()`, `draw_fractal_cloud()`), ohne Grafikkarte mit weniger Teilchen am Prozessor
+- **Welten, die sich selbst bauen:** eine Galaxie zum Durchfliegen, Hafenstädte für den Stiftplotter, Gelände mit echten Flussläufen, Planeten, Höhlen und Verliese
+- **Zellautomaten:** 13 Regeln mit Namen und jede eigene als Text, fallender Sand mit zehn Stoffen, Schneekristalle, Sandhaufen, Körper in 3D
 - **Algorithmen-Baukasten:**
   - Wachstum: Differential Growth, DLA, Space Colonization
   - Simulation: Verlet-Physik, Schwärme, zelluläre Automaten, Reaktion-Diffusion
@@ -69,7 +72,18 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Plotter, Laser und 3D-Druck:** AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
+## Windows-App
+
+Das Studio als eigenes Programm, ohne Python und ohne PowerShell: `plotart-setup.exe` von der [neuesten Version](https://github.com/lasagnebot100/SVG/releases/latest) laden und öffnen. Anleitung, Hinweise zur Windows-Warnung und Testliste: [docs/windows-app.md](docs/windows-app.md).
+
+- **Deine Dateien:** Skizzen und Exporte liegen unter `Dokumente\plotart`. Der Skizzen-Ordner lässt sich im Datei-Menü ändern.
+- **Updates:** Gibt es eine neue Version, erscheint unten rechts ein gelber Knopf. Ein Klick lädt sie, danach startet plotart neu.
+- **Projektdateien** (`.plotart`) öffnen sich per Doppelklick.
+- **Weitere Python-Pakete:** Datei-Menü, „Python-Paket hinzufügen“. Sie bleiben auch nach Updates.
+
 ## Schnellstart
+
+Für macOS, Linux und alle, die mit dem Quelltext arbeiten:
 
 ```bash
 git clone https://github.com/lasagnebot100/SVG.git && cd SVG
@@ -749,6 +763,67 @@ def draw():
 - **Quellen:** [Sequential Impulses, Erin Catto 2006](https://box2d.org/files/ErinCatto_SequentialImpulses_GDC2006.pdf) · [Advanced Character Physics, Thomas Jakobsen 2001](https://gamedeveloper.com/programming/advanced-character-physics) · [OKLab, Björn Ottosson](https://bottosson.github.io/posts/oklab/) · [Geomerative](https://github.com/rikrd/geomerative) · [HYPE](https://github.com/hype/HYPE_Processing)
 - **Beispiele:** Skizzen 157–162.
 
+## Galaxien, Städte & Welten
+
+| Funktion | Was entsteht |
+|---|---|
+| `create_galaxy(n, arms, …)` · `draw_galaxy(g)` | Spiralgalaxie mit Millionen Sternen, Staub und Nebeln; am Prozessor weniger Sterne (braucht numpy) |
+| `galaxy_control(g)` | hindurchfliegen mit Maus und Tastatur, Doppelklick fliegt zu einem Stern |
+| `g.camera(abstand, neigung, winkel)` · `g.turn(dt)` · `g.stars(n, w, h)` | Kamera, Zeit, einzelne Sterne als Punkte für den Plotter |
+| `City(größe, stil, height, harbour, traffic=…)` · `.view(w, h, angle, pitch, zoom)` | Stadt mit Häusern, Türmen, Kränen, Schiffen, Autos und Straßenbäumen; `zoom` ab 2.3 füllt das Blatt; Stile `"raster"`, `"gewachsen"`, `"stern"` |
+| `Terrain(cols, rows, art)` · `.image()` · `.rivers()` · `.height` | Gelände, in das Regen Täler schneidet: `"gebirge"`, `"insel"`, `"inseln"`, `"huegel"`, `"schlucht"` (numpy) |
+| `planet_image(größe, art, seed=…)` | Planet mit Wolken, Lufthülle und Ringen: `"erde"`, `"wueste"`, `"eis"`, `"lava"`, `"gas"`, `"fremd"` (numpy) |
+| `caves(cols, rows)` · `dungeon(cols, rows)` | Höhlen und Verliese, in denen jeder Raum erreichbar ist |
+| `cell_outline(raster, zelle)` | Umriss gefüllter Zellen als saubere Linienzüge |
+
+```python
+size("A3", landscape=True)
+no_fill()
+stadt = City(30, "gewachsen", harbour=0.35)
+for teil in stadt.view(width, height, angle=0.7):
+    fill("white") if teil.closed else no_fill()      # weiße Flächen verdecken, was dahinter liegt
+    stroke("#d1495b" if teil.kind == "dach" else "#22333b")
+    begin_shape()
+    for x, y in teil.points:
+        vertex(x, y)
+    end_shape(CLOSE) if teil.closed else end_shape()
+```
+
+- **Galaxie steuern** (im Live-Modus): ziehen = umkreisen, Mausrad = näher, W A S D = fliegen, Leertaste und C = hoch und runter, Q und E = rollen, Umschalttaste = schneller, X = Stern loslassen.
+- **Stadt plotten:** `plotart sketch 272 --plotter --hidden-lines` entfernt verdeckte Linien und legt für jede Stiftfarbe eine Ebene an. Der Regler „Ausschnitt“ wechselt zwischen ganzer Insel und blattfüllender Ansicht.
+- **Gehaltene Tasten** in eigenen Skizzen: `if key_is_down("w"):`
+- **Vorbilder:** [Galaxcelerate](https://chrisbenjaminsen.com/labs/galaxcelerate) und [Plotropolis](https://plotropolis.app). Nur die Idee stammt von dort, Code und Gestaltung sind eigenständig.
+- **Quellen:** [Dichtewellen, Lin & Shu 1964](https://doi.org/10.1086/147955) · [Binäre Raumteilung, Fuchs, Kedem & Naylor 1980](https://doi.org/10.1145/965105.807481) · [Flusserosion, Braun & Willett 2013](https://doi.org/10.1016/j.geomorph.2012.10.008) · [Gelände aus Hebung und Erosion, Cordonnier et al. 2016](https://doi.org/10.1111/cgf.12820) · [Priority-Flood, Barnes et al. 2014](https://doi.org/10.1016/j.cageo.2013.04.024)
+- **Beispiele:** Skizzen 270–279.
+
+## Zellautomaten
+
+| Funktion | Was entsteht |
+|---|---|
+| `Automaton(cols, rows, regel)` · `.step()` · `.field()` · `.paint(x, y)` | 13 Regeln mit Namen (`automaton_rules()`), z. B. `"spiralen"`, `"kaefer"`, `"waldbrand"`, `"chemie"` |
+| `FallingSand(cols, rows)` · `.paint(x, y, r, stoff)` · `.rect()` · `.image()` | Sand rieselt, Wasser fließt, Holz brennt, Pflanzen wachsen, Lava erstarrt |
+| `Snowflake(größe, vapor, add)` · `.crystals(größe)` | Schneekristalle; `vapor` ist die Feuchte rundherum, `add` der Nachschub je Schritt |
+| `sandpile(n, körner)` | Sandhaufen, der bei vier Körnern umkippt, mit überraschend feinem Muster |
+| `Automaton3D(n, regel)` · `.mesh(größe)` | Korallen, Kristalle und Tempel im Raum, gezeichnet mit `mesh(*a.mesh(300))` |
+| `voxel_mesh(würfel, größe, farben)` | Oberfläche eigener Würfelfelder |
+
+```python
+size(800, 800)
+animation(frames=400)
+a = Automaton(200, 200, "spiralen")            # oder eine eigene Regel: "B2/S/C3"
+
+def draw():
+    a.step()
+    image(colorize(a.field(), palette("sonnenuntergang")), 0, 0, width, height, smooth=False)
+```
+
+- **Eigene Regeln als Text:**
+  - `B2/S345/C4`: Geburt bei 2 Nachbarn, Überleben bei 3 bis 5, vier Zustände
+  - `R3/T5/C8/M`: Zustände im Kreis, Reichweite 3, Schwelle 5, acht Zustände
+  - `R5/B34-45/S34-58`: großer Umkreis mit Bereichen
+- **Quellen:** [Regelsammlung von Mirek Wójtowicz](http://www.mirekw.com/ca/ca_rules.html) · [Larger than Life, Evans 2001](https://doi.org/10.46298/dmtcs.2296) · [Schneekristalle, Reiter 2005](https://doi.org/10.1016/j.chaos.2004.06.071) · [Sandhaufen, Bak, Tang & Wiesenfeld 1987](https://doi.org/10.1103/PhysRevLett.59.381)
+- **Beispiele:** Skizzen 280–284.
+
 ## Shader (GPU)
 
 Ein Fragment-Shader rechnet **jedes Pixel gleichzeitig auf der Grafikkarte**. Damit sind Effekte in Echtzeit möglich, die Form für Form zu langsam wären: fließende Farbfelder, Fraktale, Verzerrungen, Rückkopplung.
@@ -892,6 +967,46 @@ fill_lines(circle_shape(100, 100, 60), "spirale", 1.5)             # schraffur, 
 | `stroke_text_paths(…)` · `stroke_fonts()` | nur die Linien · Namen der zehn Schriften |
 | `fill_lines(form, style, spacing, angle, inset)` | Form mit Strichen füllen, Löcher bleiben frei; „konturen“ braucht shapely |
 
+**Linienstile:** Alle Funktionen geben Punktlisten zurück, eine je Strich, zum Zeichnen mit `polyline()`.
+
+| Funktion | Was |
+|---|---|
+| `line_band(weg, breite, linien, closed)` | Band aus parallelen Linien, das sich in jeder Kehre um einen Punkt dreht |
+| `loop_path(spalten, zeilen)` | geschlossener Zufallsweg durch alle Felder eines Rasters, z. B. für `line_band()` |
+| `cloth_lines(w, h, lines, depth, size, drift)` | Faltenwurf; gleicher `seed` und je Stift etwas mehr `drift` lassen den Stoff schillern |
+| `bow_hatch(form, (oben, unten), bend, angle)` | gebogene Schraffur, zu einem Zickzack verbunden; `form` ist eine Punktliste oder eine Funktion, etwa die Helligkeit eines Bilds |
+| `multi_truchet(spalten, zeilen, cell, levels, lines, split, caps)` | Truchet-Bögen in mehreren Größen mit gleichem Linienabstand |
+| `nest_polygon(form, abstand, spiral)` | Vieleck, das sich nach innen wiederholt, auf Wunsch in einem Strich |
+| `clip_lines(linien, form, "innen")` | Linien an einer Form abschneiden, `"aussen"` spart die Form aus |
+| `pen_colors("stabilo-88", 6)` · `pen_sets()` | ungefähre Farben eines Stift-Sets · Namen der Sets |
+
+```python
+size("A5")
+no_fill()
+blend_mode(MULTIPLY)                                               # Farben mischen sich wie Tinte
+for i, farbe in enumerate(["#33bfc9", "#a04cc0", "#2f2aa0"]):
+    stroke(farbe)
+    for linie in cloth_lines(width, height, 120, 1.2, 0.2, seed=7, drift=i * 0.04):
+        polyline(linie)
+```
+
+**Beispiele:** 180–182 und 250–260. Mehrstufige Truchet-Muster stammen von [Christopher Carlson (Bridges 2018)](https://archive.bridgesmathart.org/2018/bridges2018-39.html), hier mit eigener Geometrie aus Viertelkreisen.
+
+**Für echte Stifte:** im Studio im Fenster „Zeichnen“ oder auf der Kommandozeile:
+
+```bash
+python3 -m plotart plot --stiftsets                                          # bekannte Stifte
+python3 -m plotart plot 259 --stiftset stabilo-88 --vorschau karte.html      # Mischkarte für deine Stifte
+python3 -m plotart plot 252 --stiftset stabilo-88 --hell-zuerst --passkreuze
+python3 -m plotart plot 252 --stifte 2,3 --ab-linie 120                      # nach einem Stopp weiterzeichnen
+```
+
+- **`--hell-zuerst`** beginnt mit dem hellsten Stift, damit keine Spitze dunkle Tinte aufnimmt.
+- **`--passkreuze`** zeichnet mit jedem Stift Kreuze in die Ecken. Liegen sie übereinander, sitzt der Stift richtig.
+- **`--durchgaenge 2`** zeichnet jede Linie hin und zurück. Das deckt bei Gelstiften gleichmäßiger ([Evil Mad Scientist](https://wiki.evilmadscientist.com/Pens_for_AxiDraw)).
+- **Papier-Warnung:** Liegen an einer Stelle mehr als drei volle Schichten Tinte, sagt plotart, wo. Die Grenze ist ein Erfahrungswert, kein Messwert.
+- **Stiftbreiten:** [STABILO point 88](https://www.stabilo.com/uk/products/writing/fineliners-felt-tip-pens/stabilo-point-88) · [Pigma Micron](https://www.jetpens.com/blog/Sakura-Pigma-Micron-Pens-A-Comprehensive-Guide/pt/932) · [Pilot G2 und POSCA](https://www.austingallery.org/blog/best-pens-for-pen-plotters-2026). Die Farben der Sets sind nach Augenmaß gewählt.
+
 Die Schriften beruhen auf den **Hershey Fonts** (A. V. Hershey, U.S. National Bureau of Standards; Format von James Hurt, Cognition, Inc.).
 
 **Dateien für andere Maschinen:**
@@ -987,9 +1102,9 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 
 - **Beispiele:** 60 (Visuals im Takt), 61 (Live-Coding: der Zustand bleibt).
 
-## Andere Sprachen im Studio: p5.js, Processing, R, Kotlin, Hydra, OpenSCAD und openFrameworks
+## Andere Sprachen im Studio: p5.js, TypeScript, Three.js, Processing, R, Kotlin, Hydra, OpenSCAD und openFrameworks
 
-Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**, **Kotlin**, **Hydra**, **OpenSCAD**, **openFrameworks**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`, `.kt`, `.hydra.js`, `.scad`, `.cpp`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele“ stehen passende Beispiele.
+Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**, **Kotlin**, **Hydra**, **OpenSCAD**, **openFrameworks**, **TypeScript**, **Three.js**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`, `.kt`, `.hydra.js`, `.scad`, `.cpp`, `.ts`, `.three.js`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele“ stehen passende Beispiele.
 
 ### p5.js
 
@@ -1014,6 +1129,38 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 
 - **Andere Bibliothek:** Zeile `// @lib https://cdn.jsdelivr.net/npm/…` an den Anfang schreiben. Der Code läuft wie der Sketch abgeschirmt.
 - **Nicht dabei:** p5play (eigene Lizenz) und p5.collide2D (nur nichtkommerziell). Dafür gibt es die Spielfiguren.
+
+### TypeScript
+
+[TypeScript](https://www.typescriptlang.org) ist JavaScript mit Typen. Tippfehler und falsche Werte fallen auf, bevor sie im Bild landen.
+
+- **Zeichnen wie mit p5.js:** `createCanvas()`, `circle()`, `random()` und die Erweiterungen von p5.js, dazu Typen wie `p5.Vector` und `p5.Image`. Mit `import * as THREE from "three"` wird daraus eine 3D-Skizze.
+- **Prüfung:** Das Studio übersetzt den Code sofort und prüft danach die Typen. Hinweise stehen auf Deutsch mit Zeilennummer in der Konsole, das Bild läuft trotzdem. `// @strict` am Anfang schaltet die strenge Prüfung ein.
+- **Vorschläge:** Strg+Leertaste zeigt passende Befehle, auch in p5.js und Three.js.
+- **Regler, Seed, PNG, Video** wie bei p5.js. **Als Web-Seite speichern** schreibt eine einzige HTML-Datei, die ohne Studio und ohne Internet läuft.
+- **Eine Datei je Skizze.** Pakete von außen gehen mit voller Adresse: `import x from "https://esm.sh/…"` (braucht Internet).
+- **Fassung:** TypeScript 6.0. Neuere Fassungen (ab 7) sind Programme für den Computer und laufen nicht im Browser.
+
+### Three.js
+
+[Three.js](https://threejs.org) zeichnet 3D-Szenen mit Kamera, Licht und Material. Fassung 0.188 ist samt den meisten [Zusätzen](https://threejs.org/docs/#examples/en/controls/OrbitControls) mitgeliefert und braucht kein Internet.
+
+```js
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const { width, height } = plotart.size(1080, 1350);       // Bildgröße in Pixeln
+```
+
+- **Beispiele aus dem Netz** laufen meist unverändert, auch mit `window.innerWidth` und Adressen von unpkg oder jsDelivr: Das Studio nimmt dafür das mitgelieferte Three.js.
+- **Regler:** `plotart.param()` in der Bildschleife wirkt sofort, sonst startet die Szene neu. Der **Seed** gilt für `Math.random()`, auch innerhalb von Three.js.
+- **Maus:** mit `OrbitControls` drehen und zoomen.
+- **Bilder und Modelle** aus dem Bereich „Daten“: `new THREE.TextureLoader().load("foto.jpg")`, `new GLTFLoader().load("figur.glb", …)`.
+- **Nach plotart** übernimmt die Ansicht der Kamera als Python-Skizze. Verdeckte Flächen fallen weg, aus Kanten werden Linien für Plotter, SVG und Druck. Dabei sind Flächen (`Mesh`, `InstancedMesh`), nicht aber Linien, Punkte, Schatten und Verformungen aus eigenen Shadern.
+- **Export:** PNG, WebM-Video, **GLB** (zum Beispiel für Blender), **STL** (längste Seite 80 mm) und Web-Seite.
+- **Nicht dabei:** `three/webgpu`, TSL und Zusätze mit WebAssembly (Draco, Basis, Physik).
+
+Neue Fassungen von Three.js und TypeScript packt `tools/build_ts_vendor.mjs`, die Anleitung steht am Anfang der Datei.
 
 ### Hydra
 
@@ -1231,11 +1378,13 @@ python3 -m plotart sketch 14 --blend spuren.blend --render frames/bild_####.png 
 | **3D** | `box()` · `sphere()` · `torus()` · `cylinder()` · `cone()` · `plane()` · `mesh()` · `metaballs()` · `isosurface()` · `lathe()` · `polyhedron()` · `conway()` · `geodesic()` · `minimal_surface()` · `extrude_faces()` · `subdivide_mesh()` · `smooth_mesh()` · `lattice()` · `mesh_edges()` · `surface_lines()` · `surface_points()` · `line3d()` · `rotate_x/y/z()` · `camera()` · `perspective()` · `ortho()` · `lights()` · `directional_light()` · `point_light()` · `orbit_control()` |
 | **Wachstum** | `DifferentialGrowth()` · `differential_growth()` · `DLA()` · `dla()` · `SpaceColonization()` · `space_colonization()` · `Lightning()` · `SurfaceGrowth()` · `EdenGrowth()` · `tendrils()` |
 | **Simulation** | `Physics()` · `Flock()` · `elementary_ca()` · `Life()` · `reaction_diffusion()` · `Physarum()` · `ParticleLife()` · `PrimordialParticles()` · `Lenia()` · `Fluid()` · `SoftBodies()` · `Turmite()` · `Chain()` · `PhaseSeparation()` · `SmoothLife()` · `RigidWorld()` · `Physics3D()` |
+| **Zellautomaten** | `Automaton()` · `automaton_rules()` · `FallingSand()` · `Snowflake()` · `sandpile()` · `Automaton3D()` · `voxel_mesh()` |
+| **Welten** | `City()` · `Terrain()` · `planet_image()` · `caves()` · `dungeon()` · `cell_outline()` |
 | **Muster** | `wave_function_collapse()` · `tile_paths()` · `truchet()` · `join_paths()` · `delaunay()` · `delaunay_edges()` · `tsp_path()` · `contours()` · `contour_lines()` · `streamlines()` · `lsystem()` · `turtle()` · `circle_packing()` · `tiling()` · `star_pattern()` · `wallpaper()` · `chladni()` · `ChladniSand()` · `wave_lines()` · `rect_tiling()` · `grid_worms()` · `weave()` · `thread_colors()` · `sashiko()` · `brick_layout()` · `circuit_board()` · `percolation()` |
 | **Glitch & Bild** | `pixel_sort()` · `channel_shift()` · `slice_shift()` · `SlitScan()` · `stipple()` · `engrave()` · `halftone()` · `ascii_art()` · `rgb_split()` · `dither_colors()` · `hillshade()` · `jpeg_glitch()` · `data_glitch()` · `Datamosh()` · `noise_smear()` |
 | **Shader** | `create_shader(glsl)` · `load_shader("datei.frag")` · `shader_image(sh, …, **uniforms)` · `apply_shader(sh, **uniforms)` · `sh.set_uniform()` |
-| **GPU-Partikel** | `create_gpu_particles()` mit `.curl()` `.attract()` `.swirl()` `.gravity()` `.go_home()` `.clear_forces()` `.step()` · `draw_gpu_particles()` · `create_fractal_form()` · `draw_fractal_cloud()` · `gpu_info()` |
-| **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` · `leds(farben)` |
+| **GPU-Partikel** | `create_gpu_particles()` mit `.curl()` `.attract()` `.swirl()` `.gravity()` `.go_home()` `.clear_forces()` `.step()` · `draw_gpu_particles()` · `create_fractal_form()` · `draw_fractal_cloud()` · `create_galaxy()` · `draw_galaxy()` · `galaxy_control()` · `gpu_info()` |
+| **Ton & Interaktion** | `load_audio()` · `mouse_x`, `mouse_y`, `mouse_is_pressed`, `key` · `key_is_down("w")` · `mouse_pressed()` & Co. · `midi(cc)` · `osc(adresse)` · `osc_send(adresse, …)` · `leds(farben)` |
 
 Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")`, `fill("#1f5fbf", 128)`, `fill("tomato")`, `fill(color("navy").alpha(0.5))`, `fill(verlauf)`. Die vollständige Liste mit Beschreibungen steht im Studio unter **„Hilfe“** (F1).
 
@@ -1428,6 +1577,21 @@ Farben: `fill(200)`, `fill(255, 0, 0)`, `fill(255, 0, 0, 128)`, `fill("#1f5fbf")
 | 241 | Kunstdruck: Linienfeld | feine Linien, im PDF als Vektoren |
 | 242 | Kunstdruck: Farbprobe | leuchtende Farben für Druckvorschau und Farbwarnung |
 | 243 | Kunstdruck: Edition | ruhiges Blatt für Nummer, Unterschrift und Zertifikat |
+| 270 | Galaxie: Durch Millionen Sterne fliegen | `create_galaxy()` und `galaxy_control()`, Steuerung mit Maus und Tastatur |
+| 271 | Galaxie: Sternkarte für den Plotter | tausende Sterne als Punkte, Kreise und Strahlen, drei Stifte |
+| 272 | Stadt: Hafen für den Stiftplotter | `City()` mit Schraffur, eine Ebene je Stift |
+| 273 | Stadt: Hafen bei Tag und Nacht | dieselbe Stadt farbig, mit Fensterlicht und Leuchtschrift |
+| 274 | Stadt: Stadtplan von oben | `City.view()` senkrecht von oben |
+| 275 | Welt: Gelände, das Flüsse geformt haben | `Terrain()` in fünf Landschaften |
+| 276 | Welt: Gebirge in Höhenlinien für den Plotter | Höhenlinien und Flüsse als Linien |
+| 277 | Welt: Erfundene Planeten | `planet_image()` mit Ringen und Monden |
+| 278 | Welt: Höhlensystem | `caves()` und `cell_outline()` |
+| 279 | Welt: Verlies | `dungeon()` mit Räumen, Gängen und Türen |
+| 280 | Automaten: Regel-Zoo | 13 Regeln oder eine eigene als Text |
+| 281 | Automaten: Fallender Sand | zehn Stoffe, mit der Maus streuen |
+| 282 | Automaten: Schneeflocken | `Snowflake()`, jede Flocke mit eigenem Wetter |
+| 283 | Automaten: Gewachsene Körper in 3D | `Automaton3D()` als drehbarer Körper |
+| 284 | Automaten: Sandhaufen | `sandpile()` mit einer oder mehreren Streustellen |
 
 Zu finden in `plotart/sketch/examples/`, im Studio unter „Beispiele“, oder per Kommandozeile, z. B. `python3 -m plotart sketch 06 --png`.
 
@@ -1613,8 +1777,8 @@ plotart/
 │   ├── three.py       3D: Geometrie, Projektion, Licht · export3d.py: glTF/OBJ
 │   ├── audio.py       Ton-Analyse · occlusion.py: verdeckte Linien · geometry2d.py: Schraffur, shapely
 │   ├── shader.py      GPU-Shader: GLSL-Vorbau, moderngl (Desktop), WebGL2 (Browser)
-│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, meshes, emergence, databend, rigid, lettering, compose, patterns, ornament, mathart, material, glitch
-│   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy
+│   ├── algorithms/    Baukasten: growth, simulation, life, physics, organic, motion, analog, layout, textile, engrave, technical, scenery, meshes, emergence, databend, rigid, lettering, compose, patterns, ornament, mathart, material, glitch, automata, city, worlds
+│   ├── gpu.py         GPU-Partikel und Fraktal-Wolken: WebGPU (Desktop und Browser), Ersatz in numpy · galaxy.py: Galaxie
 │   ├── edition.py     Merkmale, Seltenheiten, Metadaten, Galerie · tiles.py: Großformat auf mehreren Blättern
 │   ├── fills.py       Flächen füllen · strokefont.py + hershey.json: Einstrich-Schriften · laser.py, stl.py: Dateien für Maschinen
 │   ├── recipe.py      Code, Seed und Regler in PNG/SVG · palettes.py: eigene Paletten · errors.py: verständliche Fehler
@@ -1662,7 +1826,7 @@ docs/                  To-do-Liste (ROADMAP.md), andere Programme (programme.md)
   - Website-Anbindung
   - KI-Assistent
   - weitere Eingaben (Körper-Tracking, Live-Daten) und Ausgabemaschinen
-  - Desktop-App
+  - Desktop-App für macOS
 
 ## Tests
 

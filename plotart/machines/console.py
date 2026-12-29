@@ -39,7 +39,14 @@ def add_arguments(sp) -> None:
     lay.add_argument("--drehen", choices=["auto", "ja", "nein"], default="auto", help="um 90° drehen (Standard: nur wenn nötig)")
     lay.add_argument("--stifte", metavar="1,3", help="nur diese Stifte")
     pen = sp.add_argument_group("Stift")
-    pen.add_argument("--pen", type=float, default=0.45, metavar="MM", help="Stiftbreite")
+    pen.add_argument("--pen", type=float, metavar="MM", help="Stiftbreite (Standard: 0,45 oder nach --stiftset)")
+    pen.add_argument("--stiftset", metavar="NAME", help="Stiftbreite aus einem Set übernehmen, z. B. stabilo-88")
+    pen.add_argument("--stiftsets", action="store_true", help="alle Stift-Sets anzeigen")
+    pen.add_argument("--set-farben", action="store_true", help="nur die Farben aus --stiftset verwenden")
+    pen.add_argument("--hell-zuerst", action="store_true", help="mit dem hellsten Stift beginnen, damit keine Spitze dunkle Tinte aufnimmt")
+    pen.add_argument("--passkreuze", action="store_true", help="jeder Stift zeichnet Kreuze in die Ecken: So siehst du, ob nach dem Wechsel alles passt")
+    pen.add_argument("--durchgaenge", type=int, default=1, metavar="N", help="jede Linie N-mal, hin und zurück (1 bis 5)")
+    pen.add_argument("--ab-linie", type=int, default=1, metavar="N", help="beim ersten Stift erst ab Linie N, etwa nach einem Stopp")
     pen.add_argument("--fuellung", metavar="ART", help="Flächen füllen: schraffur, kreuz, spirale, konturen, punkte")
     pen.add_argument("--abstand", type=float, metavar="MM", help="Abstand der Fülllinien (Standard: nach Helligkeit)")
     pen.add_argument("--winkel", type=float, default=45.0, metavar="GRAD")
@@ -80,9 +87,12 @@ def _options(args) -> dict:
         only = [int(n) for n in args.stifte.split(",")] if args.stifte else None
     except ValueError:
         raise MachineError(f"--stifte {args.stifte}: erwartet werden Nummern wie 1,3") from None
+    if args.set_farben and not args.stiftset:
+        raise MachineError("--set-farben braucht ein Set, z. B. --stiftset stabilo-88")
     return {"device": args.geraet, "machine": _changes(args), "offset": args.versatz, "only": only,
+            "light_first": args.hell_zuerst, "marks": args.passkreuze, "repeat": args.durchgaenge, "first_line": args.ab_linie,
             "rotate": {"auto": None, "ja": True, "nein": False}[args.drehen],
-            "pens": {"pen_width": args.pen, "fill": args.fuellung, "fill_spacing": args.abstand, "fill_angle": args.winkel,
+            "pens": {"pen_width": args.pen, "pen_set": args.stiftset, "set_colors": args.set_farben, "fill": args.fuellung, "fill_spacing": args.abstand, "fill_angle": args.winkel,
                      "fills": fills or None, "text_font": args.schrift, "hidden_lines": args.verdeckt,
                      "pens": pens or None}, "laser": laser}
 
@@ -98,6 +108,13 @@ def _show_machines() -> None:
         print(f"{m.key:14} {m.title}\n{'':14} {m.width:g} × {m.height:g} mm, zeichnet mit {m.draw_speed:g} mm/s"
               + (f", Stift oben {m.pen_up:g}, unten {m.pen_down:g}" if m.tool == "stift" else ", Leistung muss angegeben werden"))
     print("\nDie Werte sind Startwerte und nicht an echten Geräten geprüft. Eigenes Gerät: docs/plotter-selbstbau.md")
+
+
+def _show_pens() -> None:
+    from ..sketch.pens import PEN_SETS
+    for p in PEN_SETS.values():
+        print(f"{p.key:12} {p.title}\n{'':12} {', '.join(n for n, _c in p.colors)}\n{'':12} {p.hint}")
+    print("\nDie Farben sind Näherungen. Deine echten Stifte zeigt die Mischkarte: python -m plotart plot 259")
 
 
 def _save_machine(args) -> None:
@@ -139,6 +156,9 @@ def run_command(args, load, parse_sets) -> int:
     try:
         if args.geraete:
             _show_machines()
+            return 0
+        if args.stiftsets:
+            _show_pens()
             return 0
         if args.anschluesse:
             from .drivers import list_ports
@@ -271,6 +291,10 @@ def _result(run: PlotRunner, keys) -> int:
         print(f"✗ {st['message']}", file=sys.stderr)
         return 1
     print(f"Gestoppt. {st['message']}")
+    if run.job.machine.tool == "stift" and run.mode == "alles":
+        left = ",".join(str(la.number) for la in run.job.layers[run.layer:])
+        print(f"Später weiterzeichnen: denselben Befehl mit --stifte {left} --ab-linie {st['line']} aufrufen, "
+              "das Blatt liegen lassen und den Kopf wieder genau an den Nullpunkt stellen.")
     try:
         if run.job.machine.tool == "stift" and keys.ask("Zum Nullpunkt zurückfahren? „ja“ tippen, alles andere lässt den Kopf stehen: ") == "ja":
             print("Der Kopf steht wieder am Nullpunkt." if run.go_home()

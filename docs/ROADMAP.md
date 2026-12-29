@@ -46,6 +46,7 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ **Processing-Bibliotheken und p5-Erweiterungen** (Dezember 2026), `languages/pde_libs.py`, `static/langs.js`:
   - ✅ Verzeichnis von Processing durchsuchen, installieren, Beispiele öffnen; fehlende Bibliotheken anbieten
   - ✅ p5.js: Ton, Physik, Spielfiguren, Pinsel, Filmkorn, `// @lib` für andere
+  - ✅ TypeScript (mit Typprüfung) und Three.js (3D), beide ohne Internet; Szenen lassen sich nach plotart, GLB, STL und als Web-Seite übernehmen
 - ✅ **Hydra, OpenSCAD, openFrameworks** (Dezember 2026), mit Reglern, Seed und Beispielen
   - ⬜ openFrameworks unter Windows (MSYS2) und macOS am echten Rechner testen
 - ✅ **React** – Version 1.27.0, `plotart/embed/`:
@@ -151,7 +152,7 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
   - ✅ JPEG- und Daten-Glitch, Datamosh (Block XX)
 - ✅ „Pixel-Noise-Malerei“: `noise_smear()` (Block XX)
 - ✅ Kleinformat-Plots: Postkarte, A6, Visitenkarte, Quadrat 15 (Block XX)
-- ⬜ Presets für feine Stifte
+- ✅ Presets für feine Stifte (`sketch/pens.py`)
 
 ### IV – Wissen & Ressourcen (r/generative-Wiki)
 
@@ -236,6 +237,8 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Flächen automatisch füllen: Schraffur, Kreuzschraffur, Spirale, Konturen, Punkte (pro Farbe einstellbar), `fill_lines()`
 - ✅ Einstrich-Schriften (Hershey) für Text: `stroke_text()`
 - ✅ Ähnliche Farben auf wenige Stifte zusammenlegen
+- ✅ Linienstile (`algorithms/penlines.py`, Beispiele 250–260): Bänder, Faltenwurf, Bogenschraffur, Truchet in mehreren Größen, verschachtelte Vielecke
+- ✅ Stift-Sets, helle Stifte zuerst, Passkreuze, mehrere Durchgänge, Weiterzeichnen ab einer Linie, Papier-Warnung, Vorschau mit Farbmischung
 
 ## ⬜ C – KI-Assistent im Studio (Claude)
 
@@ -337,11 +340,24 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ PDF/X mit einem Druckerei-Prüfprogramm testen
 - ⬜ Erster echter Druck
 
-## ⬜ Stufe 9 – Desktop-App
+## 🔄 XXIX – Welten & Automaten (Dezember 2026, Beispiele 270–284)
 
-- ⬜ Eigenes Programmfenster
-- ⬜ Installer für Windows und macOS; bringt Python, Pillow, numpy, ffmpeg und moderngl mit
-- ⬜ Dateien per Doppelklick öffnen, zuletzt geöffnete Skizzen
+- ✅ **Galaxie** zum Durchfliegen auf der Grafikkarte, Ersatz am Prozessor, Sternkarte für den Plotter
+- ✅ **Hafenstadt** für den Stiftplotter, bei Nacht und als Stadtplan
+- ✅ **Gelände** mit Erosion und Flüssen, Planeten, Höhlen, Verliese
+- ✅ **Zellautomaten:** Regeln mit Namen und als Text, fallender Sand, Schneeflocken, Sandhaufen, Körper in 3D
+- ⬜ Galaxie auf einer echten Grafikkarte testen
+- ⬜ Hafenstadt mit echten Stiften plotten
+- ⬜ Gelände als 3D-Körper für Druck und Blender
+
+## 🔶 Stufe 9 – Desktop-App
+
+- ✅ Windows: eigenes Programmfenster, Installer mit Python und allen Paketen, ohne Administratorrechte
+- ✅ Update per Klick aus den Versionen auf GitHub
+- ✅ Projektdateien per Doppelklick öffnen, wählbarer Skizzen-Ordner, Python-Pakete nachladen
+- ⬜ Test auf einem echten Computer mit Grafikkarte, Kamera und angeschlossenen Geräten (Liste in `docs/windows-app.md`)
+- ⬜ Signatur, damit Windows beim Installieren nicht warnt (kostet Geld, Entscheidung offen)
+- ⬜ macOS
 
 ## ✅ Erledigt
 

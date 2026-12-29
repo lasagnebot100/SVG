@@ -1041,6 +1041,6 @@ window.Werkbank = (() => {
     ...spaceNames().map(n => ({ label: "Arbeitsbereich: " + n, icon: "panel-left", fn: () => openSpace(n), words: "layout aufteilung" })),
     { label: "Tastenkürzel und Bausteine anpassen", icon: "settings-2", fn: () => openTune("keys"), words: "shortcuts einstellungen snippets" },
   ];
-  return { init, started, noteState, compute, forget, preview, showStill, ran, shown, parallel, commands, withKeys, fileItems, tuneItems, favourites, isProject, openProject, keptParams,
+  return { init, started, noteState, backupNow, compute, forget, preview, showStill, ran, shown, parallel, commands, withKeys, fileItems, tuneItems, favourites, isProject, openProject, keptParams,
            scrubbing: () => scrub.on, editing: () => editor.on };
 })();

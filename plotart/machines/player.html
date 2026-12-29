@@ -51,6 +51,8 @@ const film = __FILM__;
 const $ = (id) => document.getElementById(id);
 const moves = film.moves, end = moves.length ? moves[moves.length - 1].t + moves[moves.length - 1].d : 0;
 const done = $("done"), top_ = $("top"), a = done.getContext("2d"), b = top_.getContext("2d");
+// Tinte ist durchscheinend: Auf hellem Papier mischen sich übereinanderliegende Farben. Auf dunklem Papier decken nur Lack und Gel.
+const paper = [1, 3, 5].map((i) => parseInt(film.paper.slice(i, i + 2), 16)), ink = film.tool === "stift" && paper.reduce((a, c) => a + c, 0) > 450;
 let t = 0, playing = false, drawn = 0, last = 0, scale = 1;
 
 // Der letzte Weg jeder Bewegung ist am Ende langsamer; hier genügt gleichmäßiges Tempo.
@@ -65,7 +67,8 @@ function stroke(ctx, m, part) {
   const goal = m.len[m.len.length - 1] * part;
   let x = m.p[0], y = m.p[1];
   ctx.strokeStyle = m.pen ? film.layers[m.layer].color : "rgba(214,90,40,.45)";
-  ctx.lineWidth = m.pen ? Math.max(0.35, 0.8 / scale) : 0.7 / scale;
+  ctx.lineWidth = m.pen ? Math.max(film.pen_width, 0.5 / scale) : 0.7 / scale;
+  ctx.globalCompositeOperation = m.pen && ink ? "multiply" : "source-over";
   ctx.setLineDash(m.pen ? [] : [4 / scale, 4 / scale]);
   ctx.beginPath(); ctx.moveTo(x, y);
   for (let i = 1; i < m.len.length; i++) {
@@ -75,6 +78,7 @@ function stroke(ctx, m, part) {
     if (k < 1) break;
   }
   ctx.stroke();
+  ctx.globalCompositeOperation = "source-over";
   return [x, y];
 }
 function resize() {
@@ -133,6 +137,7 @@ $("seek").max = end;
 $("seek").oninput = (e) => { t = Number(e.target.value); if (moves[drawn - 1] && moves[drawn - 1].t + moves[drawn - 1].d > t) drawn = 0; show(); };
 $("play").onclick = () => setPlaying(!playing);
 $("travel").onchange = () => { drawn = 0; show(); };
+done.style.background = film.paper;
 addEventListener("resize", resize);
 resize();
 </script>

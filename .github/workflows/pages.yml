@@ -46,7 +46,7 @@ jobs:
 
   release:
     # new version in plotart/CHANGELOG.md → release on GitHub with the same text
-    needs: [build, compat, windows, kotlin, react, blender]
+    needs: [build, compat, windows, kotlin, react, blender, app]
     if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-24.04
     permissions:
@@ -56,6 +56,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
+      - uses: actions/download-artifact@v6
+        with:
+          name: plotart-setup
       - name: Version auf GitHub anlegen
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,7 +66,11 @@ jobs:
           title="$(python tools/release.py --notes notes.md)"
           tag="v${title%% *}"
           if gh release view "$tag" >/dev/null 2>&1; then echo "$tag gibt es schon"; exit 0; fi
-          gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --notes-file notes.md plotart-setup.exe   # Installierte Programme finden das Update hier
+
+  app:
+    # the Windows program: installer, test on a real Windows
+    uses: ./.github/workflows/desktop.yml
 
   compat:
     # all tests on the Python versions Blender ships (4.2–4.5: 3.11, 5.x: 3.13)

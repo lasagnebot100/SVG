@@ -24,7 +24,7 @@ IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 OSC_VALUES: dict = {}       # address → list of values (latest message), shared by all sketches
 
 CATEGORIES = ["Leinwand", "Farbe & Stil", "Formen", "Eigene Formen", "Geometrie", "Transformation", "3D",
-              "Text & Bild", "Bilder & Daten", "Pixel & Filter", "Shader", "GPU-Partikel", "Animation", "Ton & Interaktion", "Wachstum", "Simulation", "Muster", "Mathe-Kunst", "Farbe & Material", "Glitch & Bild", "Zufall & Noise", "Mathe",
+              "Text & Bild", "Bilder & Daten", "Pixel & Filter", "Shader", "GPU-Partikel", "Animation", "Ton & Interaktion", "Wachstum", "Simulation", "Muster", "Stiftlinien", "Mathe-Kunst", "Farbe & Material", "Glitch & Bild", "Zufall & Noise", "Mathe",
               "Parameter", "Edition", "Werkzeuge"]
 
 
@@ -179,6 +179,8 @@ class Sketch:
         self.meshes3d: list = []
         self._orbit = None
         self.input: dict = {}
+        self.input_events: list = []                 # events since the last frame
+        self.keys_down: set = set()                  # keys that are held right now, lower case
         self._osc: dict = OSC_VALUES          # shared: filled by the OSC receiver / TouchDesigner
         self._frames_explicit = False
         self.audio_sources: list = []
@@ -514,7 +516,7 @@ class Sketch:
             self._s3d = Scene3D(self.width, self.height)
         return self._s3d
 
-    def _mesh(self, name, geo, colors=None):
+    def _mesh(self, name, geo, colors=None, in_order=False):
         if self._layer is not None and not self._layer.visible:
             return
         verts, faces, closed = geo
@@ -531,6 +533,8 @@ class Sketch:
             faces = [list(reversed(f)) for f in faces]
         sc = self._scene()
         mid = len(self.meshes3d)
+        if in_order:
+            sc.ordered.add(mid)
         for k, f in enumerate(faces):
             sc.faces.append(([world[i] for i in f], colors[k] if colors else fill, stroke if st.weight > 0 else None, st.weight,
                              closed and fill is not None, mid))
@@ -594,14 +598,17 @@ class Sketch:
         self._mesh("Ebene", geo_plane(w, w if h is None else h, max(1, int(detail_x)), max(1, int(detail_y))))
 
     @api("3D")
-    def mesh(self, vertices, faces, closed=False, colors=None):
-        """Eigenes Mesh: vertices = [(x, y, z), …], faces = [(i, j, k, …), …]; colors: eine Farbe je Fläche."""
+    def mesh(self, vertices, faces, closed=False, colors=None, in_order=False):
+        """Eigenes Mesh: vertices = [(x, y, z), …], faces = [(i, j, k, …), …]; colors: eine Farbe je Fläche.
+
+        in_order=True zeichnet die Flächen in der Reihenfolge der Liste (hinten zuerst), statt sie nach Tiefe zu sortieren.
+        """
         faces = [list(f) for f in faces]
         if colors is not None:
             colors = [c if isinstance(c, Color) else to_color((c,), self._color_mode) for c in colors]
             if len(colors) != len(faces):
                 raise SketchError(f"mesh(): {len(faces)} Flächen, aber {len(colors)} Farben")
-        self._mesh("Mesh", ([tuple(map(float, v)) for v in vertices], faces, bool(closed)), colors)
+        self._mesh("Mesh", ([tuple(map(float, v)) for v in vertices], faces, bool(closed)), colors, in_order)
 
     @api("3D")
     def line3d(self, x1, y1, z1, x2, y2, z2):
@@ -1344,6 +1351,32 @@ class Sketch:
                                                       colors, background, light, ao, shadow, ambient, fog, brightness),
                           x, y, w, h, scale)
 
+    # ------------------------------------------------------------------ galaxy
+    @api("GPU-Partikel")
+    def create_galaxy(self, stars=1_000_000, arms=2, twist=3.2, strength=0.8, bulge=0.6, bar=0.0, thickness=1.0,
+                      young=0.5, nebula=0.6, haze=0.5, dust=0.6):
+        """Spiralgalaxie aus bis zu 8 Millionen Sternen (WebGPU, braucht numpy). arms: Arme, twist: Windung,
+        strength: Deutlichkeit der Arme, bulge: Kern, bar: Balken 0–1, young: blaue Sterne, nebula: rosa Nebel, dust: Staub.
+        .turn(0.01) lässt Zeit vergehen; .camera(abstand, tilt, angle) stellt die Kamera, .move() und .look() fliegen;
+        .stars(3000, width, height) liefert Punkte (x, y, Helligkeit, Art) für den Plotter. Zeichnen: draw_galaxy()."""
+        from .galaxy import Galaxy
+        return Galaxy(stars, arms, twist, strength, bulge, bar, thickness, young, nebula, haze, dust,
+                      seed=self.rng.getrandbits(20))
+
+    @api("GPU-Partikel")
+    def draw_galaxy(self, galaxy, exposure=1.0, auto=True, bloom=1.0, spikes=0.5, film=0.0, colors=None,
+                    background=None, x=0, y=0, w=None, h=None, scale=None):
+        """Zeichnet die Galaxie als Bild. auto: Belichtung passt sich an, bloom: Überstrahlen, spikes: Strahlen heller
+        Sterne, film: dunkle Ecken und Korn. colors: vier Farben für Kern, Scheibe, junge Sterne und Nebel."""
+        self._gpu_picture(lambda pw, ph: galaxy.render(pw, ph, exposure, auto, bloom, spikes, film, colors, background),
+                          x, y, w, h, scale)
+
+    @api("GPU-Partikel")
+    def galaxy_control(self, galaxy):
+        """Durch die Galaxie fliegen (im Studio im Live-Modus): ziehen = umkreisen, Mausrad = näher, W A S D = fliegen,
+        Leertaste/C = hoch/runter, Q/E = rollen, Umschalttaste = schneller, Doppelklick = zu einem Stern, X = loslassen."""
+        galaxy.control(self.input, self.keys_down, self.input_events, self.width, self.height)
+
     @api("GPU-Partikel")
     def gpu_info(self):
         """Text, worauf GPU-Partikel gerade rechnen, z. B. „WebGPU: NVIDIA …“ oder „Prozessor (numpy)“."""
@@ -1351,6 +1384,11 @@ class Sketch:
         return info()
 
     # ------------------------------------------------------------------ sound & interaction
+    @api("Ton & Interaktion")
+    def key_is_down(self, key):
+        """Wird diese Taste gerade gehalten? Auch mehrere zugleich: key_is_down("w"), "shift", "arrowleft", " "."""
+        return str(key).lower() in self.keys_down
+
     @api("Ton & Interaktion")
     def load_audio(self, path, sync=True):
         """Ton laden (WAV, mit ffmpeg auch MP3/OGG/…) → .level(), .spectrum(16), .bass(), .beat(), .waveform().
