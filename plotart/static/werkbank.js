@@ -183,12 +183,7 @@ window.Werkbank = (() => {
     } catch (e) { toast("Projekt nicht geöffnet: " + e.message, 5000); }
   }
   function fileItems() {
-    const auto = store("plotart-autosave") === true;
     return [
-      ...(DESKTOP && python() ? [{ label: "Laufend in die Datei speichern", icon: auto ? "check" : "save", info: auto ? "an" : "aus", fn: () => {
-        store("plotart-autosave", !auto); if (!auto) backupNow();
-        toast(auto ? "Gespeichert wird wieder nur mit Strg + S" : state.file ? `Änderungen landen ab jetzt von selbst in ${state.file}` : "Gilt, sobald die Skizze einmal gespeichert ist", 4000);
-      } }] : []),
       { label: "Automatische Sicherungen …", icon: "history", fn: () => setTimeout(backupMenu, 0) }, "-",
       { label: "Als Projekt speichern", icon: "package", info: "mit Bildern", fn: saveProject },
     ];
@@ -861,7 +856,7 @@ window.Werkbank = (() => {
   }
   function onKey(e) {
     if (tune.catching) { catchKey(e); return; }
-    if (e.key === "Escape" && $("tune").classList.contains("on") && !document.querySelector("dialog[open]")) { closeTune(); e.stopImmediatePropagation(); return; }
+    if (Areas.blocks(e)) return;
     if (e.key === "Escape" && scrub.bubble) { closeBubble(); e.stopImmediatePropagation(); return; }
     if (document.querySelector(".overlay.on, dialog[open], .menu") || (live.on && document.activeElement === canvas && !e.ctrlKey && !e.metaKey)) return;
     const key = combo(e), typing = Extras.isTyping() || document.activeElement.tagName === "SELECT";
@@ -936,20 +931,20 @@ window.Werkbank = (() => {
     const lines = code.split("\n"), cut = Math.min(...lines.filter(l => l.trim()).map(l => /^\s*/.exec(l)[0].length));
     own.snippets = [...own.snippets.filter(s => s.name !== name), { name, code: lines.map((l, i) => i || /^\s/.test(l) ? l.slice(Math.min(cut, /^\s*/.exec(l)[0].length)) : l).join("\n") }];
     saveSettings(); toast(`Baustein „${name}“ gesichert. Einfügen mit ${shortcutText(keyOf(ACTIONS.find(a => a.id === "snippet")))}.`, 4000);
-    if ($("tune").classList.contains("on")) drawTune();
+    drawTune();
   }
   async function addSpace() {
     const name = await ask({ title: "Arbeitsbereich sichern", text: "Merkt sich, was offen ist und wie breit die Bereiche sind.", ok: "Sichern", input: "", placeholder: "Name, zum Beispiel Plotten" });
     if (!name) return;
     if (SPACES[name]) { toast("So heißt schon ein eingebauter Arbeitsbereich"); return; }
     own.workspaces[name] = UI.layout(); saveSettings(); toast(`Arbeitsbereich „${name}“ gesichert`);
-    if ($("tune").classList.contains("on")) drawTune();
+    drawTune();
   }
 
-  // ---- Fenster „Anpassen“
-  const tune = { tab: "keys", catching: null };
-  function openTune(tab = tune.tab) { tune.tab = tab; $("tune").classList.add("on"); drawTune(); $("tuneClose").focus({ preventScroll: true }); }
-  function closeTune() { tune.catching = null; $("tune").classList.remove("on"); }
+  // ---- Kürzel, Bausteine und Arbeitsbereiche: stehen in den Einstellungen (rahmen.js holt sie mit tuneInto)
+  const tune = { tab: "keys", catching: null, box: null }, TUNE = { keys: "tasten", snips: "codebausteine", spaces: "aussehen" };
+  const openTune = (tab) => Settings.open(TUNE[tab]);
+  function tuneInto(box, tab) { box.classList.add("tunebox"); Object.assign(tune, { box, tab, catching: null }); drawTune(); }
   function catchKey(e) {
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.type !== "keydown") return;
@@ -966,8 +961,9 @@ window.Werkbank = (() => {
     saveSettings(); drawTune();
   }
   function drawTune() {
-    const box = $("tuneBody"); box.innerHTML = "";
-    for (const b of $("tuneTabs").children) b.setAttribute("aria-pressed", b.dataset.tab === tune.tab);
+    const box = tune.box;
+    if (!box?.isConnected) return;                           // gerade nicht zu sehen, beim nächsten Öffnen wird neu gezeichnet
+    box.innerHTML = "";
     const add = (html) => box.appendChild(el(html));
     if (tune.tab === "keys") {
       add('<p class="empty">Klick auf ein Kürzel und drück die neue Taste. Rücktaste entfernt es, Esc bricht ab. Kürzel ohne Strg oder Alt gelten nur, wenn du gerade nicht tippst.</p>');
@@ -1007,7 +1003,7 @@ window.Werkbank = (() => {
       for (const name of spaceNames()) {
         const mine = name in own.workspaces;
         const row = el(`<div class="tunerow"><span>${esc(name)}</span>${mine ? `<button class="btn ghost small">Neu sichern</button><button class="btn ghost small icon" title="Löschen">${icon("trash-2")}</button>` : ""}<button class="btn small use">Verwenden</button></div>`);
-        row.querySelector(".use").onclick = () => { closeTune(); openSpace(name); };
+        row.querySelector(".use").onclick = () => { Areas.go("arbeiten"); openSpace(name); };
         if (mine) {
           const [again, del] = row.querySelectorAll("button"), old = own.workspaces[name];
           again.onclick = () => { own.workspaces[name] = UI.layout(); saveSettings(); toast(`„${name}“ hat jetzt die aktuelle Aufteilung`); };
@@ -1019,15 +1015,11 @@ window.Werkbank = (() => {
     }
     UI.nameButtons(box);
   }
-  const tuneItems = () => ["-", { head: "Arbeitsbereich" }, ...spaceNames().map((n, i) => ({ label: n, icon: "panel-left", kbd: i < 4 ? shortcutText(keyOf(ACTIONS.find(a => a.id === "space" + (i + 1)))) : undefined, fn: () => openSpace(n) })),
-    { label: "Aktuelle Aufteilung sichern …", icon: "plus", fn: addSpace }, "-", { label: "Kürzel und Bausteine anpassen …", icon: "settings-2", fn: () => openTune("keys") }];
-
   // ================================================================== Einhängen ins Studio
   function init() {                                         // aus Extras.init(), vor dem ersten Lauf
     initScrub(); initEditor(); initAB(); initJobs(); drawLayers([]);
     $("layReset").onclick = () => { delete state.params[LAY]; persist(); run(0); };
     $("layNew").onclick = newLayer; $("snipBtn").onclick = openSnippets;
-    $("tuneClose").onclick = closeTune; $("tuneTabs").onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) { tune.catching = null; tune.tab = b.dataset.tab; drawTune(); } };
     document.addEventListener("keydown", onKey, true); addEventListener("keyup", (e) => { if (tune.catching) catchKey(e); }, true);
     document.addEventListener("visibilitychange", () => { if (document.hidden && saver.timer) backupNow(); });
     drawKeyList(); loadSettings();
@@ -1042,8 +1034,7 @@ window.Werkbank = (() => {
     { label: "Automatische Sicherungen", icon: "history", fn: () => setTimeout(backupMenu, 0), words: "backup absturz wiederherstellen" },
     DESKTOP && { label: "Warteschlange der Exporte", icon: "download", fn: () => { UI.panel("export"); if (!jobs.list.length) toast("Gerade wartet nichts"); }, words: "hintergrund video" },
     ...spaceNames().map(n => ({ label: "Arbeitsbereich: " + n, icon: "panel-left", fn: () => openSpace(n), words: "layout aufteilung" })),
-    { label: "Tastenkürzel und Bausteine anpassen", icon: "settings-2", fn: () => openTune("keys"), words: "shortcuts einstellungen snippets" },
   ];
-  return { init, started, noteState, backupNow, compute, forget, preview, showStill, ran, shown, cleared, parallel, commands, withKeys, fileItems, tuneItems, favourites, isProject, openProject, keptParams,
+  return { init, started, noteState, backupNow, compute, forget, preview, showStill, ran, shown, cleared, parallel, commands, withKeys, fileItems, tuneInto, backupMenu, favourites, isProject, openProject, keptParams,
            scrubbing: () => scrub.on, editing: () => editor.on };
 })();

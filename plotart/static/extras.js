@@ -393,7 +393,7 @@ window.Extras = (() => {
     try {
       const [r, t] = await Promise.all([backend.call("sketch_files", {}), backend.call("trash_list", {})]);
       Object.assign(shelf, { files: r.files, folders: r.folders, dir: r.dir, trash: t.items });
-      state.files = r.files.map(f => f.name);
+      state.files = r.files.map(f => f.name); state.numbers = Object.fromEntries(r.files.map(f => [f.name, f.nr]));
       if (shelf.folder && shelf.folder !== "#" && !r.folders.includes(shelf.folder)) shelf.folder = null;
       drawShelf();
       const names = r.files.map(f => f.name); shelf.thumbs = {};
@@ -434,7 +434,7 @@ window.Extras = (() => {
   function drawShelfTiles() {
     const grid = $("shelfGrid"), q = $("shelfSearch").value.trim().toLowerCase(); grid.innerHTML = "";
     if (shelf.folder === "#") return drawTrash(grid);
-    let list = shelf.files.filter(f => (q || shelf.folder === null || dirOf(f.name) === shelf.folder) && (!q || f.name.toLowerCase().includes(q)));
+    let list = shelf.files.filter(f => (q || shelf.folder === null || dirOf(f.name) === shelf.folder) && (!q || f.name.toLowerCase().includes(q) || f.nr === Number(q.replace(/^nr\.?\s*/, ""))));
     if ($("shelfSort").value === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name, "de"));
     const missing = list.filter(f => !shelf.thumbs[f.name]);
     $("shelfThumbs").hidden = !missing.length; $("shelfThumbs").onclick = () => makeThumbs(missing);
@@ -442,7 +442,7 @@ window.Extras = (() => {
       const d = document.createElement("div"); d.className = "tile"; d.draggable = true;
       const th = shelf.thumbs[f.name];
       d.innerHTML = `<button class="open" title="${esc(f.name)} öffnen"><div class="img">${th ? `<img src="data:image/jpeg;base64,${th}" alt="" draggable="false">` : icon("file")}</div></button>` +
-        `<div class="t"><div><b>${esc(base(f.name).replace(/\.py$/, ""))}</b><small>${esc((dirOf(f.name) && shelf.folder === null ? dirOf(f.name) + " · " : "") + when(f.mtime))}</small></div>` +
+        `<div class="t"><div><b>${esc(base(f.name).replace(/\.py$/, ""))}</b><small><i class="nr">Nr. ${f.nr}</i>${esc((dirOf(f.name) && shelf.folder === null ? dirOf(f.name) + " · " : "") + when(f.mtime))}</small></div>` +
         `<button class="btn ghost small icon" title="Umbenennen, verschieben, duplizieren, löschen" aria-label="Mehr" aria-haspopup="menu">${icon("ellipsis")}</button></div>`;
       if (f.name === state.file) d.classList.add("cur");
       d.querySelector(".open").onclick = async () => { if (await openFile(f.name)) closeShelf(); };
@@ -651,7 +651,7 @@ window.Extras = (() => {
     document.addEventListener("keydown", (e) => {
       const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
       if (e.key === "Escape") { if (!document.querySelector("dialog[open]")) { closeShelf(); closeCompare(); } return; }
-      if (document.querySelector(".overlay.on, dialog[open]")) return;
+      if (document.querySelector(".overlay.on, dialog[open]") || Areas.blocks(e)) return;
       if (mod && !e.altKey && (k === "z" || k === "y") && !isTyping() && !NodeEditor.isActive()) {
         e.preventDefault(); (k === "y" || e.shiftKey ? forward : back)();
       } else if (!mod && !e.altKey && k === "m" && !isTyping() && !(live.on && document.activeElement === canvas)) { e.preventDefault(); openShelf(); }

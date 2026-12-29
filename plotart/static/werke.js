@@ -9,7 +9,7 @@ const Werke = (() => {
   function fresh(src, keep = false) {
     nodes(src);
     if (keep) return;
-    pending = titleOf(src);
+    pending = titleOf(src); Areas.opened();
     if (live.on) stopLive(true);
     stopAnimation(true);
     updateConcept(src); showFeatures({}); Werkbank.cleared();
@@ -36,6 +36,14 @@ const Werke = (() => {
     state.specSig = null;
   }
   const titleOf = (src) => ((/^\s*(?:"""|'''|\/\/|#)\s*(.+?)\s*(?:"""|''')?\s*$/m.exec(src.split("\n", 1)[0]) || [])[1] || "Unbenanntes Werk").slice(0, 80);
+
+  /** Nummer und Art des offenen Werks: „Beispiel Nr. 44 in Python“, „Werk Nr. 7“ */
+  function label(src = getCode()) {
+    const lang = names()[state.lang] || state.lang, ex = !state.file && (exampleLists()[state.lang] || []).find(e => e.source === src);
+    if (ex) return `Beispiel Nr. ${UI.nr(ex)} in ${lang}`;
+    const nr = state.file && state.numbers?.[state.file];
+    return (nr ? `Werk Nr. ${nr}` : state.file ? "Gespeichert" : "Noch nicht gespeichert") + ", " + lang;
+  }
 
   // ---------------------------------------------------------------- Bausteine: nur, wenn dieses Werk welche hat
   const hasNodes = (src = getCode()) => state.lang === "python" && src.includes("\n# plotart-bausteine ");
@@ -113,5 +121,5 @@ const Werke = (() => {
   $("lang").onchange = () => changeLang($("lang").value);
   $("convertPde").onclick = () => translate("python");
 
-  return { fresh, preview, done, nodes, hasNodes, changeLang, titleOf, names };
+  return { fresh, preview, done, nodes, hasNodes, changeLang, titleOf, label, names };
 })();

@@ -382,6 +382,7 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1
 .galcats .head { padding: 14px 10px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
 #galSearch { width: min(340px, 40vw); height: 36px; } .gal .vgrid { --tile: 186px; padding-top: 2px; }
 .gal .tile .t { padding: 7px 2px 0; } .gal .tile .t b { display: block; font-weight: 600; } .gal .tile .t small { color: var(--muted); font-size: 12px; }
+.nr { font-style: normal; color: var(--ink); font-weight: 500; margin-right: 6px; font-variant-numeric: tabular-nums; }
 .gal .none { grid-column: 1 / -1; color: var(--muted); padding: 40px 0; text-align: center; }
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100%); z-index: 30; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line);
   box-shadow: var(--shadow); transform: translateX(105%); visibility: hidden; transition: transform .24s var(--ease), visibility 0s .24s; }

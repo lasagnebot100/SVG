@@ -277,12 +277,13 @@ window.UI = (() => {
     const grid = $("galGrid"), q = $("galSearch").value.trim(); grid.innerHTML = ""; gal.queue = [];
     const list = [...(gal.list[gal.lang] || [])].sort((a, b) => nr(a) - nr(b))
       .filter(ex => (q || gal.cat === "Alle" || gal.lang !== "python" || category(ex) === gal.cat) &&
-                    (!q || matches(ex.title + " " + ex.name + " " + ex.source.slice(0, 700), q)));
+                    (!q || nr(ex) === Number(q.replace(/^nr\.?\s*/i, "")) || matches(ex.title + " " + ex.name + " " + ex.source.slice(0, 700), q)));
     for (const ex of list) {
       const b = document.createElement("button"); b.className = "tile"; b.type = "button";
       const m = /^([^:–]{2,24}):\s*(.+)$/.exec(ex.title), rest = m ? m[2] : ex.title;
       const [name, ...sub] = rest.split(/\s+–\s+/);
-      b.innerHTML = `<div class="img"></div><div class="t"><b>${esc(name)}</b><small>${esc(sub.join(" – ") || (m ? m[1] : ""))}</small></div>`;
+      b.innerHTML = `<div class="img"></div><div class="t"><b>${esc(name)}</b><small><i class="nr">Nr. ${nr(ex)}</i>${esc(sub.join(" – ") || (m ? m[1] : ""))}</small></div>`;
+      b.dataset.hint = `Beispiel Nr. ${nr(ex)}, ${name}: Öffnet dieses Werk mit seinem Code und seinen Reglern. Das Beispiel selbst bleibt, wie es ist.`;
       thumbBox(b.firstChild, ex);
       b.onclick = () => gal.open(ex, gal.lang);
       grid.appendChild(b);
@@ -292,7 +293,7 @@ window.UI = (() => {
   function openGallery(lists, lang, open, thumb) {
     Object.assign(gal, { list: lists, open, thumb });
     if (gal.lang !== lang) { gal.lang = lang; gal.cat = "Alle"; }
-    $("galSearch").value = "";
+    $("galSearch").value = ""; $("galSearch").oninput = drawTiles;
     $("gallery").classList.add("on"); drawCats(); drawTiles();
     $("galSearch").focus({ preventScroll: true });
   }
@@ -436,6 +437,6 @@ window.UI = (() => {
   }
 
   applyTheme();
-  return { $, esc, icon, setIcon, toast, ask, choose, menu, closeMenu, palette, openGallery, closeGallery, category, fillRange, panel, checkPanel, showCode,
+  return { $, esc, icon, nr, setIcon, toast, ask, choose, menu, closeMenu, palette, openGallery, closeGallery, category, fillRange, panel, checkPanel, showCode,
            toggleEditor, soloImage, toggleConsole, consoleOutput, initLayout, layout, applyLayout, rulers, mouse, setTheme, theme: () => prefs.theme || "auto", nameButtons };
 })();
