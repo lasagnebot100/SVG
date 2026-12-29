@@ -53,7 +53,6 @@ class Exchange:
     def begin(self, stem: str, svg: str, source: str = "") -> dict:
         with self.lock:
             path, kept = self.path(stem), self._kept(stem)
-            kept.parent.mkdir(parents=True, exist_ok=True)
             path.parent.mkdir(parents=True, exist_ok=True)
             backup = None
             if path.exists() and self.open.get(stem) != self._stamp(path):
@@ -61,11 +60,7 @@ class Exchange:
                 if old != svg.encode() and not (kept.exists() and kept.read_bytes() == old):
                     backup = path.with_name(f"{stem}_vektor_alt.svg")      # maybe work nobody fetched yet
                     backup.write_bytes(old)
-            before = {}
-            if uses_edits(source, stem):
-                before = load_edits(str(path.with_name(edits_name(stem))))
-            kept.write_text(svg, encoding="utf-8")
-            kept.with_suffix(".json").write_text(json.dumps(before), encoding="utf-8")
+            self._keep(stem, kept, svg, source)
             path.write_text(svg, encoding="utf-8")
             self.open[stem] = self._stamp(path)
             self._watch()
@@ -78,16 +73,39 @@ class Exchange:
             raise SketchError("Zu dieser Skizze ist noch keine Datei angelegt. Bitte zuerst öffnen.")
         with self.lock:
             stamp = self._stamp(path)
-            now = path.read_text(encoding="utf-8-sig", errors="replace")
-            change = diff(kept.read_text(encoding="utf-8"), now)
-            before = json.loads(kept.with_suffix(".json").read_text(encoding="utf-8"))
-            total = merge(before, change) if before else change
-            target = path.with_name(edits_name(stem))
-            target.write_text(json.dumps({k: v for k, v in total.items() if k != "skipped"}, ensure_ascii=False,
-                                         separators=(",", ":")) + "\n", encoding="utf-8")
+            out = self._compare(stem, kept, path.read_text(encoding="utf-8-sig", errors="replace"))
             self.open[stem] = stamp
+        return out
+
+    def _compare(self, stem: str, kept: Path, now: str) -> dict:
+        change = diff(kept.read_text(encoding="utf-8"), now)
+        before = json.loads(kept.with_suffix(".json").read_text(encoding="utf-8"))
+        total = merge(before, change) if before else change
+        target = self.path(stem).with_name(edits_name(stem))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps({k: v for k, v in total.items() if k != "skipped"}, ensure_ascii=False,
+                                     separators=(",", ":")) + "\n", encoding="utf-8")
         return {"stem": stem, "edits": target.name, "summary": summary(change), "empty": is_empty(total),
                 "skipped": change.get("skipped", 0)}
+
+    # a program with a connection of its own (Figma) needs no file to edit, only the version it was given
+    def lend(self, stem: str, svg: str, source: str = ""):
+        with self.lock:
+            self._keep(stem, self._kept(stem + "_figma"), svg, source)
+
+    def lent(self, stem: str) -> bool:
+        return self._kept(stem + "_figma").exists()
+
+    def take_back(self, stem: str, svg: str) -> dict:
+        with self.lock:
+            return self._compare(stem, self._kept(stem + "_figma"), svg)
+
+    def _keep(self, stem: str, kept: Path, svg: str, source: str):
+        """What plotart handed out, and the changes that were in the picture already."""
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        before = load_edits(str(self.path(stem).with_name(edits_name(stem)))) if uses_edits(source, stem) else {}
+        kept.write_text(svg, encoding="utf-8")
+        kept.with_suffix(".json").write_text(json.dumps(before), encoding="utf-8")
 
     def _watch(self):
         if self.thread is None:

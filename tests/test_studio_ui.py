@@ -15,7 +15,7 @@ from plotart import bridge, changelog, web
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "plotart" / "static"
-PAGES = ("studio.html", "generators.html", "nodes.js", "ui.js", "machines.js", "connect.js", "extras.js", "inputs.js", "course.js")
+PAGES = ("studio.html", "generators.html", "nodes.js", "ui.js", "machines.js", "connect.js", "apps.js", "extras.js", "inputs.js", "course.js")
 
 
 def text(name):
@@ -49,7 +49,7 @@ class Served(unittest.TestCase):
             status, got, body = self.get(path)
             self.assertEqual((status, got), (200, kind), path)
             self.assertTrue(body, path)
-        for script in ("ui", "nodes", "machines", "connect"):
+        for script in ("ui", "nodes", "machines", "connect", "apps"):
             self.assertEqual(self.get(f"/{script}.js")[0], 200)
 
     def test_fonts_of_the_stylesheets(self):
@@ -160,7 +160,7 @@ class WebBuild(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "site"
             build_web.build(out, "https://example.invalid/")
-            for name in ("studio.css", "ui.js", "machines.js", "connect.js", "extras.js", "extras.css", "inputs.js", "course.js",
+            for name in ("studio.css", "ui.js", "machines.js", "connect.js", "apps.js", "extras.js", "extras.css", "inputs.js", "course.js",
                          "icons.svg", "LIZENZEN.txt", "thumbs/01_erste_schritte.webp"):
                 self.assertTrue((out / name).is_file(), name)
             self.assertIn("plotart/CHANGELOG.md", build_web.python_files())

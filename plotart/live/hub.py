@@ -106,6 +106,7 @@ class Hub:
         self.on_osc = lambda address, values: None   # → UDP (studio --osc-out)
         self.extra_osc = lambda: {}                  # ← UDP (studio --osc-in)
         self.key: str | None = None                  # opens the door for Figma plugins (Origin "null"), see handle()
+        self.on_svg_out = lambda out, source: None   # a program got the drawing
         self.on_svg = None                           # a drawing from another program: f(client name, title, svg) → answer
 
     # ----------------------------------------------------------------- state
@@ -414,8 +415,11 @@ class Hub:
             self._set_params(c, msg["values"])
         elif kind == "get":                          # in a thread of its own, so that sliders keep moving meanwhile
             def answer():
-                c.put({"type": "file", "id": msg.get("id"),
-                       **self.export(str(msg.get("what")), int(_number(msg.get("width"), 1600, 16, MAX_WIDTH * 2)))})
+                source = self.source
+                out = self.export(str(msg.get("what")), int(_number(msg.get("width"), 1600, 16, MAX_WIDTH * 2)))
+                if out.get("what") == "svg":
+                    self.on_svg_out(out, source)
+                c.put({"type": "file", "id": msg.get("id"), **out})
             threading.Thread(target=answer, daemon=True, name="live-file").start()
         elif kind == "svg" and isinstance(msg.get("data"), str):
             out = self.on_svg(c.name, str(msg.get("title") or "")[:80], msg["data"]) if self.on_svg else \

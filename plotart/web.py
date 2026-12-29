@@ -38,7 +38,7 @@ FILES = {"/nodes.js": ("nodes.js", "text/javascript; charset=utf-8"),
          **{f"/{n}.js": (f"{n}.js", "text/javascript; charset=utf-8") for n in ("extras", "inputs", "course")},
          "/extras.css": ("extras.css", "text/css; charset=utf-8"),
          "/machines.js": ("machines.js", "text/javascript; charset=utf-8"),
-         "/connect.js": ("connect.js", "text/javascript; charset=utf-8"),
+         **{f"/{n}.js": (f"{n}.js", "text/javascript; charset=utf-8") for n in ("connect", "apps")},
          "/icons.svg": ("icons.svg", "image/svg+xml"),
          **{f"/fonts/{p.name}": (f"fonts/{p.name}", "font/woff2") for p in (STATIC / "fonts").glob("*.woff2")},
          "/vendor/codemirror.js": ("vendor/codemirror.js", "text/javascript; charset=utf-8"),
@@ -670,6 +670,7 @@ def make_apps():
     apps = Apps(Handler, Handler.sketches.dir, OUTPUT_DIR)
     Handler.hub.key = apps.key()
     Handler.hub.on_svg = apps.take_svg
+    Handler.hub.on_svg_out = apps.gave_svg
     Handler.hub.outputs = lambda source: "leds(" in source and apps.leds is not None or \
         "osc_send(" in source and Handler.osc_out is not None
     return apps

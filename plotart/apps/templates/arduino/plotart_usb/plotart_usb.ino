@@ -34,8 +34,8 @@ void setup() {
 void nimm(byte b) {
   switch (schritt) {
     case 0: schritt = b == 'A' ? 1 : 0; break;
-    case 1: schritt = b == 'd' ? 2 : 0; break;
-    case 2: schritt = b == 'a' ? 3 : 0; break;
+    case 1: schritt = b == 'd' ? 2 : b == 'A' ? 1 : 0; break;
+    case 2: schritt = b == 'a' ? 3 : b == 'A' ? 1 : 0; break;
     case 3: hoch = b; schritt = 4; break;
     case 4: tief = b; schritt = 5; break;
     case 5:
@@ -73,10 +73,8 @@ void loop() {
     letzterSensor = millis();
     Serial.print("licht:");
     Serial.print(analogRead(A0) / HOECHSTWERT, 3);
-#if defined(A1)
     Serial.print(", drehung:");
     Serial.print(analogRead(A1) / HOECHSTWERT, 3);
-#endif
     Serial.print(", taste:");
     Serial.println(digitalRead(TASTER) == LOW ? 1 : 0);
   }

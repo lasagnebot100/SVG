@@ -96,15 +96,21 @@ class Apps:
         hub.set_from_outside({spec["name"]: v})
         return True
 
+    def gave_svg(self, out: dict, source: str):
+        """Figma got the drawing: keep this version to compare with what comes back."""
+        try:
+            self.exchange.lend(_stem(out["title"]), out["data"], source)
+        except (SketchError, DataError, OSError):         # the drawing is there all the same
+            pass
+
     def take_svg(self, client: str, title: str, svg: str) -> dict:
         """A drawing from Figma. If it is ours, it counts as changes to the sketch, otherwise it is a new file."""
         if len(svg) > MAX_SVG or "<svg" not in svg[:2000]:
             return {"error": "Das ist keine SVG-Zeichnung oder sie ist zu groß."}
         stem = _stem(title)
         try:
-            if re.search(r'id="form\w+"', svg) and self.exchange._kept(stem).exists():
-                self.exchange.path(stem).write_text(svg, encoding="utf-8")
-                out = {"type": "vector", **self.exchange.fetch(stem)}
+            if re.search(r'id="form\w+"', svg) and self.exchange.lent(stem):
+                out = {"type": "vector", **self.exchange.take_back(stem, svg), "open": stem == _stem(self.server.hub.title)}
                 self.server.broadcast(out)
                 return {"summary": out["summary"]}
             daten = self.folder / "daten"
@@ -198,8 +204,12 @@ class Apps:
         return self.status()
 
     def cmd_ports(self, req):
+        from ..machines import MachineError
         from ..machines.drivers import list_ports
-        return {"ports": list_ports()}
+        try:
+            return {"ports": list_ports()}
+        except MachineError:                          # without pyserial: type the port by hand
+            return {"ports": []}
 
     def cmd_kit(self, req):
         port = int(req.get("port") or 8765)

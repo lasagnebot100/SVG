@@ -202,7 +202,8 @@ class Plotart:
                 address, values = decode(data)
             except (ValueError, struct.error, IndexError):
                 continue
-            latest[(address, tuple(values) if address.endswith("/clip") else None)] = values
+            # Regler: nur der letzte Stand zählt. Clips und Szenen: jeder Start zählt.
+            latest[(address, tuple(values) if address.endswith(("/clip", "/szene")) else None)] = values
         for (address, _), values in latest.items():
             try:
                 self._do(address, values)

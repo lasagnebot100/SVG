@@ -12,8 +12,8 @@ var _sliders := {}
 func _ready() -> void:
 	var camera := Camera3D.new()
 	add_child(camera)
-	camera.position = Vector3(0.6, 0.4, 3.6)
-	camera.look_at(Vector3(0.4, 0, 0))
+	camera.position = Vector3(0.5, 0.35, 2.6)
+	camera.look_at(Vector3(-0.2, 0, 0))
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -35, 0)
 	add_child(sun)
@@ -72,6 +72,7 @@ func _on_sketch(sketch: Dictionary) -> void:
 		label.text = p["label"]
 		_box.add_child(label)
 		var slider := HSlider.new()
+		slider.custom_minimum_size = Vector2(260, 0)
 		slider.min_value = p["min"]
 		slider.max_value = p["max"]
 		slider.step = p["step"] if p["step"] else (p["max"] - p["min"]) / 200.0

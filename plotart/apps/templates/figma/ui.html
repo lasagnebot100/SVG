@@ -13,6 +13,7 @@
 <p id="state" role="status">Verbinde …</p>
 <button class="main" id="get" disabled>Zeichnung einsetzen oder aktualisieren</button>
 <button id="send" disabled>Änderungen an plotart schicken</button>
+<p>Aktualisieren ersetzt den Rahmen. Was du hier geändert hast, zuerst an plotart schicken, dann bleibt es erhalten.</p>
 <div id="params"></div>
 <script>
 const URL_ = "ws://localhost:__PORT__", KEY = "__KEY__";
@@ -29,9 +30,10 @@ function get() {                                  // immer nur eine Anfrage unte
 function connect() {
   ws = new WebSocket(URL_);
   ws.onopen = () => send({ type: "hello", name: "figma", key: KEY, want: [] });
-  ws.onclose = () => {
+  ws.onclose = (e) => {
     $("get").disabled = $("send").disabled = true; waiting = false;
-    say("Keine Verbindung. Läuft plotart auf diesem Computer?"); setTimeout(connect, 2000);
+    say(e.code === 1008 ? "Dieses Plugin gehört zu einem anderen Skizzen-Ordner. Bitte im Studio unter „Verbinden“ neu anlegen."
+      : "Keine Verbindung. Läuft plotart auf diesem Computer?"); setTimeout(connect, 2000);
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);

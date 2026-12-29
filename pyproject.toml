@@ -54,4 +54,7 @@ plotart = [
     "machines/*.html",
     "cables/ops/*/*",
     "touchdesigner/*.py",
+    "apps/templates/*/*",
+    "apps/templates/*/*/*",
+    "apps/templates/*/*/*/*",
 ]
