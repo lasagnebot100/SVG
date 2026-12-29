@@ -12,11 +12,18 @@ from .flatten import _scale_of, flatten
 from .render_svg import render_svg
 
 MM_PER_PX = 25.4 / 96
+PRINT_PIXELS = 0                   # long side for shaders while a print is computed (prints/job.py), 0 = as on screen
 
 
 def px_per_unit(sk: Sketch, dpi: float = 300) -> float:
     """Default raster scale: 1 px per px, or `dpi` for millimetre sketches."""
     return dpi / 25.4 if sk.unit == "mm" else 1.0
+
+
+def shader_scale(sk: Sketch) -> float:
+    """Pixels per unit for shaders: like the screen, or as fine as the print needs it."""
+    screen = px_per_unit(sk, dpi=96)
+    return max(screen, PRINT_PIXELS / max(sk.width, sk.height)) if PRINT_PIXELS else screen
 
 
 # ---------------------------------------------------------------------------- PNG

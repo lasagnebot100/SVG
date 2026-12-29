@@ -310,6 +310,17 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Test in Illustrator, Affinity, Figma, Ableton Live, Max, Unity und Unreal
 - ⬜ Test mit echtem Arduino, ESP32 und LED-Streifen
 
+## 🔄 XXVI – Kunstdruck (Paket `plotart/prints`, Beispiele 240–243)
+
+- ✅ Bild in voller Druckgröße mit 16 Bit, Adobe RGB, TIFF und JPEG
+- ✅ PDF/X-4 und PDF/X-1a mit Beschnitt, Vektoren wo möglich
+- ✅ Farbprofile, Druckvorschau mit Papierton, Farbwarnung, begrenzter Farbauftrag
+- ✅ Papierformate, Rand, Passepartout und Rahmen, Beschriftung
+- ✅ Prüfung vor dem Druck, Probedruck auf A4
+- ✅ Nummerierte Edition mit Zertifikat und Verzeichnis
+- ⬜ PDF/X mit einem Druckerei-Prüfprogramm testen
+- ⬜ Erster echter Druck
+
 ## ⬜ Stufe 9 – Desktop-App
 
 - ⬜ Eigenes Programmfenster

@@ -630,37 +630,9 @@ window.Extras = (() => {
     for (const id of ["cmpXFrom", "cmpXTo", "cmpYFrom", "cmpYTo", "cmpN"]) $(id).onchange = drawCompare;
   }
 
-  // ================================================================== Druck-PDF (plotart/sketch/printpdf.py)
-  const pdfSize = () => {                                    // Endformat in mm; ohne Angabe 1:1 bei Skizzen in mm
-    const w = parseFloat($("pdfWidth").value) || (state.unit === "mm" ? state.width : 0);
-    return w && [w, w * state.height / state.width];
-  };
-  function pdfInfo() {
-    const s = pdfSize(), b = parseFloat($("pdfBleed").value) || 0, dpi = parseInt($("pdfDpi").value);
-    if (document.activeElement !== $("pdfHeight")) $("pdfHeight").value = parseFloat($("pdfWidth").value) ? +s[1].toFixed(1) : "";
-    $("pdfInfo").textContent = s ? `Endformat ${fmtNum(s[0])} × ${fmtNum(s[1])} mm, mit Beschnitt ${fmtNum(s[0] + 2 * b)} × ${fmtNum(s[1] + 2 * b)} mm, ` +
-      `${Math.round((s[0] + 2 * b) / 25.4 * dpi)} × ${Math.round((s[1] + 2 * b) / 25.4 * dpi)} Pixel. Farben in sRGB; in CMYK wandelt die Druckerei um.` +
-      (state.animated ? " Bei Animationen das erste Bild." : "") : "Skizze in Pixeln: bitte Breite oder Höhe in mm angeben";
-  }
-  async function makePdf() {
-    const s = pdfSize(), out = $("pdfResult");
-    if (!s) { toast("Bitte die Breite in mm angeben"); $("pdfWidth").focus(); return; }
-    out.className = "vidmsg"; out.textContent = "rechnet …"; $("pdfStart").disabled = true;
-    let st;
-    try {
-      const job = st = await backend.call("export_start", { source: getCode(), params: paramsWithKeys(), seed: state.seed, format: "pdf", name: fileStem(),
-        print_width: s[0], bleed: parseFloat($("pdfBleed").value) || 0, marks: $("pdfMarks").checked, dpi: parseInt($("pdfDpi").value), edge: $("pdfEdge").value });
-      while (st.state === "running") { await new Promise(r => setTimeout(r, 350)); st = await backend.call("export_status", { id: job.id }); }
-    } catch (e) { st = { state: "error", error: e.message }; }
-    $("pdfStart").disabled = false;
-    if (st.state === "done") { out.innerHTML = `✓ PDF in ${fmtNum(st.seconds)} s · ${fileLink(st)} (auch im Ordner output/)`; out.querySelector("a").click(); }
-    else { out.className = "vidmsg err"; out.textContent = st.error || "Fehlgeschlagen"; }
-  }
+  // ================================================================== Export
   function initExport() {
     $("expRecipe").checked = recipeOn(); $("expRecipe").onchange = () => store("plotart-recipe", $("expRecipe").checked);
-    $("pdfStart").onclick = makePdf;
-    $("pdfHeight").oninput = () => { const h = parseFloat($("pdfHeight").value); $("pdfWidth").value = h ? +(h * state.width / state.height).toFixed(1) : ""; pdfInfo(); };
-    for (const id of ["pdfWidth", "pdfBleed", "pdfDpi"]) $(id).addEventListener("input", pdfInfo);
   }
 
   // ================================================================== Einhängen ins Studio
@@ -698,5 +670,5 @@ window.Extras = (() => {
     ...(window.Inputs ? Inputs.commands() : []), ...(window.Course ? Course.commands() : []),
   ];
   return { init, noteState, resetUndo, pictured, sign, openPicture, isPicture, openDoc, openShelf, saved, setBuiltin, commands, recipeOn,
-           pdfInfo, store, context };
+           store, context };
 })();

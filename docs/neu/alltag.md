@@ -10,7 +10,6 @@
 - **Leinwand aufnehmen:** Als Video speichern, was gerade live zu sehen ist.
 - **Eingebauter Kurs:** 15 Lektionen vom ersten Kreis bis zur Animation; das Studio überprüft die Aufgaben selbst.
 - **Regler vergleichen:** Zwei Regler gegeneinander als Raster ansehen (Taste R) und das beste Bild übernehmen.
-- **Druck-PDF:** Ein Blatt in Druckgröße mit Beschnitt und Schnittmarken für die Druckerei ausgeben.
 - **Sieben neue Beispiele:** Webcam, Sensoren, eigene Palette, Regler-Vergleich und ein Plakat zum Drucken.
 
 ### Verbessert

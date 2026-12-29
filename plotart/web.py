@@ -1,6 +1,7 @@
 """Local web UI: the Studio (live-coding sketches) and the generator page (standard library only)."""
 from __future__ import annotations
 
+import base64
 import hmac
 import json
 import multiprocessing as mp
@@ -41,7 +42,7 @@ FILES = {**{f"/{p.name}": (p.name, "text/javascript; charset=utf-8") for p in ST
          "/vendor/p5.min.js": ("vendor/p5.min.js", "text/javascript; charset=utf-8")}
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 EXTENSIONS = {"mp4": "mp4", "webm": "webm", "gif": "gif", "png": "zip", "blend": "blend", "series": "zip",
-              "tiles": "zip", "pdf": "pdf"}
+              "tiles": "zip", "pdf": "pdf", "print": "zip"}
 ASSET_TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".csv", ".json", ".txt",
                ".svg", ".ttf", ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a"}
 MAX_ASSET_BYTES = 50 * 1024 * 1024
@@ -93,6 +94,23 @@ def _export_entry(q, req):
                 raise ExportError(str(exc)) from exc
             shutil.make_archive(str(out_dir), "zip", out_dir.parent, out_dir.name)
             q.put(("done", {**res, "bytes": os.path.getsize(req["out_path"]), "width": 0, "height": 0}))
+            return
+        if req["format"] == "print":
+            import shutil
+            from .prints import PrintJobError
+            from .prints.job import make_print, make_zip
+            folder = Path(req["out_path"]).with_suffix("")
+            try:
+                res = make_print(req, folder, req["stem"], progress)
+                path = make_zip(folder)
+            except PrintJobError as exc:
+                raise ExportError(str(exc)) from exc
+            except OSError as exc:
+                raise ExportError(f"Die Druckdateien ließen sich nicht speichern: {exc}. "
+                                  "Ist eine davon noch in einem anderen Programm offen?") from exc
+            if str(path) != req["out_path"]:
+                shutil.move(path, req["out_path"])
+            q.put(("done", {**res, "bytes": os.path.getsize(req["out_path"])}))
             return
         if req["format"] == "pdf":
             from .sketch import execute
@@ -177,6 +195,8 @@ class ExportJob:
         if self.state == "done":
             out.update(file=self.file, url="files/" + quote(self.file), bytes=self.result["bytes"],
                        width=self.result["width"], height=self.result["height"])
+            if "files" in self.result:                       # art print: what is in the ZIP
+                out.update({k: self.result[k] for k in ("files", "vector", "reason", "layout")})
         return out
 
 
@@ -367,7 +387,6 @@ class Handler(BaseHTTPRequestHandler):
                 if d.exists() else []
             return {"dir": str(d), "files": [{"name": p.name, "size": p.stat().st_size} for p in files]}
         if cmd == "asset_put":
-            import base64
             name = Path(req.get("name", "")).name
             if not name or name.startswith(".") or Path(name).suffix.lower() not in ASSET_TYPES:
                 return {"error": "Dateityp nicht erlaubt (Bilder, Ton, CSV, JSON, TXT, SVG, Schriften)"}
@@ -404,6 +423,9 @@ class Handler(BaseHTTPRequestHandler):
             elif fmt == "pdf":
                 stem += "_druck"
                 req = {**req, "frames": 0}
+            elif fmt == "print":
+                req = {**req, "frames": 0, "stem": stem, "profile_dir": str(self._profile_dir())}
+                stem += "_druck"
             elif fmt == "tiles":
                 stem += f"_grossformat_{_safe_stem(req.get('paper') or 'A4')}"
                 req = {**req, "frames": 0}
@@ -413,6 +435,8 @@ class Handler(BaseHTTPRequestHandler):
             job = ExportJob(req)
             self.jobs[job.id] = job
             return job.status()
+        if cmd.startswith("print_"):
+            return self._print_command(cmd, req)
         if cmd.startswith("plot_") and cmd != "plot_options":
             from .machines import MachineError
             try:
@@ -426,6 +450,34 @@ class Handler(BaseHTTPRequestHandler):
             if cmd == "export_cancel":
                 job.cancel()
             return job.status()
+        return None
+
+    def _profile_dir(self) -> Path:
+        """Colour profiles of the user, next to the palettes."""
+        return self.sketches.dir / ".plotart" / "profile"
+
+    def _print_command(self, cmd: str, req: dict):
+        """Art prints: preview, choices, colour profiles. The files themselves are an export job (format "print")."""
+        from .prints import PrintJobError, need_packages
+        own = self._profile_dir()
+        try:
+            if cmd == "print_preview":
+                return self.worker.call(cmd, {**req, "asset_dirs": [str(self.sketches.dir)], "profile_dir": str(own)})
+            need_packages()
+            from .prints.color import add_profile, fetch_profile
+            from .prints.job import options
+            if cmd == "print_options":
+                return options(own)
+            if cmd == "print_profile_fetch":         # only on the user's click
+                return {**fetch_profile(str(req.get("id") or ""), own), "profiles": options(own)["profiles"]}
+            if cmd == "print_profile_add":
+                try:
+                    data = base64.b64decode(req.get("data") or "", validate=True)
+                except ValueError:
+                    return {"error": "Die Datei kam beschädigt an"}
+                return {**add_profile(data, str(req.get("name") or "profil"), own), "profiles": options(own)["profiles"]}
+        except PrintJobError as exc:
+            return {"error": str(exc)}
         return None
 
     def _plot_command(self, cmd: str, req: dict):
