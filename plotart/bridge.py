@@ -415,18 +415,26 @@ def changelog_response(req: dict) -> dict:
     return {"version": __version__, "releases": changelog.releases()}
 
 
-def course_lessons(req: dict) -> dict:
-    from .course import lessons
-    return {"lessons": lessons()}
+def learn_run(req: dict) -> dict:
+    """Run an exercise of a course (Python, Processing) and say which goals it reaches."""
+    from .learn import run
+    return run(req)
 
 
-def course_check(req: dict) -> dict:
-    """Run the sketch of a lesson and say which goals it reaches."""
-    from .course import check
-    sk, _log, err, _ms = _execute(req)
-    if err:
-        return {"sketch_error": err}
-    return check(str(req.get("key")), req.get("source", ""), sk)
+def learn_check(req: dict) -> dict:
+    """Goals of an exercise that ran elsewhere (p5.js, shader, R …): only reads the code, runs nothing."""
+    from .learn import check, find
+    from .learn.look import look_for
+    item = find(str(req.get("course")), str(req.get("lesson")))
+    if item is None:
+        return {"error": "Diese Lektion gibt es nicht"}
+    return check(item.course.key, item.key, look_for(item.course.lang, str(req.get("source") or ""), req.get("report")))
+
+
+def learn_project(req: dict) -> dict:
+    """The code of an exercise as a project of its own: {"lang", "source", "title", "panel", "note"}."""
+    from .learn.project import make_project
+    return make_project(req)
 
 
 def _project(name: str):
@@ -454,8 +462,9 @@ COMMANDS = {
     "project_read": _project("read_request"),
     "project_install": _project("install_request"),
     "code_edit": code_edit,
-    "course_lessons": course_lessons,
-    "course_check": course_check,
+    "learn_run": learn_run,
+    "learn_check": learn_check,
+    "learn_project": learn_project,
     "schema": lambda req: schema(),
     "render": render_response,
     "random": random_response,
@@ -488,7 +497,7 @@ COMMANDS = {
     "sketch_layered": sketch_layered,
 }
 # commands that execute user code (the server runs them in a separate process)
-USER_CODE_COMMANDS = {"sketch_run", "sketch_view", "course_check", "sketch_plotter", "sketch_png", "print_preview", "anim_frames", "sketch_thumb", "sketch_3d",
+USER_CODE_COMMANDS = {"sketch_run", "sketch_view", "learn_run", "sketch_plotter", "sketch_png", "print_preview", "anim_frames", "sketch_thumb", "sketch_3d",
                       "anim_live", "audio_data", "edition_features", "embed_package",
                       "sketch_plot", "sketch_laser", "sketch_stl", "sketch_layered"}
 
@@ -531,4 +540,5 @@ def call_json(cmd: str, arg_json: str) -> str:
         out = dispatch(cmd, json.loads(arg_json or "{}"))
     except Exception as exc:  # surface errors in the UI
         out = {"error": f"{type(exc).__name__}: {exc}"}
-    return json.dumps(out, ensure_ascii=False)
+    from .sketch.errorcodes import mark
+    return json.dumps(mark(out, cmd), ensure_ascii=False)

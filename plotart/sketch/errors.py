@@ -225,7 +225,7 @@ def _syntax_error(exc, ns):
         return "Beim Text fehlt das schließende Anführungszeichen."
     if "forgot a comma" in s:
         return "Hier fehlt vermutlich ein Beistrich zwischen zwei Angaben."
-    if "Maybe you meant '=='" in s:
+    if "Maybe you meant '=='" in s and (not s.startswith("cannot assign") or re.match(r"(if|elif|while)\b", line)):
         return "Zum Vergleichen braucht es zwei Gleichheitszeichen: if a == b:"
     if s.startswith("cannot assign to"):
         return "Links vom Gleichheitszeichen muss ein Variablenname stehen."

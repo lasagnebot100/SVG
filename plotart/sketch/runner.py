@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .color import Color, Gradient
 from .core import CATEGORIES, Sketch
+from .errorcodes import code_for
 from .errors import explain
 from .render_svg import render_svg
 from .tools import TOOLS
@@ -160,7 +161,13 @@ def _seed_libraries(seed: int, source: str):
 
 
 def _error_info(exc: BaseException) -> dict:
-    """{"message", "line", "trace"}: message in plain German if errors.explain() knows the case."""
+    """{"message", "line", "trace", "code"}: message in plain German if errors.explain() knows the case,
+    code is the number to look it up (errorcodes.py)."""
+    info = _describe(exc)
+    return {**info, "code": code_for(info["message"], info["trace"], "python")}
+
+
+def _describe(exc: BaseException) -> dict:
     if isinstance(exc, SyntaxError) and exc.filename == SKETCH_FILE:
         return {"message": f"Syntaxfehler: {explain(exc) or exc.msg}", "line": exc.lineno,
                 "trace": "".join(traceback.format_exception_only(type(exc), exc))}
@@ -248,6 +255,11 @@ def run_sketch(source: str, params: dict | None = None, seed: int = 1, inspect_c
         tracer = Tracer(sk, source, SKETCH_FILE)
         tracer.wrap(ns)
     sk, log, err, ms = execute(source, params, seed, trace if inspect_calls else None)
+    return sketch_result(sk, log, err, ms, source, params, tracer)
+
+
+def sketch_result(sk: Sketch, log: str, err: dict | None, ms: float, source: str, params: dict | None = None, tracer=None) -> dict:
+    """What execute() returned, as JSON for an editor (Studio, courses)."""
     meta = {"seed": sk.seed, "params": {p.name: (params or {}).get(p.name, p.default) for p in sk.param_specs}}
     if sk._param_keys:
         meta["keyframes"] = sk._param_keys

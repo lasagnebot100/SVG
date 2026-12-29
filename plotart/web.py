@@ -22,6 +22,7 @@ from . import __version__, backups, bridge, project, settings
 from .live import websocket
 from .live.hub import Hub
 from .sketch.worker import CANCELLED, SketchWorker, WorkerPool
+from .sketch.errorcodes import mark
 from .sketchfiles import SketchFileError, SketchFolder
 from .tempo import resolve_tempo
 from .viewer import sketch_doc
@@ -357,6 +358,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, obj, status: int = 200):
+        mark(obj, urlparse(self.path).path.removeprefix("/api/"))       # Fehlernummer zum Nachschlagen
         self._send(json.dumps(obj, ensure_ascii=False).encode(), "application/json", status)
 
     def _authorized(self) -> bool:
