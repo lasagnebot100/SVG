@@ -518,6 +518,9 @@ def main(argv=None):
     from .machines.console import add_arguments
     add_arguments(sub.add_parser("plot", help="Skizze auf einem Plotter oder Laser ausführen (AxiDraw, iDraw, GRBL)"))
 
+    from .prints.console import add_arguments as print_arguments
+    print_arguments(sub.add_parser("druck", help="Kunstdruck: Dateien für Fine-Art-Labor, Druckerei oder eigenen Drucker"))
+
     ba = sub.add_parser("blender-addon", help="Blender-Erweiterung (ZIP) bauen")
     ba.add_argument("-o", "--out", default=os.path.join("output", "plotart_blender.zip"))
 
@@ -580,6 +583,10 @@ def main(argv=None):
     if args.cmd == "plot":
         from .machines.console import run_command
         sys.exit(run_command(args, _load_sketch_source, _parse_sets))
+
+    if args.cmd == "druck":
+        from .prints.console import run_command as run_print
+        sys.exit(run_print(args, _load_sketch_source, _parse_sets))
 
     if args.cmd == "pde":
         sys.exit(_pde_cmd(args))

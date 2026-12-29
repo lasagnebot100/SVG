@@ -37,6 +37,7 @@ plotart = [
     "static/thumbs/*",
     "static/vendor/*",
     "sketch/examples/*.py",
+    "prints/profiles/*",
     "languages/examples/*.pde",
     "languages/examples/*.js",
     "languages/examples/*.R",

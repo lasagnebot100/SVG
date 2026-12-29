@@ -1181,11 +1181,11 @@ class Sketch:
     def shader_image(self, sh, x=0, y=0, w=None, h=None, scale=None, **uniforms):
         """Zeichnet den Shader als Bild (Standard: ganze Leinwand). Eigene Uniforms als Schlüsselwörter:
         shader_image(sh, zoom=2.0, farbe="#ff0080"). Bilder gehen als iChannel0=img hinein."""
-        from .export import px_per_unit
+        from .export import shader_scale
         from .shader import render, to_png
         w = self.width - x if w is None else w
         h = self.height - y if h is None else h
-        s = float(scale or px_per_unit(self, dpi=96))
+        s = float(scale or shader_scale(self))
         pw, ph = max(1, round(w * s)), max(1, round(h * s))
         rgba = render(sh, pw, ph, {**self._shader_uniforms(x, y, w, h, pw / w), **uniforms})
         self._add("image", {"png": to_png(rgba, pw, ph), "x": x, "y": y, "w": w, "h": h, "smooth": True})
@@ -1193,9 +1193,9 @@ class Sketch:
     @api("Shader")
     def apply_shader(self, sh, scale=None, **uniforms):
         """Shader auf die ganze Leinwand anwenden: das bisher Gezeichnete ist iChannel0 (Nachbearbeitung, Feedback)."""
-        from .export import px_per_unit
+        from .export import shader_scale
         from .shader import render, to_png
-        s = float(scale or px_per_unit(self, dpi=96))
+        s = float(scale or shader_scale(self))
         canvas = self.snapshot(scale=s)
         pw, ph = canvas.width, canvas.height
         rgba = render(sh, pw, ph, {**self._shader_uniforms(0, 0, self.width, self.height, pw / self.width),
