@@ -46,6 +46,7 @@ Gemeinsam für alle Sprachen: Seed, Regler (`param`), Varianten, Favoriten, Expo
 - ✅ **Processing-Bibliotheken und p5-Erweiterungen** (Dezember 2026), `languages/pde_libs.py`, `static/langs.js`:
   - ✅ Verzeichnis von Processing durchsuchen, installieren, Beispiele öffnen; fehlende Bibliotheken anbieten
   - ✅ p5.js: Ton, Physik, Spielfiguren, Pinsel, Filmkorn, `// @lib` für andere
+  - ✅ TypeScript (mit Typprüfung) und Three.js (3D), beide ohne Internet; Szenen lassen sich nach plotart, GLB, STL und als Web-Seite übernehmen
 - ✅ **Hydra, OpenSCAD, openFrameworks** (Dezember 2026), mit Reglern, Seed und Beispielen
   - ⬜ openFrameworks unter Windows (MSYS2) und macOS am echten Rechner testen
 - ✅ **React** – Version 1.27.0, `plotart/embed/`:

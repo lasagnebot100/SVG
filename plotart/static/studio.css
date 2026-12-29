@@ -131,7 +131,8 @@ body.no-editor #splitEdit, body.no-side #splitSide { display: none; }
 .desktop-only { } body.standalone .desktop-only { display: none !important; }
 body:not(.standalone) .web-only { display: none !important; }
 body:not([data-lang="python"]) .py-only, body:not([data-lang="processing"]) .pde-only,
-body:not([data-lang="p5"], [data-lang="hydra"], [data-lang="openscad"]) .p5-only, body:not([data-lang="openscad"]) .scad-only,
+body:not([data-lang="p5"], [data-lang="hydra"], [data-lang="openscad"], [data-lang="typescript"], [data-lang="three"]) .p5-only, body:not([data-lang="openscad"]) .scad-only,
+body:not([data-lang="typescript"], [data-lang="three"]) .ts-only, body:not([data-three]) .three-only,
 body:not([data-lang="processing"], [data-lang="p5"]) .libs-only,
 body:not([data-lang="processing"], [data-lang="kotlin"], [data-lang="openframeworks"], [data-lang="openscad"]) .frames-only { display: none !important; }
 
@@ -157,6 +158,7 @@ div.CodeMirror span.CodeMirror-matchingbracket { color: var(--mark); background:
 .cm-s-default .cm-keyword { color: var(--c-key); } .cm-s-default .cm-def { color: var(--c-def); font-weight: 600; }
 .cm-s-default .cm-string { color: var(--c-str); } .cm-s-default .cm-number { color: var(--c-num); }
 .cm-s-default .cm-comment { color: var(--c-com); } .cm-s-default .cm-builtin { color: var(--c-built); }
+.cm-s-default .cm-variable-3, .cm-s-default .cm-type { color: var(--c-built); } .cm-s-default .cm-atom { color: var(--c-num); } .cm-s-default .cm-string-2 { color: var(--c-str); }
 .cm-s-default .cm-variable-2 { color: var(--c-var); } .cm-s-default .cm-meta { color: var(--c-built); }
 .CodeMirror-hints { z-index: 30; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); box-shadow: var(--shadow); font: 12.5px var(--mono); padding: 4px; }
 .CodeMirror-hint { color: var(--ink); border-radius: 5px; padding: 3px 8px; }

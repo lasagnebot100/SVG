@@ -27,6 +27,7 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Andere Programme:** Zeichnungen in Inkscape, Illustrator, Affinity oder Figma bearbeiten und zurückholen; Ableton Live und Max, Unity, Unreal und Godot, VS Code, Arduino, ESP32 und LED-Streifen anbinden
 - **TouchDesigner & OSC:** Studio per OSC fernsteuern, `osc()`/`osc_send()` in Skizzen, Skizzen als Live-Textur in einem Script TOP
 - **Hydra, OpenSCAD und openFrameworks im Studio:** Live-Visuals, 3D-Modelle mit Reglern und STL-Export, C++-Programme; dazu alle **Processing-Bibliotheken** per Klick und Ton, Physik und Spielfiguren für p5.js
+- **TypeScript und Three.js im Studio:** Zeichnen mit Typprüfung und deutschen Fehlermeldungen, 3D-Szenen mit Reglern, die sich als Zeichnung für den Plotter, als 3D-Modell oder als Web-Seite speichern lassen; alles ohne Internet
 - **p5.js, Processing, R und Kotlin im Studio:** Kotlin-Programme mit [gȧrt](https://github.com/igr/gart) und Skia; R-Skripte (ggplot2, aRtsy) am Computer über Rscript, im Browser über webR; p5.js-Sketches laufen direkt im Browser (Regler, Seed, PNG, Video); `.pde`-Sketches mit dem installierten Processing ausführen oder nach plotart-Python übertragen
 - **Live & VJ:** Live-Coding ohne Neustart (der Zustand bleibt), Takt mit `bpm`/`beat`/`on_beat()` aus Tap-Tempo oder Ableton Link, Ausgabefenster für den Beamer, Video live per NDI oder Spout an OBS, Resolume und TouchDesigner
 - **Einbetten in Websites und React:** Werk als iframe-Schnipsel oder als Komponente `<PlotartWerk>`, dazu ein Startprojekt mit React Three Fiber
@@ -987,9 +988,9 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 
 - **Beispiele:** 60 (Visuals im Takt), 61 (Live-Coding: der Zustand bleibt).
 
-## Andere Sprachen im Studio: p5.js, Processing, R, Kotlin, Hydra, OpenSCAD und openFrameworks
+## Andere Sprachen im Studio: p5.js, TypeScript, Three.js, Processing, R, Kotlin, Hydra, OpenSCAD und openFrameworks
 
-Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**, **Kotlin**, **Hydra**, **OpenSCAD**, **openFrameworks**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`, `.kt`, `.hydra.js`, `.scad`, `.cpp`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele“ stehen passende Beispiele.
+Über die Sprachwahl oben im Studio (**Python (plotart)**, **Processing (Java)**, **p5.js (JavaScript)**, **R**, **Kotlin**, **Hydra**, **OpenSCAD**, **openFrameworks**, **TypeScript**, **Three.js**) lassen sich Sketches in der jeweiligen Sprache schreiben, öffnen (`.pde`, `.js`, `.R`, `.kt`, `.hydra.js`, `.scad`, `.cpp`, `.ts`, `.three.js`) und speichern. Jede Sprache behält ihren eigenen Code; unter „Beispiele“ stehen passende Beispiele.
 
 ### p5.js
 
@@ -1014,6 +1015,38 @@ pip install -e ".[spout]"     # Spout – SpoutGL gibt es bisher für Python 3.1
 
 - **Andere Bibliothek:** Zeile `// @lib https://cdn.jsdelivr.net/npm/…` an den Anfang schreiben. Der Code läuft wie der Sketch abgeschirmt.
 - **Nicht dabei:** p5play (eigene Lizenz) und p5.collide2D (nur nichtkommerziell). Dafür gibt es die Spielfiguren.
+
+### TypeScript
+
+[TypeScript](https://www.typescriptlang.org) ist JavaScript mit Typen. Tippfehler und falsche Werte fallen auf, bevor sie im Bild landen.
+
+- **Zeichnen wie mit p5.js:** `createCanvas()`, `circle()`, `random()` und die Erweiterungen von p5.js, dazu Typen wie `p5.Vector` und `p5.Image`. Mit `import * as THREE from "three"` wird daraus eine 3D-Skizze.
+- **Prüfung:** Das Studio übersetzt den Code sofort und prüft danach die Typen. Hinweise stehen auf Deutsch mit Zeilennummer in der Konsole, das Bild läuft trotzdem. `// @strict` am Anfang schaltet die strenge Prüfung ein.
+- **Vorschläge:** Strg+Leertaste zeigt passende Befehle, auch in p5.js und Three.js.
+- **Regler, Seed, PNG, Video** wie bei p5.js. **Als Web-Seite speichern** schreibt eine einzige HTML-Datei, die ohne Studio und ohne Internet läuft.
+- **Eine Datei je Skizze.** Pakete von außen gehen mit voller Adresse: `import x from "https://esm.sh/…"` (braucht Internet).
+- **Fassung:** TypeScript 6.0. Neuere Fassungen (ab 7) sind Programme für den Computer und laufen nicht im Browser.
+
+### Three.js
+
+[Three.js](https://threejs.org) zeichnet 3D-Szenen mit Kamera, Licht und Material. Fassung 0.188 ist samt den meisten [Zusätzen](https://threejs.org/docs/#examples/en/controls/OrbitControls) mitgeliefert und braucht kein Internet.
+
+```js
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const { width, height } = plotart.size(1080, 1350);       // Bildgröße in Pixeln
+```
+
+- **Beispiele aus dem Netz** laufen meist unverändert, auch mit `window.innerWidth` und Adressen von unpkg oder jsDelivr: Das Studio nimmt dafür das mitgelieferte Three.js.
+- **Regler:** `plotart.param()` in der Bildschleife wirkt sofort, sonst startet die Szene neu. Der **Seed** gilt für `Math.random()`, auch innerhalb von Three.js.
+- **Maus:** mit `OrbitControls` drehen und zoomen.
+- **Bilder und Modelle** aus dem Bereich „Daten“: `new THREE.TextureLoader().load("foto.jpg")`, `new GLTFLoader().load("figur.glb", …)`.
+- **Nach plotart** übernimmt die Ansicht der Kamera als Python-Skizze. Verdeckte Flächen fallen weg, aus Kanten werden Linien für Plotter, SVG und Druck. Dabei sind Flächen (`Mesh`, `InstancedMesh`), nicht aber Linien, Punkte, Schatten und Verformungen aus eigenen Shadern.
+- **Export:** PNG, WebM-Video, **GLB** (zum Beispiel für Blender), **STL** (längste Seite 80 mm) und Web-Seite.
+- **Nicht dabei:** `three/webgpu`, TSL und Zusätze mit WebAssembly (Draco, Basis, Physik).
+
+Neue Fassungen von Three.js und TypeScript packt `tools/build_ts_vendor.mjs`, die Anleitung steht am Anfang der Datei.
 
 ### Hydra
 
