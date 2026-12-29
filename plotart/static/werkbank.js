@@ -665,6 +665,7 @@ window.Werkbank = (() => {
     return e.url ? e : null;
   }
   async function openAB(entry = null) {
+    if (!$("p5View").hidden) { toast("Vergleichen geht mit Bildern, die plotart selbst zeichnet, nicht mit p5.js und Hydra", 4000); return; }
     const a = entry || await grab();
     if (!a) { toast("Es gibt noch kein Bild zum Festhalten"); return; }
     if (editor.on) toggleEdit(false);
