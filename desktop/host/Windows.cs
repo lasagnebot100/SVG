@@ -147,6 +147,9 @@ namespace PlotartApp
             try
             {
                 var options = new CoreWebView2EnvironmentOptions { Language = "de-AT" };
+                // nur für desktop/test_app.py: Zugang für das Prüfprogramm, sonst immer zu
+                if (int.TryParse(Environment.GetEnvironmentVariable("PLOTART_APP_TEST_PORT"), out int port))
+                    options.AdditionalBrowserArguments = "--remote-debugging-port=" + port;
                 var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.DataDir, "webview"), options);
                 Controls.Add(View);                       // muss sichtbar sein, sonst wartet WebView2 ewig auf sein Fenster;
                 splash.BringToFront();                    // darüber liegt bis zum ersten Bild die Startanzeige

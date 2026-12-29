@@ -82,7 +82,7 @@ def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     github = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHub)
     threading.Thread(target=github.serve_forever, daemon=True).start()
-    os.environ.update(WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={CDP}",
+    os.environ.update(PLOTART_APP_TEST_PORT=str(CDP),
                       PLOTART_UPDATE_URL=f"http://127.0.0.1:{github.server_address[1]}/latest",
                       PYTHONHOME=r"C:\gibt\es\nicht", PYTHONPATH=r"C:\auch\nicht")      # ein kaputtes anderes Python darf nicht stören
 
