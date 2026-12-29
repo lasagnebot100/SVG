@@ -25,8 +25,9 @@ def link_state(quantum: float = 4.0) -> dict:
             try:
                 import link
             except ImportError:
+                from .desktop import install_hint
                 raise LinkError("Ableton Link braucht das Paket LinkPython-extern: "
-                                "pip install LinkPython-extern") from None
+                                + install_hint("LinkPython-extern")) from None
             _link = link.Link(120.0)
             _link.enabled = True
         state = _link.captureSessionState()

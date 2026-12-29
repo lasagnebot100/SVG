@@ -392,6 +392,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _desktop_command(self, cmd: str, req: dict):
         """Commands that only exist in the desktop server (files, export jobs, Processing, R, Kotlin)."""
+        if cmd.startswith("desktop_"):             # only inside plotart.exe
+            from .desktop import run_command
+            return run_command(cmd, req, self)
         from .languages import desktop
         if cmd in desktop.COMMANDS:
             return desktop.run_command(cmd, req, self.sketches.dir / "daten")
@@ -854,7 +857,8 @@ def _ipv6_loopback(port: int):
 def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
           timeout: float = 30.0, sketch_dir: str | Path = "skizzen",
           osc_in: int | None = None, osc_out: str | None = None, live_web: bool = False,
-          play: str | Path | None = None, seed: int = 1, params: dict | None = None, leds: str | None = None):
+          play: str | Path | None = None, seed: int = 1, params: dict | None = None, leds: str | None = None, on_ready=None):
+    """on_ready(url, stop) is called as soon as the server answers; stop() ends it as Strg+C does."""
     if osc_in:
         Handler.osc_in = Handler.make_osc_in(osc_in)
         print(f"OSC: empfange auf UDP-Port {Handler.osc_in.port} (/param/<Name>, /seed, /play, /pause, osc() in Skizzen)")
@@ -889,6 +893,8 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
     print(f"Skizzen-Ordner: {Handler.sketches.dir}   ·   Exporte: {OUTPUT_DIR.resolve()}")
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    if on_ready:
+        on_ready(url, lambda: threading.Thread(target=httpd.shutdown, daemon=True).start())
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

@@ -234,6 +234,8 @@ body.no-console .consolebox { height: auto; } body.no-console :is(#console, #spl
 .beatdot.hit { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); }
 .statusbar { flex: none; height: 26px; display: flex; border-top: 1px solid var(--line); }
 #version { flex: none; padding: 0 12px; border: 0; background: none; color: var(--muted); font: 12px var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; }
+#appUpdate { flex: none; padding: 0 12px; border: 0; background: var(--accent); color: var(--on-accent); font: 600 12px var(--sans); cursor: pointer; } #appUpdate:hover { background: var(--accent-hover); }
+#newsUpdate { margin-right: 8px; }
 #version:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 #version.new::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--accent); }
 .status { flex: 1; min-width: 0; padding: 0 12px; display: flex; align-items: center; gap: 18px; overflow: hidden; white-space: nowrap;

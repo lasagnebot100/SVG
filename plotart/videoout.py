@@ -13,6 +13,8 @@ from __future__ import annotations
 import importlib.util
 import sys
 
+from .desktop import install_hint
+
 KINDS = ("ndi", "spout")
 # kind → (label, [(module, pip package), …])
 REQUIRES = {"ndi": ("NDI", [("NDIlib", "ndi-python"), ("numpy", "numpy"), ("PIL", "Pillow")]),
@@ -30,7 +32,7 @@ def check_packages(kind: str):
     missing = [pip for module, pip in needs if importlib.util.find_spec(module) is None]
     if not missing:
         return
-    msg = f"Videoausgang {label} braucht: pip install {' '.join(missing)}"
+    msg = f"Videoausgang {label} braucht: {install_hint(*missing)}"
     if "SpoutGL" in missing and sys.version_info >= (3, 14):
         msg += " (SpoutGL gibt es bisher nur für Python 3.11 bis 3.13 – sonst NDI verwenden)"
     raise VideoOutError(msg)
@@ -40,7 +42,7 @@ def _need(module: str, pip: str):
     try:
         return __import__(module)
     except ImportError:
-        raise VideoOutError(f"Videoausgang braucht {pip}: pip install {pip}") from None
+        raise VideoOutError(f"Videoausgang braucht {pip}: {install_hint(pip)}") from None
 
 
 class _NDISender:

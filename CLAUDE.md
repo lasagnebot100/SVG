@@ -32,7 +32,7 @@ Die aktuelle Version steht in `plotart/__init__.py`, ihr Inhalt in **`plotart/CH
 - Standard-Branch auf GitHub ist `main` (seit 28. Dezember 2026); jeder Push dorthin veröffentlicht die Web-App.
 - Commit-Nachrichten auf Deutsch, kurz und mit Aufzählung der Änderungen.
 - Nach dem Push den GitHub-Actions-Lauf prüfen (`.github/workflows/pages.yml`):
-  - Jobs: build, compat 3.11/3.13 (mit Mesa-OpenGL für Shader-Tests), blender, deploy.
+  - Jobs: build, compat 3.11/3.13 (mit Mesa-OpenGL für Shader-Tests), windows, kotlin, react, blender, app (Windows-Installer), deploy, release.
 
 ## Versionen (Vorgabe des Nutzers: immer dokumentieren, was neu ist)
 
@@ -84,6 +84,10 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `backups.py`, `settings.py`, `project.py`; alles in `.plotart/` im Skizzen-Ordner
   - `sketch/worker.py`: `SketchWorker` mit Ersatz-Prozess (sofortiger Abbruch), `WorkerPool` für Vorschaubilder. `FRONT_COMMANDS` in `web.py` laufen im Haupt-Prozess und lassen sich abbrechen, `sketch_view` rechnet ein zweites Bild daneben
   - `ExportQueue` in `web.py`: wartende Aufträge melden `state: "running"` und `waiting: true`
+- **Windows-App:** `plotart/desktop.py` (läuft hinter dem Fenster: Ordner, Updates, Pakete; Befehle `desktop_…`, nur mit `PLOTART_APP=1`), `static/desktop.js` (`Desktop`), `desktop/host/` (C#, WebView2: Fenster, zweiter Start, Schließen), `desktop/build.py` und `plotart.iss` (Installer), `desktop/test_app.py` (Probe auf echtem Windows, läuft in `.github/workflows/desktop.yml` bei jedem Push). Regeln:
+  - Seite und Fenster reden nur über feste Wörter (`closing`, `quit`, `stay`, `install`, `folder`, `close`), nie über Pfade.
+  - Neue Python-Pakete mit Nummer und Prüfsumme in `desktop/requirements.txt` eintragen. NDI, Ableton Link und andere mit einschränkender Lizenz nicht mitliefern, sondern über `install_hint()` nachladen lassen.
+  - Das Update holt `plotart-setup.exe` aus der neuesten Version auf GitHub; ohne diese Datei meldet die App kein Update.
 - **Weitere Module:**
   - `plotart/blender/`: Brücke zu Blender
   - `plotart/live/`: Live-Verbindung über WebSocket auf dem Studio-Port. `websocket.py` (RFC 6455, reines Python), `hub.py` (wer verbunden ist, wer was bekommt, wer darf), `stream.py` (Linien, Körper), `kit.py` (Ordner und Patches für cables, Skript für TouchDesigner; veränderte Patches nie überschreiben). Protokoll: `docs/live-verbindung.md`, nur zusammen mit `cables/ops/` und `touchdesigner/td_core.py` ändern. Verbundene Programme können nie Code schicken; `do_POST` in `web.py` weist fremde Web-Seiten ab
@@ -155,4 +159,4 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **XXVII Werkbank** (29. Dezember 2026, 2.0.0): automatische Sicherungen, sofortiger Abbruch, Projektdatei, Zahlen ziehen, Bearbeiten im Bild, Ebenen, A/B-Vergleich, Export-Warteschlange, Kürzel, Codebausteine, Arbeitsbereiche; Beispiele 186, 187. Grenze: Formen in Skizzen mit `apply_edits()` lassen sich im Bild nicht anfassen.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
-- **Stufe 9 (Desktop-App mit Installer)** kommt bewusst später.
+- **Stufe 9 – Windows-App** (29. Dezember 2026): gebaut und auf dem Windows-Rechner von GitHub geprüft. Offen: Test am Rechner des Nutzers (`docs/windows-app.md`), Signatur (kostenpflichtig), macOS.

@@ -337,11 +337,14 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ PDF/X mit einem Druckerei-Prüfprogramm testen
 - ⬜ Erster echter Druck
 
-## ⬜ Stufe 9 – Desktop-App
+## 🔶 Stufe 9 – Desktop-App
 
-- ⬜ Eigenes Programmfenster
-- ⬜ Installer für Windows und macOS; bringt Python, Pillow, numpy, ffmpeg und moderngl mit
-- ⬜ Dateien per Doppelklick öffnen, zuletzt geöffnete Skizzen
+- ✅ Windows: eigenes Programmfenster, Installer mit Python und allen Paketen, ohne Administratorrechte
+- ✅ Update per Klick aus den Versionen auf GitHub
+- ✅ Projektdateien per Doppelklick öffnen, wählbarer Skizzen-Ordner, Python-Pakete nachladen
+- ⬜ Test auf einem echten Computer mit Grafikkarte, Kamera und angeschlossenen Geräten (Liste in `docs/windows-app.md`)
+- ⬜ Signatur, damit Windows beim Installieren nicht warnt (kostet Geld, Entscheidung offen)
+- ⬜ macOS
 
 ## ✅ Erledigt
 

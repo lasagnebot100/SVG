@@ -8,6 +8,7 @@ from __future__ import annotations
 import builtins
 import difflib
 import inspect
+import os
 import re
 
 _TYPES = {"int": "eine ganze Zahl", "float": "eine Kommazahl", "str": "ein Text", "list": "eine Liste",
@@ -192,6 +193,9 @@ def _import_error(exc, ns):
     name = (getattr(exc, "name", None) or "").split(".")[0]
     if isinstance(exc, ModuleNotFoundError) and name:
         # Der Name eines Imports ist nicht immer der Name des Pakets, deshalb kein fertiger Befehl zum Abtippen
+        if os.environ.get("PLOTART_APP") == "1":     # Windows-Programm: hier gibt es keine Kommandozeile
+            return (f"Das Paket „{name}“ ist nicht installiert. Du kannst es im Datei-Menü unter „Python-Paket hinzufügen“ "
+                    f"laden; prüf vorher, ob das Paket wirklich so heißt.")
         return (f"Das Paket „{name}“ ist nicht installiert. Meist hilft „pip install {name}“; "
                 f"prüf vorher, ob das Paket wirklich so heißt.")
     return None

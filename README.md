@@ -69,7 +69,18 @@ Ein Werkzeug, um **generative und algorithmische Kunst in Python** zu erschaffen
 - **Plotter, Laser und 3D-Druck:** AxiDraw, iDraw und GRBL-Geräte direkt ansteuern (mit Simulation), Einstrich-Schriften, Dateien für Laser-Cutter, Schneideplotter und 3D-Drucker
 - **Zusätzlich: 7 fertige Plotter-Generatoren** mit Reglern, ganz ohne Code
 
+## Windows-App
+
+Das Studio als eigenes Programm, ohne Python und ohne PowerShell: `plotart-setup.exe` von der [neuesten Version](https://github.com/lasagnebot100/SVG/releases/latest) laden und öffnen. Anleitung, Hinweise zur Windows-Warnung und Testliste: [docs/windows-app.md](docs/windows-app.md).
+
+- **Deine Dateien:** Skizzen und Exporte liegen unter `Dokumente\plotart`. Der Skizzen-Ordner lässt sich im Datei-Menü ändern.
+- **Updates:** Gibt es eine neue Version, erscheint unten rechts ein gelber Knopf. Ein Klick lädt sie, danach startet plotart neu.
+- **Projektdateien** (`.plotart`) öffnen sich per Doppelklick.
+- **Weitere Python-Pakete:** Datei-Menü, „Python-Paket hinzufügen“. Sie bleiben auch nach Updates.
+
 ## Schnellstart
+
+Für macOS, Linux und alle, die mit dem Quelltext arbeiten:
 
 ```bash
 git clone https://github.com/lasagnebot100/SVG.git && cd SVG
@@ -1662,7 +1673,7 @@ docs/                  To-do-Liste (ROADMAP.md), andere Programme (programme.md)
   - Website-Anbindung
   - KI-Assistent
   - weitere Eingaben (Körper-Tracking, Live-Daten) und Ausgabemaschinen
-  - Desktop-App
+  - Desktop-App für macOS
 
 ## Tests
 

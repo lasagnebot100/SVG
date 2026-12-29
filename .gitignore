@@ -5,3 +5,7 @@ __pycache__/
 .venv/
 /site/
 /skizzen/
+/desktop/build/
+/desktop/host/bin/
+/desktop/host/obj/
+/build/

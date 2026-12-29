@@ -110,6 +110,16 @@ class SketchWorker:
             self.proc.kill()
             return True
 
+    def renew(self):
+        """The next call gets a fresh process, for example to see a newly installed package."""
+        with self.state:
+            procs = [self.proc, self._next[0] if self._next else None]
+            self.cancelled, self._next = True, None
+        for proc in procs:
+            if proc is not None and proc.is_alive():
+                proc.kill()
+                proc.join(2)
+
     def close(self):
         with self.state:
             self.closed = True

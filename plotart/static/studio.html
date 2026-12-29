@@ -1593,6 +1593,7 @@ function connectEvents() {
     else if (m.type === "live_clients") Connect.refresh();
     else if (m.type === "vector") Apps.onVector(m);
     else if (m.type === "svg_file") Apps.onFile(m);
+    else if (m.type === "desktop_open") Desktop.opened();
     else if (m.type === "hello" && m.osc) appendLog(`OSC: ${m.osc}\n`, "muted");
   };
 }
@@ -1820,7 +1821,7 @@ async function fileMenu() {
     items.push("-", { head: "Zuletzt geändert" });
     for (const f of (state.files || []).slice(0, 8)) items.push({ label: f, icon: "file", sel: f === state.file, fn: () => openFile(f) });
     if (!(state.files || []).length) items.push({ label: "Noch keine gespeicherten Skizzen", disabled: true });
-    items.push({ label: "Alle Skizzen ansehen …", icon: "layout-grid", kbd: "M", fn: Extras.openShelf });
+    items.push({ label: "Alle Skizzen ansehen …", icon: "layout-grid", kbd: "M", fn: Extras.openShelf }, ...Desktop.fileItems());
   }
   UI.menu($("fileBtn"), items);
 }
@@ -1868,7 +1869,7 @@ $("fileIn").onchange = async () => {
   state.file = null; state.savedSource = null; updateFileLabel(); loadFavorites(); refreshHistory();
   $("fileIn").value = ""; state.params = {}; state.specSig = null; run(0);
 };
-window.addEventListener("beforeunload", (e) => { if (DESKTOP && isDirty()) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", (e) => { if (DESKTOP && isDirty() && !Desktop.leaving()) { e.preventDefault(); e.returnValue = ""; } });
 
 // ================================================================== toolbar & keys
 function newSeed() { state.seed = Math.floor(Math.random() * 999999) + 1; run(0); }
@@ -1980,7 +1981,7 @@ function openPalette() {
     { label: "Nur das Bild zeigen", icon: "maximize", fn: UI.soloImage, words: "editor ausblenden vollbild fokus" },
     { label: "Ganzes Bild einpassen", icon: "maximize", kbd: "0", fn: zoomFit, words: "zoom" },
     ...THEMES.map(([k, label, ic]) => ({ label: "Aussehen: " + label.toLowerCase(), icon: ic, fn: () => UI.setTheme(k), words: "theme farbschema dark light" })),
-    ...Langs.commands(),
+    ...Langs.commands(), ...Desktop.commands(),
     { label: "Hilfe und Tastenkürzel", icon: "circle-help", kbd: "F1", fn: () => $("help").click(), words: "funktionen shortcuts" },
     { label: "Was ist neu?", icon: "sparkles", fn: openNews, words: "version neuigkeiten changelog update" },
   ].filter(Boolean);
@@ -2923,11 +2924,13 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
   loadFavorites();
   if (DESKTOP) { refreshAssets(); refreshHistory(); }
   Werkbank.started(saved);
+  if (DESKTOP) Desktop.start();
 })();
 </script>
 <script src="machines.js"></script>
 <script src="connect.js"></script>
 <script src="apps.js"></script>
 <script src="druck.js"></script>
+<script src="desktop.js"></script>
 </body>
 </html>
