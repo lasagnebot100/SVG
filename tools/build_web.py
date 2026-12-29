@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "plotart"
 STATIC = PKG / "static"
 DEFAULT_PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
-PAGES = {"studio.html": "index.html", "generators.html": "generatoren.html"}
+PAGES = {"studio.html": "index.html", "generators.html": "generatoren.html", "lernen.html": "lernen.html"}
 
 WORKER_JS = r"""
 let py = null;
@@ -39,7 +39,7 @@ self.onmessage = async (e) => {
       self.postMessage({ id, result: true });
     } else {
       let gpu = false;
-      if (arg.cmd.startsWith("sketch_") || arg.cmd === "anim_frames" || arg.cmd === "anim_live") {
+      if (/^(sketch_|learn_run|learn_project)/.test(arg.cmd) || arg.cmd === "anim_frames" || arg.cmd === "anim_live") {
         // load numpy, Pillow, … automatically when a sketch imports them
         const source = JSON.parse(arg.body).source || "";
         await py.loadPackagesFromImports(source, {
@@ -220,14 +220,20 @@ def build(out: Path, pyodide_url: str) -> Path:
 
     for src, dst in PAGES.items():
         html = (STATIC / src).read_text(encoding="utf-8")
-        if '<script src="backend.js"></script>' not in html or "</head>" not in html:
+        # lernen.html loads backend.js itself, and not at all inside the Studio, which already has it running
+        marker = "lernen.js" if src == "lernen.html" else "<script src=\"backend.js\"></script>"
+        if marker not in html or "</head>" not in html:
             raise SystemExit(f"{src} hat nicht die erwartete Struktur")
         html = html.replace("</head>", "\n".join(head) + "\n</head>", 1)
         (out / dst).write_text(html, encoding="utf-8")
     shutil.copy2(STATIC / "ausgabe.html", out / "ausgabe.html")    # output window: no Python needed
     for name in ("icons.svg", "LIZENZEN.txt", *(p.name for p in [*STATIC.glob("*.js"), *STATIC.glob("*.css")])):
         shutil.copy2(STATIC / name, out / name)
-    for folder in ("fonts", "thumbs"):                             # typefaces, preview images of the gallery
+    sys.path.insert(0, str(ROOT))
+    from plotart.learn import pages
+    for name, content in pages().items():                          # courses and error numbers
+        (out / name).write_text(json.dumps(content, ensure_ascii=False), encoding="utf-8")
+    for folder in ("fonts", "thumbs", "kurse"):                             # typefaces, preview images of the gallery
         shutil.copytree(STATIC / folder, out / folder, dirs_exist_ok=True)
 
     vendor = out / "vendor"

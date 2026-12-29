@@ -1,6 +1,6 @@
 """Lernsystem: Kurse, Prüfung der Aufgaben und der Weg von der Übung zum eigenen Projekt.
 
-Getrennt vom Studio: Die Seite static/lernen.html holt sich alles über content() und die Befehle learn_run,
+Getrennt vom Studio: Die Seite static/lernen.html holt sich alles über pages() und die Befehle learn_run,
 learn_check und learn_project (siehe bridge.py). Das Studio bekommt nur fertigen Code übergeben.
 
 model.py    Course, Lesson: Aufbau eines Kurses
@@ -10,9 +10,9 @@ project.py  Übung → eigenes Werk oder Plotter-Projekt
 """
 from __future__ import annotations
 
-from .model import LANGUAGES, LEVELS, Course, Lesson, all_courses, content, find
+from .model import LANGUAGES, LEVELS, Course, Lesson, all_courses, find, pages
 
-__all__ = ["LANGUAGES", "LEVELS", "Course", "Lesson", "all_courses", "content", "find", "check", "run"]
+__all__ = ["LANGUAGES", "LEVELS", "Course", "Lesson", "all_courses", "find", "pages", "check", "run"]
 
 
 def check(course: str, lesson: str, look) -> dict:

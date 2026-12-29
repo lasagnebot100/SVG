@@ -86,7 +86,8 @@ def find(course: str, lesson: str) -> Lesson | None:
 
 
 @cache
-def content() -> dict:
-    """Everything the learning page shows, without running anything: courses and error numbers (kurse.json)."""
+def pages() -> dict[str, dict]:
+    """The files the page lernen.html reads. Nothing has to run for them; tools/build_web.py writes them to disk."""
     from ..sketch.errorcodes import catalog
-    return {"levels": LEVELS, "languages": LANGUAGES, "courses": [c.to_json() for c in all_courses()], "errors": catalog()}
+    return {"kurse.json": {"levels": LEVELS, "languages": LANGUAGES, "courses": [c.to_json() for c in all_courses()]},
+            "fehler.json": catalog()}

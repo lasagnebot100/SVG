@@ -1,4 +1,4 @@
-/* Alltagsfunktionen: Farben, Eingänge, Kurs, Skizzen-Übersicht, Regler-Vergleich. Farben und Grundformen kommen aus studio.css. */
+/* Alltagsfunktionen: Farben, Eingänge, Skizzen-Übersicht, Regler-Vergleich. Farben und Grundformen kommen aus studio.css. */
 .panel .acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .panelhead .btn:disabled { opacity: .3; }
 .rail .grow { min-height: 0; }
@@ -27,19 +27,6 @@
 .meter.sensor { grid-template-columns: minmax(0, 84px) 1fr 58px; } .meter.sensor span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meter output { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .snip { font: 12px var(--mono); padding: 2px 6px; border: 0; border-radius: 4px; background: var(--raise); color: var(--ink); cursor: pointer; } .snip:hover { background: var(--accent-soft); }
-
-/* Kurs */
-.lessons { list-style: none; margin: 0; padding: 0; } .lessons button { display: grid; grid-template-columns: 26px 1fr 16px; gap: 2px 8px; align-items: center; width: calc(100% + 16px); margin: 0 -8px; padding: 9px 8px; border: 0; border-radius: 8px;
-  background: none; color: inherit; font: 13px/1.35 var(--sans); text-align: left; cursor: pointer; }
-.lessons button:hover { background: var(--hover); } .lessons i { font: 600 13px var(--sans); color: var(--muted); text-align: right; padding-right: 4px; } .lessons b { font-weight: 600; }
-.lessons small { grid-column: 2; color: var(--muted); font-size: 12px; } .lessons .ic { color: var(--ok); grid-row: 1; grid-column: 3; }
-.lessons .next { background: var(--accent-soft); }
-.lesson p { margin: 0 0 10px; line-height: 1.55; } .lesson h3 { margin: 18px 0 6px; } .lesson pre { margin: 0 0 12px; padding: 9px 11px; border-radius: 8px; background: var(--raise); font: 12px/1.55 var(--mono); overflow-x: auto; }
-.lesson .task { margin: 0 -16px; padding: 12px 16px 14px; background: var(--raise); } .lesson .task h3 { margin-top: 0; } .lesson .task code { background: var(--panel); }
-.checks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; } .checks li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; line-height: 1.45; color: var(--muted); }
-.checks li.ok { color: var(--ink); } .checks li .ic { margin-top: 2px; } .checks li.ok .ic { color: var(--ok); }
-.lesson .acts { margin: 14px 0; flex-wrap: wrap; } .lesson .done { font-weight: 600; margin: 14px 0 8px; }
-.coursebar { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; margin: 4px 0 14px; } .coursebar i { display: block; height: 100%; background: var(--accent); }
 
 /* Skizzen-Übersicht */
 #shelfSearch { width: min(280px, 30vw); height: 36px; } #shelfCats .item { width: 100%; } #shelfCats .over { box-shadow: inset 0 0 0 2px var(--accent); }

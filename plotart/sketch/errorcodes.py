@@ -193,6 +193,16 @@ _e("J104", "Klammer oder Zeichen falsch", r"Unexpected (token|identifier|end of 
 _e("J105", "Konstante verändert", r"Assignment to constant|invalid assignment to const", "const legt einen Wert fest, der sich nicht mehr ändern darf.", "Nimm let statt const.", "const x = 0;\nx = x + 1;", "let x = 0;\nx = x + 1;", "p5")
 _e("J106", "Variable zu früh verwendet", r"before initialization|has already been declared", "Die Variable wird benutzt, bevor sie mit let angelegt ist, oder sie wird zweimal angelegt.", "Leg jede Variable genau einmal an, über der Stelle, an der du sie verwendest.", "x = 5;\nlet x;", "let x;\nx = 5;", "p5")
 _e("J107", "Endlose Wiederholung", r"Maximum call stack|too much recursion", "Eine Funktion ruft sich selbst auf und hört nicht auf.", "Beginne die Funktion mit einem Ausstieg: if (tiefe === 0) return;", "function baum() { baum(); }", "function baum(t) { if (t === 0) return; baum(t - 1); }", "p5")
+_e("J108", "Typ passt nicht", r"TS(2322|2345|2362|2363|2365|2367|2769)\b", "TypeScript erwartet hier eine andere Art von Wert, zum Beispiel eine Zahl statt eines Textes.",
+   ["Vergleiche den Typ in der Meldung mit deiner Angabe.", "Aus Text wird mit Number(…) eine Zahl, aus einer Zahl mit String(…) ein Text."], 'let x: number = "10";', "let x: number = 10;", lang="p5")
+_e("J109", "TypeScript kennt den Namen nicht", r"TS(2304|2339|2551|2552|2305|2307|2503)\b", "Diesen Namen gibt es an dieser Stelle nicht. Meist ist es ein Tippfehler, oder die Eigenschaft fehlt im interface.",
+   ["Prüf Groß- und Kleinschreibung.", "Ergänze die Eigenschaft im interface oder leg die Variable mit let an."], "let kreis = 5; circle(kries, 5, 5);", "let kreis = 5; circle(kreis, 5, 5);", lang="p5")
+_e("J110", "Zu viele oder zu wenige Angaben", r"TS(2554|2555|2556|2575)\b", "Die Funktion bekommt mehr oder weniger Angaben, als sie erwartet.", "Zähl die Angaben in den Klammern und vergleiche sie mit der Funktion.",
+   "square(10, 10);", "square(10, 10, 50);", lang="p5")
+_e("J111", "TypeScript versteht die Zeile nicht", r"TS1\d{3}\b", "In der Zeile fehlt ein Zeichen, oder eines ist zu viel. Oft liegt der Fehler schon in der Zeile darüber.", "Zähl Klammern und Anführungszeichen und prüf die Beistriche.",
+   "circle(10, 10;", "circle(10, 10, 5);", lang="p5")
+_e("J112", "Paket nicht dabei", r"Das Paket „.*“ ist nicht dabei", "Die Skizze importiert etwas, das plotart nicht mitliefert.", "Dabei sind three und p5. Andere Pakete gehen im Studio mit voller Adresse, zum Beispiel https://esm.sh/ und dem Namen.", lang="p5")
+_e("J198", "Hinweis von TypeScript", r"\(TS\d+\)", "TypeScript findet eine Stelle, an der Code und Typen nicht zusammenpassen.", "Lies die Meldung und sieh dir die Zeile an. Das Bild läuft oft trotzdem.", lang="p5")
 _e("J199", "Fehler im Sketch", r"Uncaught|ReferenceError|RangeError", "Der Browser meldet einen Fehler, für den es keine genauere Erklärung gibt.", "Lies die Zeile aus der Meldung und lass dir Werte mit console.log(…) anzeigen.", "", "", "p5")
 
 # ============================================================================================ L andere Sprachen
@@ -263,7 +273,7 @@ _e("A999", "Anderer Fehler", r"", "Für diesen Fehler gibt es noch keine eigene 
    ["Lies die Meldung und sieh dir die genannte Zeile an.", "Nimm Zeilen mit # aus dem Code, bis er läuft. Die zuletzt entfernte ist die richtige Spur."])
 
 # Welche Bereiche zuerst gefragt werden. Ein Fehler in einer Skizze ist zuerst ein Python-Fehler, dann einer von plotart.
-ORDER = {"python": "SPGA", "p5": "JA", "glsl": "GA", "": "LMVDXGSPA"}
+ORDER = {"python": "SPGA", "p5": "JA", "typescript": "JGA", "three": "JGA", "glsl": "GA", "": "LMVDXGSPA"}
 # Befehle des Programms gehören zu einem Bereich: Dort wird zuerst gesucht, und dort landet auch, was sonst nirgends passt.
 COMMAND_AREAS = [(r"print_|export_|sketch_(stl|png|layered)|viewer|embed|blender", "X"), (r"plot_|sketch_(plot|laser)", "M"),
                  (r"node_", "B"), (r"kotlin_|r_run|pde_|scad_|of_", "L"), (r"app_|live_", "V"),
@@ -311,7 +321,7 @@ def code_for(message: str, trace: str = "", lang: str = "", command: str = "") -
 
 
 def catalog() -> dict:
-    return {"areas": {k: {"name": n, "about": a} for k, (n, a) in AREAS.items()}, "entries": ENTRIES, "order": ORDER}
+    return {"areas": {k: {"name": n, "about": a} for k, (n, a) in AREAS.items()}, "entries": ENTRIES, "order": ORDER, "commands": COMMAND_AREAS}
 
 
 def mark(out: dict, command: str = "") -> dict:

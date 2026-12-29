@@ -39,6 +39,7 @@ plotart = [
     "static/LIZENZEN.txt",
     "static/fonts/*",
     "static/thumbs/*",
+    "static/kurse/*",
     "static/vendor/*",
     "sketch/examples/*.py",
     "prints/profiles/*",

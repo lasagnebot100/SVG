@@ -42,7 +42,7 @@ window.Extras = (() => {
   function resetUndo() {                                    // aus setCode(): andere Skizze
     Object.assign(undo, { past: [], future: [], cur: null, name: null, fresh: true });
     setTimeout(() => { undo.fresh = false; }, 0);           // Regler, die im selben Zug gesetzt werden, zählen zum Anfang
-    window.Course?.left(); showUndo();
+    showUndo();
   }
   function showUndo() {
     $("undoBtn").disabled = !undo.past.length; $("redoBtn").disabled = !undo.future.length;
@@ -70,7 +70,6 @@ window.Extras = (() => {
     clearTimeout(trailTimer);
     trailTimer = setTimeout(async () => {
       if (live.on || state.lang !== "python" || $("sheet").classList.contains("stale")) return;
-      window.Course?.pictured();
       const e = { code: getCode(), seed: state.seed, params: copy(state.params), keys: copy(state.keys), file: state.file, time: Date.now() };
       const same = (x) => x.code === e.code && x.seed === e.seed && JSON.stringify([x.params, x.keys]) === JSON.stringify([e.params, e.keys]);
       if (trail[0] && same(trail[0])) return;
@@ -657,7 +656,7 @@ window.Extras = (() => {
       } else if (!mod && !e.altKey && k === "m" && !isTyping() && !(live.on && document.activeElement === canvas)) { e.preventDefault(); openShelf(); }
       else if (!mod && !e.altKey && k === "r" && !isTyping() && state.lang === "python" && !(live.on && document.activeElement === canvas)) { e.preventDefault(); openCompare(); }
     });
-    window.Inputs?.init(); window.Course?.init(); Werkbank.init();
+    window.Inputs?.init(); Werkbank.init();
     return loadPalettes();
   }
   const setBuiltin = (p) => { builtin = p || {}; drawPalettes(); };
@@ -668,7 +667,7 @@ window.Extras = (() => {
     state.lang === "python" && { label: "Regler vergleichen", icon: "grid-3x3", kbd: "R", fn: openCompare, words: "raster matrix parameter" },
     state.lang === "python" && { label: "Farbpaletten", icon: "palette", fn: () => UI.panel("colors"), words: "farben foto" },
     state.lang === "python" && { label: "Letzte Bilder ansehen", icon: "history", fn: () => { UI.panel("favs"); $("trailHead").scrollIntoView({ block: "start" }); }, words: "verlauf" },
-    ...(window.Inputs ? Inputs.commands() : []), ...(window.Course ? Course.commands() : []),
+    ...(window.Inputs ? Inputs.commands() : []),
   ];
   return { init, noteState, resetUndo, pictured, sign, openPicture, isPicture, openDoc, openShelf, saved, setBuiltin, commands, recipeOn,
            store, context, recipe, takePalettes, apply, restore: restoreTrail, back, forward, isTyping };

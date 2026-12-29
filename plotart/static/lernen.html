@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f4f5">
+<title>Kurse – plotart</title>
+<link rel="stylesheet" href="vendor/codemirror.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="rahmen.css">
+<link rel="stylesheet" href="lernen.css">
+<script>
+  // Farbschema vor dem ersten Zeichnen; im Studio eingebettet ohne eigene Kopfzeile
+  (() => { let t = "auto"; try { t = (JSON.parse(localStorage.getItem("plotart-ui")) || {}).theme || "auto"; } catch (e) {}
+    const r = document.documentElement; r.dataset.theme = t !== "auto" ? t : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    r.classList.toggle("embedded", window.parent !== window); })();
+</script>
+</head>
+<body>
+<header class="top">
+  <button class="btn ghost icon" id="gearBtn" data-to="einstellungen" aria-label="Einstellungen" data-hint="Einstellungen: Aussehen, Speichern, Tastenkürzel und Verbindungen."><svg class="ic"><use href="icons.svg#settings"/></svg></button>
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#ffcf33"/><path d="M5 16.5c2.4 0 2.4-9 4.7-9s2.3 9 4.6 9 2.3-9 4.7-9" fill="none" stroke="#241d00" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl">plotart</span></div>
+  <nav class="areas" aria-label="Bereiche"><button class="btn ghost" data-to="start"><svg class="ic"><use href="icons.svg#house"/></svg><span>Start</span></button><button class="btn ghost" data-to="" aria-current="page"><svg class="ic"><use href="icons.svg#graduation-cap"/></svg><span>Kurse</span></button><button class="btn ghost" data-to="arbeiten"><svg class="ic"><use href="icons.svg#pencil"/></svg><span>Arbeiten</span></button><button class="btn ghost" data-to="plotter"><svg class="ic"><use href="icons.svg#pen-tool"/></svg><span>Plotter</span></button></nav>
+</header>
+<main id="seite" tabindex="-1" aria-live="off"><p class="ladend">Kurse werden geladen …</p></main>
+<footer class="statusbar"><div id="hintline"></div></footer>
+<div id="meldung" role="status" aria-live="polite"></div>
+<script src="vendor/codemirror.js"></script>
+<script src="hints.js"></script>
+<script src="fehler.js"></script>
+<script src="lernen-lauf.js"></script>
+<script src="lernen.js"></script>
+</body>
+</html>

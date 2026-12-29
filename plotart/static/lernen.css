@@ -1,0 +1,86 @@
+/* plotart Kurse – Aussehen der Seite lernen.html. Farben, Schrift und Knöpfe kommen aus studio.css und rahmen.css. */
+#seite { display: block; flex: 1; width: 100%; min-height: 0; overflow: auto; outline: none; }
+.embedded .top, .embedded .statusbar { display: none; }
+.top a, #seite a:not(.btn, .karte) { color: inherit; }
+a.btn.big { text-decoration: none; }
+.ladend, .leer { color: var(--muted); padding: 24px; max-width: 60ch; line-height: 1.6; }
+.zurueck { display: inline-flex; align-items: center; gap: 4px; color: var(--muted) !important; text-decoration: none; border-radius: 5px; font-weight: 500; } .zurueck:hover { color: var(--ink) !important; }
+.muted { color: var(--muted); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bild { background: var(--stage); overflow: hidden; } .bild img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.balken { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; } .balken i { display: block; height: 100%; background: var(--accent); }
+h1:focus { outline: none; }
+
+/* Übersicht */
+.uebersicht { max-width: 1180px; margin: 0 auto; padding: clamp(18px, 3.5vh, 40px) 28px 48px; }
+.weiter { display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+.weiter > div:last-child { padding: 26px 30px; align-self: center; } .weiter .bild { aspect-ratio: 4 / 3; }
+.weiter h1 { margin: 0 0 6px; font: 700 28px/1.15 var(--sans); letter-spacing: -.025em; } .weiter p { margin: 0 0 18px; line-height: 1.55; font-size: 14.5px; max-width: 58ch; }
+.filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 26px 0 4px; } .filter label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.stufe { margin-top: 26px; } .stufe header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 12px; }
+.stufe h2 { margin: 0; font: 600 18px var(--sans); letter-spacing: -.01em; } .stufe header p { margin: 0; color: var(--muted); }
+.karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(258px, 1fr)); gap: 14px; }
+.karte { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; text-decoration: none; overflow: hidden; transition: border-color .12s; }
+.karte:hover { border-color: var(--line2); } .karte .bild { aspect-ratio: 16 / 9; } .karte .bild img { transition: transform .4s var(--ease); } .karte:hover .bild img { transform: scale(1.03); }
+.kt { padding: 12px 15px 15px; flex: 1; display: flex; flex-direction: column; } .kt small { color: var(--muted); font-size: 12px; } .kt h3 { margin: 2px 0 4px; font: 600 15.5px/1.3 var(--sans); letter-spacing: -.01em; }
+.kt p { margin: 0; color: var(--muted); line-height: 1.5; flex: 1; } .kt .balken { margin-top: 12px; }
+
+/* Kurs */
+.kurs { max-width: 900px; margin: 0 auto; padding: 22px 28px 56px; }
+.kurs > header { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 26px; margin: 16px 0 26px; align-items: center; } .kurs > header .bild { aspect-ratio: 1; border-radius: 12px; }
+.kurs h1 { margin: 2px 0 8px; font: 700 28px/1.15 var(--sans); letter-spacing: -.025em; } .kurs header p { margin: 0 0 10px; line-height: 1.55; max-width: 60ch; } .kurs small { color: var(--muted); }
+.kurs .braucht { background: var(--raise); border-radius: 8px; padding: 9px 12px; } .kurs .acts { margin-top: 16px; gap: 18px; } .kurs .acts .balken { width: 160px; }
+.kurs ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); } .kurs li { border-bottom: 1px solid var(--line); }
+.kurs li a { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 11px 10px 11px 6px; text-decoration: none; border-radius: 6px; } .kurs li a:hover { background: var(--raise); }
+.kurs li i { font-style: normal; color: var(--muted); display: grid; place-items: center; font-variant-numeric: tabular-nums; } .kurs li i .ic { color: var(--ok); } .kurs li b { font-weight: 600; } .kurs li small { font-family: var(--mono); font-size: 11.5px; text-align: right; }
+.kurs li a.dran { background: var(--accent-soft); } .danach { margin-top: 20px; color: var(--muted); }
+
+/* Lektion: Text | Code | Bild */
+.lektion { height: 100%; display: grid; grid-template-columns: minmax(300px, 27%) minmax(320px, 1fr) minmax(300px, 34%); }
+.lektion.nocode { grid-template-columns: minmax(320px, 36%) minmax(0, 1fr); }
+.lektion > section { min-width: 0; min-height: 0; } .lektion .text { overflow-y: auto; padding: 12px 22px 32px; }
+.text nav { display: flex; align-items: center; gap: 2px; margin: 0 -8px 10px 0; } .text .nr { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; padding: 0 4px; white-space: nowrap; }
+.text h1 { margin: 0 0 10px; font: 700 22px/1.2 var(--sans); letter-spacing: -.02em; } .text h2 { margin: 0 0 6px; font: 600 14px var(--sans); }
+.text p, .text li { font-size: 14px; line-height: 1.6; } .text p { margin: 0 0 10px; }
+.lektion code, .fehler code { font: .92em var(--mono); background: var(--raise); border-radius: 4px; padding: 1px 4px; }
+.text pre, .fehler pre { margin: 0 0 12px; padding: 10px 12px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; font: 12.5px/1.55 var(--mono); overflow-x: auto; white-space: pre; }
+.aufgabe { background: var(--raise); border-radius: 10px; padding: 14px 16px 12px; margin: 18px 0 14px; } .aufgabe code { background: var(--panel); }
+.ziele { list-style: none; margin: 10px 0 0; padding: 0; } .ziele li { display: flex; gap: 9px; padding: 3px 0; } .ziele .ic { margin-top: 3px; color: var(--muted); } .ziele .ok .ic { color: var(--ok); stroke-width: 3; } .ziele .ok span { color: var(--muted); }
+.geschafft { margin: 0 0 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .geschafft b { font-size: 16px; color: var(--ok); } .geschafft p { margin: 0; } .geschafft .btn { max-width: 100%; overflow: hidden; }
+#lMore { margin-top: 18px; } #lMore ul { padding-left: 18px; }
+.code { display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--code-bg); }
+.leiste { display: flex; align-items: center; gap: 10px; height: 42px; flex: none; padding: 0 8px 0 14px; border-bottom: 1px solid var(--line); background: var(--panel); } .leiste b { font-weight: 600; } .leiste .muted { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lEditor { flex: 1; min-height: 0; } .fehlerzeile { background: var(--err-soft); }
+#lConsole { flex: none; max-height: 42%; overflow: auto; border-top: 1px solid var(--line); background: var(--panel); padding: 10px 14px; font: 12.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+#lConsole .err { color: var(--err); } .hilfe { font: 13px/1.55 var(--sans); white-space: normal; margin: 6px 0 4px; } .hilfe p { margin: 0 0 4px; } .hilfe ul { margin: 0; padding-left: 18px; }
+.ergebnis { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+.buehne { flex: 1; min-height: 160px; position: relative; background: var(--stage); }
+#lBild { position: absolute; inset: 18px; display: grid; place-items: center; } #lBild :is(img, canvas) { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 10px 30px rgba(0, 0, 0, .16); } #lBild iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#lBild img { width: 100%; height: 100%; object-fit: contain; box-shadow: none; filter: drop-shadow(0 2px 9px rgba(0, 0, 0, .2)); }
+#lStatus { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line2); border-radius: 7px; padding: 5px 12px; max-width: 90%; }
+.regler { flex: none; max-height: 42%; overflow-y: auto; } .regler:not(:empty) { padding: 12px 16px 4px; border-top: 1px solid var(--line); }
+.regler .r { display: grid; grid-template-columns: minmax(80px, 34%) minmax(0, 1fr) 52px; align-items: center; gap: 10px; min-height: 32px; } .regler output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); } .regler span { overflow-wrap: anywhere; }
+.projekt { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 12px; border-top: 1px solid var(--line); }
+.frage { border: 0; border-radius: 14px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); padding: 22px 24px 18px; width: min(460px, calc(100vw - 32px)); line-height: 1.55; } .frage::backdrop { background: rgba(10, 12, 15, .45); }
+.frage h2 { margin: 0 0 8px; font: 600 18px var(--sans); } .frage form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+#meldung { position: fixed; left: 50%; bottom: 40px; transform: translate(-50%, 12px); background: var(--ink); color: var(--panel); border-radius: 9px; padding: 9px 16px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s var(--ease); z-index: 50; max-width: 90vw; } #meldung.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* Fehlernummern */
+.fehler { height: 100%; display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); }
+.fehler .liste { overflow-y: auto; padding: 18px 20px 32px 24px; border-right: 1px solid var(--line); } .fehler h1 { margin: 12px 0; font: 700 24px var(--sans); letter-spacing: -.02em; }
+.suche { position: sticky; top: 0; display: block; background: var(--bg); padding: 2px 0 10px; z-index: 1; } .suche .ic { position: absolute; left: 11px; top: 12px; color: var(--muted); } .suche input { width: 100%; height: 38px; padding-left: 34px; font-size: 14px; }
+#fListe h2 { margin: 18px 0 0; font: 600 14px var(--sans); } #fListe p { margin: 0 0 6px; color: var(--muted); font-size: 12.5px; } #fListe ul { list-style: none; margin: 0; padding: 0; }
+#fListe a { display: flex; gap: 12px; padding: 6px 8px; margin: 0 -8px; border-radius: 6px; text-decoration: none; } #fListe a:hover { background: var(--raise); } #fListe a[aria-current] { background: var(--accent-soft); } #fListe a b { font: 600 12.5px/1.6 var(--mono); flex: none; color: var(--err); }
+.eintrag { overflow-y: auto; padding: 48px clamp(24px, 5vw, 72px) 48px; outline: none; font-size: 14.5px; line-height: 1.6; } .eintrag > * { max-width: 68ch; } .eintrag small { color: var(--muted); font-size: 13px; }
+.eintrag h2 { margin: 4px 0 18px; font: 700 24px/1.25 var(--sans); letter-spacing: -.02em; } .eintrag h3 { margin: 20px 0 4px; font: 600 14.5px var(--sans); display: flex; gap: 7px; align-items: center; justify-content: flex-start; } .eintrag p { margin: 0 0 10px; } .eintrag ol { margin: 0; padding-left: 20px; } .nummer { font-family: var(--mono); color: var(--err); margin-right: 14px; }
+.eintrag .paar { max-width: 900px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 18px; } .eintrag .leer { padding: 0; }
+
+@media (max-width: 1180px) {
+  .lektion:not(.nocode) { grid-template-columns: minmax(290px, 38%) minmax(0, 1fr); grid-template-rows: minmax(0, 1.05fr) minmax(0, 1fr); } .lektion:not(.nocode) .text { grid-row: 1 / 3; } .lektion:not(.nocode) .ergebnis { grid-column: 2; grid-row: 1; } .lektion:not(.nocode) .code { grid-column: 2; grid-row: 2; border-top: 1px solid var(--line); }
+}
+@media (max-width: 800px) {
+  .weiter, .kurs > header, .fehler { grid-template-columns: 1fr; } .weiter .bild { aspect-ratio: 16 / 9; } .kurs > header .bild { aspect-ratio: 16 / 9; } .uebersicht, .kurs { padding-left: 16px; padding-right: 16px; }
+  .lektion, .lektion:not(.nocode) { height: auto; display: flex; flex-direction: column; } .lektion .ergebnis { height: 78vw; min-height: 420px; order: 2; border: 0; border-top: 1px solid var(--line); } .lektion .code { height: 380px; order: 3; border-left: 0; } .leiste .muted { display: none; }
+  .fehler { height: auto; } .fehler .liste { border: 0; } .fehler .eintrag { order: -1; padding: 22px 20px 0; } .fehler:not(.offen) .eintrag { display: none; } .kurs li small { display: none; } .statusbar { display: none; } .seg { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .karte .bild img, #meldung { transition: none; } }

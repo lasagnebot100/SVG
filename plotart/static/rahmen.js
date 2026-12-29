@@ -138,10 +138,9 @@ const Settings = (() => {
 const Learn = (() => {
   const box = document.getElementById("areaKurse");
   let frame = null;
-  async function open(sub) {
+  function open(sub) {
     if (!frame) {
-      if (!(await fetch("lernen.html").catch(() => ({}))).ok) { Areas.go("arbeiten"); UI.panel("course"); return; }
-      frame = document.createElement("iframe"); frame.title = "Kurse"; frame.src = "lernen.html" + (sub ? "#" + sub : ""); box.replaceChildren(frame);
+      frame = document.createElement("iframe"); frame.setAttribute("aria-label", "Kurse"); frame.src = "lernen.html" + (sub ? "#" + sub : ""); box.replaceChildren(frame);
     } else if (sub) frame.contentWindow.location.hash = sub;
   }
   /** Aus der Übung wird ein eigenes Werk */
@@ -160,6 +159,8 @@ const Learn = (() => {
   Areas.register("kurse", { open });
   return { take };
 })();
+// Jede Fehlermeldung bekommt ihre Nummer. Ein Klick darauf zeigt die Erklärung im Bereich Kurse.
+Fehler.studio({ backend, lang: () => state.lang, open: (code) => Areas.go("kurse/fehler/" + code) });
 
 // ================================================================== Abschnitte, die zum Rahmen gehören
 Settings.add({ id: "allgemein", label: "Allgemein", icon: "settings", order: 10, text: "Wie sich plotart beim Öffnen und beim Arbeiten verhält.", build(el) {

@@ -11,9 +11,11 @@ und das steht als Näherung im Code und im Hinweis.
 from __future__ import annotations
 
 import ast
+import colorsys
 import json
 import re
 
+from ..sketch.color import Color
 from .model import find
 
 MAX_CHARS = 700_000
@@ -112,6 +114,8 @@ def plotter(lang: str, source: str, title: str, req: dict) -> dict:
             note = "Echte Linien: Dein Code zeichnet jetzt auf ein A4-Blatt in Millimetern, mit Rand."
             if info.get("areas"):
                 note += " Gefüllte Flächen werden zu Umrissen. Im Bereich Plotter kannst du sie schraffieren."
+            if info.get("pale"):
+                note += " Einige Linien sind sehr hell: Nimm dunkles Papier und einen hellen Stift, oder ändere die Farbe im Code."
             return {**out, "source": code, "note": note}
     elif lang in ("p5", "typescript") and (req.get("paths") or {}).get("shapes"):
         return {**out, **from_paths(req["paths"], title, "p5.js")}
@@ -206,7 +210,9 @@ def _n(v: float) -> str:
 def measure(sk) -> dict:
     """Does the sketch draw lines, and are there filled areas?"""
     kinds = [it for it in sk.items if it.kind in ("path", "rect", "ellipse")]
-    return {"lines": len(kinds), "areas": sum(it.style.fill is not None for it in kinds)}
+    pens = [it.style.stroke for it in kinds if isinstance(it.style.stroke, Color)]
+    return {"lines": len(kinds), "areas": sum(it.style.fill is not None for it in kinds),
+            "pale": sum(pen_colour(c.hex) != c.hex for c in pens) > len(pens) / 4}
 
 
 def r_paths(source: str, req: dict) -> dict | None:
@@ -234,17 +240,32 @@ def r_paths(source: str, req: dict) -> dict | None:
     return {"w": r["width"], "h": r["height"], "shapes": shapes} if shapes else None
 
 
+def pen_colour(color: str) -> str:
+    """A colour that can be seen on white paper: pale colours get darker, near-white ones become dark ink."""
+    r, g, b = (int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    light = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    if light < 0.62:
+        return color
+    if max(r, g, b) - min(r, g, b) < 0.16:
+        return "#1d2430"
+    hue, _, sat = colorsys.rgb_to_hls(r, g, b)
+    rgb = colorsys.hls_to_rgb(hue, 0.36, sat)
+    return "#" + "".join(f"{round(v * 255):02x}" for v in rgb)
+
+
 def from_paths(paths: dict, title: str, origin: str) -> dict:
     """Recorded shapes [kind "s"|"f", colour, weight, [x, y, …], closed] → a Python sketch that draws them."""
     w, h = float(paths.get("w") or 600), float(paths.get("h") or 600)
     rows, size, left_out = [], 0, 0
-    shapes = paths["shapes"]
+    shapes, darker = paths["shapes"], False
     for n, (kind, color, weight, flat, closed) in enumerate(shapes):
         if len(flat) < 4 or not re.fullmatch(r"#[0-9a-fA-F]{6}", str(color)):
             continue
         if kind == "f" and any(x[0] == "s" and x[3] == flat for x in shapes[n + 1:n + 3]):
             kind = "h"                                    # die eigene Kontur kommt ohnehin gleich danach
-        row = f"{kind if kind in 'fh' else 'g' if closed else 's'} {color} {float(weight):g} " + \
+        pen = pen_colour(color)
+        darker |= pen != color
+        row = f"{kind if kind in 'fh' else 'g' if closed else 's'} {pen} {float(weight):g} " + \
               " ".join(f"{float(v):.4g}" if abs(float(v)) < 1000 else f"{float(v):.1f}" for v in flat)
         size += len(row) + 1
         if size > MAX_CHARS:
@@ -289,6 +310,8 @@ for zeile in FORMEN.strip().splitlines():
 trim(RAND)  # was über den Rand geht, wird abgeschnitten
 '''
     note = f"Echte Linien aus {origin}, auf A4 in Millimetern. Ein Regler macht aus Flächen Umrisse oder Schraffuren."
+    if darker:
+        note += " Sehr helle Farben sind dunkler, damit man sie auf weißem Papier sieht."
     if left_out:
         note += f" {left_out} Formen haben nicht mehr Platz gehabt, das Bild war sehr dicht."
     return {"source": source, "note": note}
