@@ -92,5 +92,5 @@ const Connect = (() => {
   }
   document.querySelector('.rail [data-panel="connect"]').addEventListener("click", refresh);
   refresh();
-  return { refresh, open };
+  return { refresh, open, copyRow };
 })();

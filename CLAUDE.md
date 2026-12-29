@@ -62,7 +62,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
   - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, emergence.py, databend.py, rigid.py, lettering.py, compose.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–175`, `180–185` (frei: 118, 119, 125–129, 176–179; vergeben: 186–199 Studio schneller, 200–219 Sprachen, 220–239 andere Programme, 240–249 Kunstdruck): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–175`, `180–187`, `220–223` (frei: 118, 119, 125–129, 176–179, 188–199; vergeben: 200–219 Sprachen, 224–239 andere Programme, 240–249 Kunstdruck): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/`** – das Studio:
@@ -78,11 +78,17 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **`plotart/machines/`:** Plotter und Laser. `profiles.py` (Geräte), `motion.py` (Tempo), `job.py` (Prüfung, Zeiten), `drivers.py` (EBB, GRBL, DrawCore), `virtual.py` (simulierte Platinen), `runner.py` (Start, Pause, Stopp), `setup.py` (Optionen → Auftrag), `console.py` (`plotart plot`), `player.html` (Simulation). Regeln: Nichts bewegt sich ohne `start(bestätigung)`, `stop()` wirkt immer. Nur simuliert getestet.
 - **Dateien für Maschinen:** `sketch/fills.py`, `sketch/strokefont.py` + `hershey.json` (Lizenzhinweis muss dabei bleiben), `sketch/laser.py`, `sketch/stl.py`.
 - **Alltag im Studio:** `sketch/recipe.py` (Code im PNG/SVG), `sketch/palettes.py` (eigene Paletten, `.plotart/` im Skizzen-Ordner), `sketch/errors.py` (deutsche Fehler), `sketch/live_inputs.py` (letzter Stand von Kamera und Sensoren), `sketch/printpdf.py`, `course.py` (Lektionen; jede braucht Startcode, der nicht besteht, und eine Lösung, die besteht). Paletten, Kamera und Sensoren reisen bei jedem Befehl mit: `bridge.apply_context()`.
+- **Werkbank im Studio:** `static/werkbank.js` (`Werkbank`) und `werkbank.css`: Zwischenspeicher, Sicherungen, Projektdatei, Zahlen ziehen, Bearbeiten im Bild, Ebenen, A/B-Vergleich, Warteschlange, Fenster „Anpassen“ (neue Kürzel in `ACTIONS` eintragen). Python-Seite:
+  - `sketch/layers.py` (Ebenen; Einstellungen reisen als `params["__layers__"]`), `sketch/codeedit.py` (`Tracer` merkt sich, welcher Aufruf welche Form zeichnet, `edit()` ändert Zahlen im Code)
+  - `backups.py`, `settings.py`, `project.py`; alles in `.plotart/` im Skizzen-Ordner
+  - `sketch/worker.py`: `SketchWorker` mit Ersatz-Prozess (sofortiger Abbruch), `WorkerPool` für Vorschaubilder. `FRONT_COMMANDS` in `web.py` laufen im Haupt-Prozess und lassen sich abbrechen, `sketch_view` rechnet ein zweites Bild daneben
+  - `ExportQueue` in `web.py`: wartende Aufträge melden `state: "running"` und `waiting: true`
 - **Weitere Module:**
   - `plotart/blender/`: Brücke zu Blender
   - `plotart/live/`: Live-Verbindung über WebSocket auf dem Studio-Port. `websocket.py` (RFC 6455, reines Python), `hub.py` (wer verbunden ist, wer was bekommt, wer darf), `stream.py` (Linien, Körper), `kit.py` (Ordner und Patches für cables, Skript für TouchDesigner; veränderte Patches nie überschreiben). Protokoll: `docs/live-verbindung.md`, nur zusammen mit `cables/ops/` und `touchdesigner/td_core.py` ändern. Verbundene Programme können nie Code schicken; `do_POST` in `web.py` weist fremde Web-Seiten ab
   - `plotart/cables/ops/`: acht Ops für cables 0.9.0. Kern-Ops in den Patches (`CORE_OPS` in `kit.py`) müssen in der veröffentlichten Version existieren
   - `plotart/touchdesigner/`: `td_core.py` (Logik) und `td_build.py` (baut den Baustein „plotart“), getestet nur an `tests/td_mock.py`; dazu der Script-TOP-Renderer
+  - `plotart/apps/`: andere Programme, nutzt die Live-Verbindung mit. `vector.py` (Austausch mit Zeichenprogrammen), `leds.py`, `commands.py` (Befehle `app_…` im Server), `kits.py` + `templates/<programm>/` (Dateien für die Programme; von Nutzern geänderte nie überschreiben). Dazu `sketch/layered.py` (SVG mit Ebenen, jede Form heißt `form<Nummer>`) und `sketch/edits.py` (Änderungen vergleichen, zusammenführen, anwenden). Origin „null“ (Figma) nur mit dem Schlüssel aus `.plotart/verbindung.key`. Oberfläche: `static/apps.js` (`Apps`)
   - `plotart/static/connect.js` (`Connect`): Bereich „Verbinden“ im Studio
   - `plotart/osc.py`: OSC über UDP
   - `plotart/tempo.py`: Ableton Link (im Server-Prozess); `plotart/videoout.py`: NDI/Spout (im Worker)
@@ -141,6 +147,8 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **XXII Neue Studio-Oberfläche** (29. Dezember 2026, 1.29.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.29.0 führt auch Einbettung (1.27.0), neue Algorithmen und Plotten (beide 1.28.0) zusammen.
 - **XXIII Live-Verbindung mit cables und TouchDesigner** (29. Dezember 2026): Paket `live`, Beispiele 170–175, Bereich „Verbinden“. cables 0.9.0 echt getestet. Offen: Test in TouchDesigner auf dem Rechner des Nutzers.
 - **XXIV Alltag im Studio** (29. Dezember 2026): Rückgängig, Bild wieder öffnen, Paletten, Fehlertexte, Skizzen-Übersicht, Webcam und Sensoren, Kurs, Regler-Vergleich, Druck-PDF; Beispiele 163–169. Offen: Test mit echter Kamera und echtem Arduino.
+- **XXV Andere Programme** (29. Dezember 2026): Paket `apps`, Beispiele 220–223, `docs/programme.md`. Echt getestet: Inkscape 1.2, Godot 4.5, VS Code (code-server). Offen: alle anderen Programme und echte Boards.
+- **XXVI Werkbank** (29. Dezember 2026): automatische Sicherungen, sofortiger Abbruch, Projektdatei, Zahlen ziehen, Bearbeiten im Bild, Ebenen, A/B-Vergleich, Export-Warteschlange, Kürzel, Codebausteine, Arbeitsbereiche; Beispiele 186, 187. Grenze: Formen in Skizzen mit `apply_edits()` lassen sich im Bild nicht anfassen.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
 - **Stufe 9 (Desktop-App mit Installer)** kommt bewusst später.

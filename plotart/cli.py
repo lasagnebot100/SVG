@@ -452,8 +452,10 @@ def main(argv=None):
     w.add_argument("--ordner", default="skizzen", help="Ordner für deine Skizzen (Standard: ./skizzen)")
     w.add_argument("--osc-in", type=int, metavar="PORT",
                    help="OSC empfangen (z. B. 9000): Regler, Seed, Play fernsteuern; osc() in Skizzen")
-    w.add_argument("--osc-out", metavar="HOST:PORT", help="osc_send() aus Skizzen dorthin senden (z. B. 127.0.0.1:9001)")
+    w.add_argument("--osc-out", metavar="HOST:PORT",
+                   help="osc_send() aus Skizzen dorthin senden (z. B. 127.0.0.1:9001), mehrere Ziele mit Komma")
 
+    w.add_argument("--leds", metavar="ZIEL", help="leds() dorthin schicken: wled:192.168.1.50 oder usb:COM5")
     w.add_argument("--live-web", action="store_true",
                    help="auch Patches auf der Website cables.gl dürfen sich verbinden (sonst nur Programme am Computer)")
 
@@ -465,11 +467,18 @@ def main(argv=None):
     lv.add_argument("--host", default="127.0.0.1", help="0.0.0.0 = auch für andere Computer (mit Zugangs-Token)")
     lv.add_argument("--osc-in", type=int, metavar="PORT", help="OSC empfangen (z. B. 9000)")
     lv.add_argument("--osc-out", metavar="HOST:PORT", help="osc_send() aus der Skizze dorthin senden")
+    lv.add_argument("--leds", metavar="ZIEL", help="leds() dorthin schicken: wled:192.168.1.50 oder usb:COM5")
     lv.add_argument("--live-web", action="store_true", help="auch Patches auf cables.gl dürfen sich verbinden")
 
     cb = sub.add_parser("cables", help="Ordner für cables schreiben: Bausteine und ein fertiger Patch")
     cb.add_argument("-o", "--out", default="output", help="Zielordner (Standard: output)")
     cb.add_argument("--port", type=int, default=8765, help="Port von plotart (Standard 8765)")
+
+    kt_ = sub.add_parser("verbinden", help="Dateien für Figma, Ableton, Max, Unity, Unreal, Godot, VS Code, Arduino anlegen")
+    kt_.add_argument("programm", nargs="?", help="figma, ableton, max, unity, unreal, godot, vscode, arduino (ohne Angabe: Liste)")
+    kt_.add_argument("-o", "--out", default="output", help="Zielordner (Standard: output)")
+    kt_.add_argument("--port", type=int, default=8765, help="Port von plotart (Standard 8765)")
+    kt_.add_argument("--ordner", default="skizzen", help="Ordner für deine Skizzen (Standard: ./skizzen)")
 
     sk = sub.add_parser("sketch", help="Skizze (.py) ausführen und exportieren")
     sk.add_argument("file", help="Skizzen-Datei, Name eines Beispiels (z. B. 03) oder ein Bild mit eingebettetem Code")
@@ -597,7 +606,7 @@ def main(argv=None):
               open_browser=not getattr(args, "no_browser", False),
               timeout=getattr(args, "timeout", 30.0), sketch_dir=getattr(args, "ordner", "skizzen"),
               osc_in=getattr(args, "osc_in", None), osc_out=getattr(args, "osc_out", None),
-              live_web=getattr(args, "live_web", False))
+              live_web=getattr(args, "live_web", False), leds=getattr(args, "leds", None))
         return
 
     if args.cmd == "live":
@@ -606,13 +615,32 @@ def main(argv=None):
         print(f"Skizze: {path}")
         serve(host=args.host, port=args.port, open_browser=False, sketch_dir=os.path.dirname(os.path.abspath(path)),
               osc_in=args.osc_in, osc_out=args.osc_out, live_web=args.live_web,
-              play=path, seed=args.seed, params=_parse_sets(args.param))
+              play=path, seed=args.seed, params=_parse_sets(args.param), leds=args.leds)
         return
 
     if args.cmd == "cables":
         from .live.kit import write_kit
         kit = write_kit("cables", args.out, args.port)
         print(f"✓ {kit['folder']}\n  In cables: Datei öffnen › {kit['open']}\n  Anleitung: docs/cables.md")
+        if kit["kept"]:
+            print(f"  Nicht überschrieben, weil schon bearbeitet: {', '.join(kit['kept'])}")
+        return
+
+    if args.cmd == "verbinden":
+        from .apps.commands import Apps
+        from .apps.kits import KitError, catalog, write
+        from .web import Handler
+        if not args.programm:
+            for k in catalog():
+                print(f"{k['key']:10} {k['name']:20} {k['what']}")
+            return
+        try:
+            kit = write(args.programm, args.out, args.port, Apps(Handler, args.ordner, args.out).key())
+        except KitError as exc:
+            sys.exit(str(exc))
+        print(f"✓ {kit['folder']}")
+        for i, step in enumerate(kit["steps"], 1):
+            print(f"  {i}. {step}")
         if kit["kept"]:
             print(f"  Nicht überschrieben, weil schon bearbeitet: {', '.join(kit['kept'])}")
         return

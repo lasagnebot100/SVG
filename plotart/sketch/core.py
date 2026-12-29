@@ -64,9 +64,10 @@ class Style:
 
 class Item:
     """One recorded drawing operation."""
-    __slots__ = ("kind", "data", "style", "matrix", "layer")
+    __slots__ = ("kind", "data", "style", "matrix", "layer", "tag")
 
-    def __init__(self, kind, data, style, matrix, layer=None):
+    def __init__(self, kind, data, style, matrix, layer=None, tag=None):
+        self.tag = tag                   # number of the shape in files for Inkscape & co. (see edits.py)
         self.kind = kind
         self.data = data
         self.style = style
@@ -1024,6 +1025,13 @@ class Sketch:
                 self._path(subs, [cl for _, cl in shape.paths], evenodd=len(subs) > 1)
 
     @api("Bilder & Daten")
+    def apply_edits(self, file):
+        """Änderungen aus Inkscape, Illustrator, Affinity oder Figma auf die Zeichnung anwenden; gehört ans Ende der Skizze."""
+        from .edits import apply, load_edits
+        self._flush3d()
+        self.items = apply(self.items, load_edits(file), self.width, self.height)
+
+    @api("Bilder & Daten")
     def text_paths(self, s, x, y, size=None, font=None, align=None):
         """Text als Liste geschlossener Punktlisten (Buchstaben-Umrisse) – ideal für Plotter und Effekte."""
         from .fonts import text_paths
@@ -1383,6 +1391,16 @@ class Sketch:
     def osc_send(self, address, *values):
         """OSC-Nachricht senden (z. B. an TouchDesigner): osc_send("/plotart/x", mouse_x). Studio mit --osc-out starten."""
         self._osc_out.append((str(address), [v if isinstance(v, (int, float, str)) else float(v) for v in values]))
+
+    @api("Ton & Interaktion")
+    def leds(self, colors, brightness=1.0):
+        """Farben an einen LED-Streifen schicken, eine je LED: leds([hsb(i * 6) for i in range(60)]). Ziel im Bereich „Verbinden“."""
+        k = max(0.0, min(1.0, float(brightness)))
+        out = []
+        for c in colors:
+            r, g, b, a = self._c(tuple(c) if isinstance(c, (tuple, list)) else (c,)).rgba
+            out += [int(max(0, min(255, v * k * a / 255)) + 0.5) for v in (r, g, b)]
+        self._osc_out.append(("/leds", [bytes(out).hex()]))
 
     @api("Ton & Interaktion")
     def midi(self, cc, default=0.0, channel=None):

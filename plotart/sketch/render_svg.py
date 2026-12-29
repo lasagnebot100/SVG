@@ -23,11 +23,15 @@ def _layer_open(layer, ids: set) -> str:
         n += 1
         gid = f"{base}-{n}"
     ids.add(gid)
-    css = [f"mix-blend-mode:{layer.blend}"] if layer.blend != "normal" else []
-    if layer.opacity < 0.999:
+    return _group_open(layer, gid, layer)
+
+
+def _group_open(name: str, gid: str, layer=None) -> str:
+    css = [f"mix-blend-mode:{layer.blend}"] if layer is not None and layer.blend != "normal" else []
+    if layer is not None and layer.opacity < 0.999:
         css.append(f"opacity:{_fmt(layer.opacity)}")
     style = f' style="{";".join(css)}"' if css else ""
-    return f'<g id="{gid}" inkscape:groupmode="layer" inkscape:label="{html.escape(layer, quote=True)}"{style}>'
+    return f'<g id="{html.escape(gid, quote=True)}" inkscape:groupmode="layer" inkscape:label="{html.escape(name, quote=True)}"{style}>'
 
 
 class _Defs:
@@ -99,10 +103,16 @@ def _path_d(subpaths, closed) -> str:
     return "".join(out)
 
 
-def render_svg(sk: Sketch, meta: dict | None = None, items=None, marks: dict | None = None) -> str:
+def render_svg(sk: Sketch, meta: dict | None = None, items=None, marks: dict | None = None, layers=None) -> str:
     """SVG of the sketch (or of `items`, e.g. one animation frame, on the sketch's canvas).
 
-    `marks`: {id(item): number} adds data-c="number" to the element, see codeedit.Tracer."""
+    marks: {id(item): number} adds data-c="number" to the element, see codeedit.Tracer.
+    layers: [(name, id, [(item, element id), …]), …] writes named layers (see layered.py) instead of the ones of the sketch.
+    """
+    ids: list = []
+    if layers is not None:
+        items = [it for _n, _i, members in layers for it, _id in members]
+        ids = [eid for _n, _i, members in layers for _it, eid in members]
     w, h, unit = _fmt(sk.width), _fmt(sk.height), sk.unit
     size_unit = "mm" if unit == "mm" else ""
     defs = _Defs()
@@ -111,7 +121,7 @@ def render_svg(sk: Sketch, meta: dict | None = None, items=None, marks: dict | N
     seam = max(sk.width, sk.height) / 1500
     layer, layer_ids = None, set()
     for it in (sk.items if items is None else items):
-        if it.layer != layer:
+        if layers is None and it.layer != layer:
             if layer is not None:
                 body.append("</g>")
             layer = it.layer
@@ -175,7 +185,15 @@ def render_svg(sk: Sketch, meta: dict | None = None, items=None, marks: dict | N
 
     if layer is not None:
         body.append("</g>")
-    ink = 'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ' if layer_ids else ""
+    if layers is not None:                     # every item above has written exactly one element
+        named = [e.replace(" ", f' id="{i}" ', 1) for e, i in zip(body, ids, strict=True)]
+        body, at = [], 0
+        for name, gid, members in layers:
+            body.append(_group_open(name, gid, members[0][0].layer if members else None))
+            body += named[at:at + len(members)]
+            body.append("</g>")
+            at += len(members)
+    ink = 'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ' if layer_ids or layers is not None else ""
 
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" {ink}'

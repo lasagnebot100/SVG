@@ -1548,6 +1548,8 @@ function connectEvents() {
     else if (m.type === "pause") setPlaying(false);
     else if (m.type === "live") { if (!!m.value !== live.on) $("tlLive").click(); }
     else if (m.type === "live_clients") Connect.refresh();
+    else if (m.type === "vector") Apps.onVector(m);
+    else if (m.type === "svg_file") Apps.onFile(m);
     else if (m.type === "hello" && m.osc) appendLog(`OSC: ${m.osc}\n`, "muted");
   };
 }
@@ -1930,6 +1932,7 @@ function openPalette() {
     py && !$("exp3d").hidden && { label: "3D-Modell exportieren", icon: "box", fn: () => openExport("ex3d"), words: "gltf obj" },
     py && DESKTOP && { label: "Mit cables verbinden", icon: "arrow-left-right", fn: () => Connect.open("cables"), words: "live textur regler patch" },
     py && DESKTOP && { label: "Mit TouchDesigner verbinden", icon: "arrow-left-right", fn: () => Connect.open("touchdesigner"), words: "live top chop regler" },
+    ...Apps.commands(),
     ...Extras.commands(), ...Werkbank.commands(),
     { label: "Nur das Bild zeigen", icon: "maximize", fn: UI.soloImage, words: "editor ausblenden vollbild fokus" },
     { label: "Ganzes Bild einpassen", icon: "maximize", kbd: "0", fn: zoomFit, words: "zoom" },
@@ -2874,5 +2877,6 @@ $("assetIn").onchange = () => { uploadAssets([...$("assetIn").files]); $("assetI
 </script>
 <script src="machines.js"></script>
 <script src="connect.js"></script>
+<script src="apps.js"></script>
 </body>
 </html>

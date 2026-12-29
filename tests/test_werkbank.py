@@ -105,5 +105,30 @@ class HandleTest(unittest.TestCase):
         self.assertIn("heißt schon ein Regler", run_sketch('param("P", 1)\nhandle("P", 1, 1)')["error"]["message"])
 
 
+class LayersForOtherPrograms(unittest.TestCase):
+    """layer() and the numbered shapes for Inkscape & co. (layered.py) work together."""
+
+    def groups(self, source):
+        from plotart.sketch.layered import layered_svg
+        svg = layered_svg(execute(source)[0])
+        return re.findall(r'<g id="([^"]+)"[^>]*inkscape:label="([^"]+)"([^>]*)>', svg), re.findall(r' id="(form\d+)"', svg)
+
+    def test_a_layer_stays_one_group_with_opacity_and_blending(self):
+        groups, ids = self.groups('size(400, 400)\nwith layer("A", opacity=0.5, blend="multiply"):\n    circle(100, 100, 80)\n'
+                                  '    fill("red")\n    rect(90, 90, 80, 80)\ntext("x", 300, 300)\n')
+        self.assertEqual([(g[1], g[2]) for g in groups], [("A", ' style="mix-blend-mode:multiply;opacity:0.5"'), ("Text", "")])
+        self.assertEqual(ids, ["form0", "form1", "form2"])
+
+    def test_loose_shapes_never_slip_into_a_layer_of_the_same_name(self):
+        groups, _ = self.groups('size(400, 400)\nwith layer("Text", opacity=0.5):\n    circle(50, 50, 20)\ntext("x", 300, 300)\n')
+        self.assertEqual([g[1] for g in groups], ["Text", "Text (2)"])
+
+    def test_too_many_groups_keep_the_layers(self):
+        groups, ids = self.groups('size(400, 400)\nwith layer("A", opacity=0.5):\n    circle(200, 200, 90)\n'
+                                  'for i in range(60):\n    fill(i)\n    circle(200, 200, 90)\n')
+        self.assertEqual([(g[1], g[2]) for g in groups], [("A", ' style="opacity:0.5"'), ("Zeichnung", "")])
+        self.assertEqual(len(ids), 61)
+
+
 if __name__ == "__main__":
     unittest.main()

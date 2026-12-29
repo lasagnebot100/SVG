@@ -295,7 +295,24 @@ class Handler(BaseHTTPRequestHandler):
     plot_lock = threading.Lock()
     listeners: list = []              # Server-Sent-Event queues of open Studio tabs
     hub: Hub = None                   # live connection to cables, TouchDesigner … (see plotart/live)
+    apps = None                       # Apps: Inkscape, Figma, Ableton, LED strips … (see plotart/apps)
     live_web = False                  # may patches on the website cables.gl connect as well?
+
+    @classmethod
+    def send_osc(cls, address: str, values: list):
+        """A message from osc_send() or leds() in a sketch."""
+        if cls.apps is not None:
+            cls.apps.send(address, values)
+        elif cls.osc_out is not None and address != "/leds":
+            try:
+                cls.osc_out.send(address, *values)
+            except OSError:
+                pass
+
+    @staticmethod
+    def make_osc_in(port: int):
+        from .osc import OSCServer
+        return OSCServer(port, on_message=_osc_to_studio)
 
     @classmethod
     def broadcast(cls, msg: dict):
@@ -308,8 +325,10 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # keep the console quiet
         pass
 
-    def _send(self, body: bytes, ctype: str, status: int = 200, cache: bool = False):
+    def _send(self, body: bytes, ctype: str, status: int = 200, cache: bool = False, headers: dict | None = None):
         self.send_response(status)
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "max-age=3600" if cache else "no-store")
@@ -391,6 +410,8 @@ class Handler(BaseHTTPRequestHandler):
                 Handler.live_web = bool(req["web"])
             return {**self.hub.status(), "web": self.live_web, "port": self.server.server_address[1],
                     "token": self.token or ""}
+        if cmd.startswith("app_") and self.apps is not None:
+            return self.apps.run(cmd, {**req, "port": self.server.server_address[1]})
         if cmd == "live_kit":
             from .live.kit import write_kit
             return write_kit(req.get("program") or "cables", OUTPUT_DIR, self.server.server_address[1])
@@ -589,13 +610,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def _live_socket(self):
         self.close_connection = True
-        if self.hub is None or not self._live_origin():
+        need_key = self.headers.get("Origin") == "null" and not self.token     # Figma plugins, but also any sandbox
+        if self.hub is None or not (self._live_origin() or need_key and self.hub.key):
             return self._send("Diese Seite darf sich nicht mit plotart verbinden".encode(), "text/plain; charset=utf-8", 403)
         self.wfile.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                           f"Sec-WebSocket-Accept: {websocket.accept_key(self.headers['Sec-WebSocket-Key'])}\r\n\r\n").encode())
         self.wfile.flush()
         self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        self.hub.handle(websocket.WebSocket(self.rfile, self.wfile), self.client_address[0], self.connection.settimeout)
+        self.hub.handle(websocket.WebSocket(self.rfile, self.wfile), self.client_address[0], self.connection.settimeout, need_key)
 
     def do_GET(self):
         if websocket.is_upgrade(self.headers):   # any path, because TouchDesigner only knows host and port
@@ -621,6 +643,11 @@ class Handler(BaseHTTPRequestHandler):
             if "/" in name or "\\" in name or target.parent != OUTPUT_DIR.resolve() or not target.is_file():
                 return self._send(b"not found", "text/plain", 404)
             self._send_file(target)
+        elif path == "/live/file":             # for programs without WebSocket: /live/file?what=glb
+            if not self._authorized_query() or not self._own_page() or not self.token and \
+                    urlparse("//" + (self.headers.get("Host") or "")).hostname not in LOCAL_HOSTS:
+                return self._send(b"forbidden", "text/plain", 403)
+            self._live_file()
         elif path == "/api/events":
             if not self._authorized_query():
                 return self._send(b"forbidden", "text/plain", 403)
@@ -631,6 +658,18 @@ class Handler(BaseHTTPRequestHandler):
             self._json({**bridge.schema(), "output_dir": str(OUTPUT_DIR.resolve())})
         else:
             self._send(b"not found", "text/plain", 404)
+
+    def _live_file(self):
+        """The open sketch as svg, png or glb."""
+        import base64
+        q = dict(p.split("=", 1) for p in urlparse(self.path).query.split("&") if "=" in p)
+        what, width = q.get("what", "svg"), q.get("width", "")
+        out = self.hub.export(what, int(width) if width.isdigit() else 1600) if self.hub else {"error": "Keine Live-Verbindung"}
+        if "error" in out:
+            return self._send(out["error"].encode(), "text/plain; charset=utf-8", 409)
+        data = out["data"].encode() if what == "svg" else base64.b64decode(out["data"])
+        self._send(data, {"svg": "image/svg+xml", "png": "image/png", "glb": "model/gltf-binary"}[what],
+                   headers={"X-Plotart-Title": quote(out["title"] or "Skizze")})
 
     def _event_stream(self):
         """Server-Sent Events: remote control of the Studio (OSC → slider, seed, play …)."""
@@ -693,12 +732,8 @@ class Handler(BaseHTTPRequestHandler):
                     out["link_error"] = link_error
                 elif peers is not None and isinstance(out.get("tempo"), dict):
                     out["tempo"]["peers"] = peers
-                if self.osc_out is not None and out.get("osc_out"):
-                    for address, values in out["osc_out"]:
-                        try:
-                            self.osc_out.send(address, *values)
-                        except OSError:
-                            pass
+                for address, values in out.get("osc_out") or []:
+                    self.send_osc(address, values)
                 if self.hub is not None and "error" not in out:
                     if cmd == "sketch_run" and not out.get("sketch_error"):
                         self.hub.set_sketch(req.get("source", ""), req.get("params"), int(req.get("seed") or 1),
@@ -719,6 +754,8 @@ class Handler(BaseHTTPRequestHandler):
 def _osc_to_studio(address: str, values: list):
     """Control messages become Studio events; everything else is read by osc() in sketches."""
     v = values[0] if values else None
+    if Handler.apps is not None and Handler.apps.on_osc(address, values):
+        return
     if address.startswith("/param/") and v is not None:
         Handler.broadcast({"type": "param", "name": unquote(address[len("/param/"):]), "value": v})
     elif address == "/seed" and v is not None:
@@ -736,14 +773,20 @@ def make_hub(timeout: float = 30.0) -> Hub:
     hub.on_control = Handler.broadcast
     hub.extra_osc = lambda: Handler.osc_in.snapshot() if Handler.osc_in is not None else {}
 
-    def send(address, values):
-        if Handler.osc_out is not None:
-            try:
-                Handler.osc_out.send(address, *values)
-            except OSError:
-                pass
-    hub.on_osc = send
+    hub.on_osc = Handler.send_osc
     return hub
+
+
+def make_apps():
+    """Connections to other programs; the hub gets the key and the inbox for drawings."""
+    from .apps.commands import Apps
+    apps = Apps(Handler, Handler.sketches.dir, OUTPUT_DIR)
+    Handler.hub.key = apps.key()
+    Handler.hub.on_svg = apps.take_svg
+    Handler.hub.on_svg_out = apps.gave_svg
+    Handler.hub.outputs = lambda source: "leds(" in source and apps.leds is not None or \
+        "osc_send(" in source and Handler.osc_out is not None
+    return apps
 
 
 class _IPv6Server(ThreadingHTTPServer):
@@ -764,21 +807,22 @@ def _ipv6_loopback(port: int):
 def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
           timeout: float = 30.0, sketch_dir: str | Path = "skizzen",
           osc_in: int | None = None, osc_out: str | None = None, live_web: bool = False,
-          play: str | Path | None = None, seed: int = 1, params: dict | None = None):
+          play: str | Path | None = None, seed: int = 1, params: dict | None = None, leds: str | None = None):
     if osc_in:
-        from .osc import OSCServer
-        Handler.osc_in = OSCServer(osc_in, on_message=_osc_to_studio)
+        Handler.osc_in = Handler.make_osc_in(osc_in)
         print(f"OSC: empfange auf UDP-Port {Handler.osc_in.port} (/param/<Name>, /seed, /play, /pause, osc() in Skizzen)")
     if osc_out:
-        from .osc import OSCClient
-        h, _, pt = osc_out.rpartition(":")
-        Handler.osc_out = OSCClient(h or "127.0.0.1", int(pt))
-        print(f"OSC: sende osc_send()-Nachrichten an {h or '127.0.0.1'}:{pt}")
+        from .apps.commands import OscTargets
+        Handler.osc_out = OscTargets(osc_out)
+        print(f"OSC: sende osc_send()-Nachrichten an {Handler.osc_out.text}")
     Handler.worker = SketchWorker(timeout=timeout, spare=True)
     Handler.helpers = WorkerPool(timeout=timeout)
     Handler.sketches = SketchFolder(sketch_dir)
     Handler.token = None if host in LOCAL_HOSTS else secrets.token_urlsafe(12)
     hub = Handler.hub = make_hub(timeout)
+    apps = Handler.apps = make_apps()
+    if leds:
+        print(apps.run("app_leds", {"target": leds}).get("error") or f"LED-Streifen: {leds}")
     Handler.live_web = live_web
     if play:
         hub.play_file(play, seed, params)
@@ -811,6 +855,8 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True,
             Handler.plot.close()
             Handler.plot = None
         hub.close()
+        apps.close()
+        Handler.apps = None
         Handler.worker.close()
         Handler.helpers.close()
         Handler.exports.close()

@@ -298,6 +298,19 @@ def anim_live(req: dict) -> dict:
             "log": fr.log, "sketch_error": fr.error, "osc_out": osc_out, "tempo": beat_info}
 
 
+def sketch_layered(req: dict) -> dict:
+    """SVG with named layers and numbered shapes for Inkscape, Illustrator, Affinity, Figma (see sketch/layered.py)."""
+    from .sketch.core import SketchError
+    from .sketch.layered import layered_svg
+    sk, log, err, _ = _execute(req)
+    if err:
+        return {"sketch_error": err}
+    try:
+        return {"svg": layered_svg(sk), "shapes": len(sk.items)}
+    except SketchError as exc:
+        return {"error": str(exc)}
+
+
 def pde_convert(req: dict) -> dict:
     """A Processing (.pde) sketch as plotart Python: {"source", "warnings"}."""
     from .languages.pde_convert import convert_pde
@@ -452,11 +465,12 @@ COMMANDS = {
     "sketch_plot": sketch_plot,
     "sketch_laser": sketch_laser,
     "sketch_stl": sketch_stl,
+    "sketch_layered": sketch_layered,
 }
 # commands that execute user code (the server runs them in a separate process)
 USER_CODE_COMMANDS = {"sketch_run", "sketch_view", "course_check", "sketch_plotter", "sketch_png", "anim_frames", "sketch_thumb", "sketch_3d",
                       "anim_live", "audio_data", "edition_features", "embed_package",
-                      "sketch_plot", "sketch_laser", "sketch_stl"}
+                      "sketch_plot", "sketch_laser", "sketch_stl", "sketch_layered"}
 
 
 def apply_context(req: dict):

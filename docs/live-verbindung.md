@@ -28,6 +28,8 @@ Die erste Nachricht muss `hello` sein. Später darf sie wiederholt werden, um et
 | `{"type": "values", "values": {"/ich/pegel": 0.5}}` | Werte für `osc("/ich/pegel")` |
 | `{"type": "seed", "value": 7}` · `{"type": "random"}` | Seed setzen oder würfeln |
 | `{"type": "play"}` · `{"type": "pause"}` | abspielen, anhalten |
+| `{"type": "get", "what": "svg", "id": 1}` | die offene Skizze als Datei: `svg` (Ebenen, benannte Formen), `png` (mit `width`) oder `glb` (3D-Körper); Antwort `file` |
+| `{"type": "svg", "title": "Logo", "data": "<svg …>"}` | eine Zeichnung schicken; Antwort `taken` |
 | binär: PNG, JPEG oder WebP | Bild für `live_image("meinprogramm")` |
 
 ## Von plotart
@@ -41,6 +43,8 @@ Die erste Nachricht muss `hello` sein. Später darf sie wiederholt werden, um et
 | `lines` | `points` (x, y, z hintereinander), `counts` (Punkte je Linie), `colors` (r, g, b, a je Linie), `widths`, `background`, `cut` |
 | `mesh` | Dreiecke: `vertices`, `normals` (3 Zahlen je Ecke), `colors` (4 je Ecke), `cut` |
 | `osc` | `address`, `values` aus `osc_send()` |
+| `file` | `id`, `what`, `title`, `seed`, `data` (bei `png` und `glb` Base64) oder `error` |
+| `taken` | `file` (neue Datei) oder `summary` (Änderungen an der eigenen Zeichnung) oder `error` |
 | `error` | Fehler in der Skizze; ein leerer Text heißt: behoben |
 
 **Koordinaten:** Mitte der Leinwand ist 0, x nach rechts, y nach oben, z zum Betrachter. Die längere Seite reicht von −1 bis 1. `cut` ist wahr, wenn etwas fehlt (mehr als 200.000 Punkte oder 60.000 Dreiecke).
@@ -51,9 +55,12 @@ Die erste Nachricht muss `hello` sein. Später darf sie wiederholt werden, um et
 
 - Programme auf demselben Computer und Seiten, die dort als Datei geöffnet sind
 - Fremde Web-Seiten werden abgewiesen, `cables.gl` nur nach ausdrücklicher Erlaubnis
+- Seiten ohne eigene Herkunft (`Origin: null`, etwa Figma-Plugins) nur, wenn `hello` im Feld `key` den Schlüssel aus `.plotart/verbindung.key` im Skizzen-Ordner enthält
 - Mit `--host 0.0.0.0` alle im Netz, die das Token kennen
 
 Code ausführen kann über diese Verbindung niemand.
+
+**Ohne WebSocket:** `GET /live/file?what=svg|png|glb&width=1600` liefert die offene Skizze als Datei, der Titel steht in `X-Plotart-Title`. Es gelten dieselben Regeln, das Token kommt als `&token=…`.
 
 ## Kleinstes Beispiel (Node ab Version 22)
 

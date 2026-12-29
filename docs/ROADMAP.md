@@ -298,6 +298,29 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ✅ Skizzen-Übersicht mit Ordnern und Papierkorb
 - ✅ Regler-Vergleich, Druck-PDF mit Beschnitt und Schnittmarken
 
+## 🔄 XXV – Andere Programme (Paket `plotart/apps`, Beispiele 220–223)
+
+- ✅ Inkscape, Illustrator, Affinity: Ebenen, Änderungen zurück in die Skizze; mit Inkscape 1.2 getestet
+- ✅ Figma: Kopieren als Vektoren, eigenes Plugin
+- ✅ Ableton Live (Remote Script) und Max (Patch) über OSC
+- ✅ Godot (mit 4.5 getestet), Unity, Unreal
+- ✅ VS Code: Erweiterung mit Vorschau, Reglern, Fehlern und Vorschlägen; mit code-server getestet
+- ✅ LED-Streifen über USB und WLAN (`leds()`), Sensoren über WLAN
+- ✅ Bereich „Verbinden“ im Studio, `plotart verbinden`, Anleitung `docs/programme.md`
+- ⬜ Test in Illustrator, Affinity, Figma, Ableton Live, Max, Unity und Unreal
+- ⬜ Test mit echtem Arduino, ESP32 und LED-Streifen
+
+## ✅ XXVI – Werkbank im Studio (Beispiele 186, 187)
+
+- ✅ Automatische Sicherungen, Wiederherstellen nach einem Absturz
+- ✅ Flüssige Vorschau beim Ziehen, sofortiger Abbruch, mehrere Rechnungen gleichzeitig
+- ✅ Projekt als eine Datei (`.plotart`)
+- ✅ Zahlen und Farben im Code mit der Maus verändern
+- ✅ Formen und Punkte im Bild verschieben
+- ✅ Ebenen, Vergleich mit Schieber, Export-Warteschlange
+- ✅ Eigene Tastenkürzel, Codebausteine und Arbeitsbereiche
+- ⬜ Formen auch in Skizzen mit `apply_edits()` im Bild anfassen
+
 ## ⬜ Stufe 9 – Desktop-App
 
 - ⬜ Eigenes Programmfenster
