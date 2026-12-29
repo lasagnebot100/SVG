@@ -15,7 +15,7 @@ import zlib
 KEY = b"plotart"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 5 * 1024 * 1024
-LANGS = ("python", "p5", "processing", "r", "kotlin")
+LANGS = ("python", "p5", "processing", "r", "kotlin", "hydra", "openscad", "openframeworks")
 
 
 def make(source: str, seed: int = 1, params: dict | None = None, keys: dict | None = None,

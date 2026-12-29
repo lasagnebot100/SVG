@@ -140,6 +140,15 @@ class ProjectTest(unittest.TestCase):
         self.assertEqual(p5["files"], ["foto.png"])
 
 
+class ProjectLanguages(unittest.TestCase):
+    def test_every_language_survives_the_project_file(self):
+        from plotart import project
+        for lang in project.SUFFIXES:
+            packed = project.pack("x = 1\n", 1, {}, {}, lang=lang, dirs=[])
+            data = packed[0] if isinstance(packed, tuple) else packed
+            self.assertEqual(project.read(data)["recipe"]["lang"], lang)
+
+
 class CodeEditTest(unittest.TestCase):
     def one(self, line, op, before="cx = 100\n"):
         src = f"size(400, 300)\n{before}{line}\n"

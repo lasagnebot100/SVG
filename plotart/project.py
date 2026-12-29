@@ -25,7 +25,8 @@ from .sketch import data as sketch_data
 from .sketch import recipe
 
 FORMAT = 1
-SUFFIXES = {"python": ".py", "p5": ".js", "processing": ".pde", "r": ".r", "kotlin": ".kt"}
+SUFFIXES = {"python": ".py", "p5": ".js", "processing": ".pde", "r": ".r", "kotlin": ".kt",
+            "hydra": ".js", "openscad": ".scad", "openframeworks": ".cpp"}
 TYPES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".csv", ".json", ".txt", ".svg", ".ttf",
          ".ttc", ".otf", ".wav", ".mp3", ".ogg", ".flac", ".m4a", ".aac", ".opus", ".glsl", ".frag", ".vert"}
 MAX_FILES = 200
