@@ -231,7 +231,8 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 ## 🔄 A – Plotter zu Ende denken (Version 1.28.0, Paket `plotart/machines`, Beispiele 180–182)
 
 - ✅ Direkt plotten (AxiDraw, iDraw, GRBL) per Kommandozeile und Server-Befehl: Start mit Bestätigung, Pause, Fortsetzen, Sofortstopp, Stiftwechsel pro Farbe, Zeitschätzung pro Ebene
-- ✅ Bedienung im Studio (seit 1.29.0, `static/machines.js`): Simulation, Probelauf ohne Gerät, Start nur mit Bestätigung, Stopp jederzeit
+- ✅ Bedienung im Studio (seit 1.29.0): Simulation, Probelauf ohne Gerät, Start nur mit Bestätigung, Stopp jederzeit
+- ✅ Eigener Bereich „Plotter“ (`static/plotter.js`): Papier, Ränder, Stiftdurchgänge, Aufräumen, Prüfungen, Testblätter, Vorschau in echter Größe
 - ⬜ Test an echten Geräten (bisher nur simuliert)
 - ✅ Plot-Simulation: Vorschau Strich für Strich, inklusive Leerfahrten (`--vorschau`)
 - ✅ Flächen automatisch füllen: Schraffur, Kreuzschraffur, Spirale, Konturen, Punkte (pro Farbe einstellbar), `fill_lines()`
@@ -361,6 +362,14 @@ Ziel: Was diese Bibliotheken in Processing können, soll es in plotart auch gebe
 - ⬜ Test auf einem echten Computer mit Grafikkarte, Kamera und angeschlossenen Geräten (Liste in `docs/windows-app.md`)
 - ⬜ Signatur, damit Windows beim Installieren nicht warnt (kostet Geld, Entscheidung offen)
 - ⬜ macOS
+
+## 🔶 Neue Aufteilung (2.2.0 bis 2.4.0)
+
+- ✅ 2.2.0: Startseite, Bereiche, Einstellungen mit Zahnrad, Nummern, Erklärzeile
+- ✅ 2.2.0: eigener Bereich „Plotter“, Einrichtung und Python-Pakete
+- ⬜ 2.3.0: ausführliche Kurse, Fehlermeldungen mit Nummer und Lösung
+- ⬜ 2.4.0: schnellere Vorschau, Regler live im Code, Versionen zum Zurückgehen
+- ⬜ KI-Anbindung (verschoben)
 
 ## ✅ Erledigt
 

@@ -274,6 +274,9 @@ _e("A102", "Keine Internetverbindung", r"Internetverbindung|nicht erreichbar|kon
 _e("A103", "Datei stimmt nicht mit der Prüfsumme überein", r"Prüfsumme|geprüften Fassung", "Eine geladene Datei ist nicht die erwartete. plotart verwendet sie deshalb nicht.", "Versuch es später noch einmal. Bleibt es dabei, melde es bitte.")
 _e("A104", "Befehl nicht bekannt", r"unbekannter Befehl", "Oberfläche und Programm haben verschiedene Versionen.", "Lade die Seite mit Strg + F5 neu.")
 _e("A105", "Fehler in der Skizze", r"Die Skizze hat einen Fehler|Fehler in Bild", "Das Programm wollte die Skizze verwenden, sie läuft aber nicht ohne Fehler durch.", "Öffne die Skizze im Studio. Dort stehen Zeile, Nummer und Erklärung.")
+_e("A120", "Einrichtung nicht geklappt", r"wurde nicht installiert|App-Installer|Nicht geklappt|noch nicht installiert|über seine Web-Seite laden", "Ein Programm oder Paket ließ sich nicht von selbst installieren.",
+   ["Lade es über den Link in Einstellungen › Einrichtung selbst herunter.", "Starte plotart danach neu und prüf in der Einrichtung, ob es gefunden wird."])
+_e("A121", "Paket nicht gefunden", r"pypi\.org|Namen eines Pakets", "Unter diesem Namen lässt sich gerade kein Python-Paket laden.", ["Vergleiche den Namen mit der Anleitung des Pakets, er heißt oft anders als beim import.", "Prüf, ob der Computer im Internet ist."])
 _e("A999", "Anderer Fehler", r"", "Für diesen Fehler gibt es noch keine eigene Erklärung.",
    ["Lies die Meldung und sieh dir die genannte Zeile an.", "Nimm Zeilen mit # aus dem Code, bis er läuft. Die zuletzt entfernte ist die richtige Spur."])
 
@@ -281,7 +284,7 @@ _e("A999", "Anderer Fehler", r"", "Für diesen Fehler gibt es noch keine eigene 
 ORDER = {"python": "SPGA", "p5": "JA", "typescript": "JGA", "three": "JGA", "glsl": "GA", "": "LMVDXGSPA"}
 # Befehle des Programms gehören zu einem Bereich: Dort wird zuerst gesucht, und dort landet auch, was sonst nirgends passt.
 COMMAND_AREAS = [(r"print_|export_|sketch_(stl|png|layered)|viewer|embed|blender", "X"), (r"plot_|sketch_(plot|laser)", "M"),
-                 (r"node_", "B"), (r"kotlin_|r_run|pde_|scad_|of_", "L"), (r"app_|live_", "V"),
+                 (r"node_", "B"), (r"kotlin_|r_run|pde_|scad_|of_", "L"), (r"app_|live_", "V"), (r"setup_", "A"),
                  (r"sketch_f|trash_|backup_|project_|settings_|palettes_|asset_|history_|code_edit", "D")]
 
 

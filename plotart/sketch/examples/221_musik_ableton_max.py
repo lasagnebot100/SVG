@@ -1,7 +1,7 @@
 """Verbinden: Musik steuert Bild, für Ableton Live und Max
 Jede Spur in Ableton Live ist ein Ring: Ihr Pegel wölbt ihn nach außen, der Schlag schickt eine Welle durch alle. Umgekehrt spielt das Bild mit: Jeder volle Umlauf des Zeigers schickt eine Note an Max. Ohne Verbindung spielt ein eingebauter Rhythmus.
 """
-# Rechts „Verbinden“ > „Ableton Live und Max“ öffnen. Ein Makro mit dem Namen „plotart Ringe“ bewegt in Live diesen Regler.
+# Zahnrad > „Verbindungen“ > „Ableton Live und Max“ öffnen. Ein Makro mit dem Namen „plotart Ringe“ bewegt in Live diesen Regler.
 size(900, 900)
 animation(frames=480, fps=30)
 

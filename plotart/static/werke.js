@@ -63,7 +63,8 @@ const Werke = (() => {
 
   // ---------------------------------------------------------------- Sprachen
   const names = () => Object.fromEntries([...$("lang").options].map(o => [o.value, o.text.replace(/ \(.*/, "")]));
-  const NEEDS = { processing: "Processing", r: "R", kotlin: "Java 17 oder neuer", openframeworks: "openFrameworks" };
+  const NEEDS = { processing: "Processing", r: "R", kotlin: "Java 21 oder neuer", openframeworks: "openFrameworks" };
+  const SETUP = { processing: "processing", r: "r", kotlin: "java", openframeworks: "openframeworks" };      // Zeilen in der Einrichtung (setup.js)
   /** Was sich übersetzen lässt: von → nach → Funktion, die { source, warnings } liefert */
   const CONVERT = {
     processing: { python: () => backend.call("pde_convert", { source: getCode(), title: "" }) },
@@ -111,12 +112,14 @@ const Werke = (() => {
         last && { key: "last", icon: "history", label: "Letztes Werk in " + name[to], text: titleOf(last) },
         { key: "new", icon: "file-plus", label: `Neues ${name[to]}-Werk`, text: "Beginnt mit einer kurzen Vorlage." },
         { key: "gallery", icon: "layout-grid", label: `Beispiele in ${name[to]} ansehen`, text: "Eines aussuchen und verändern." },
+        DESKTOP && SETUP[to] && { key: "setup", icon: "check", label: `Ist ${NEEDS[to].split(" ")[0]} schon da?`, text: "Öffnet die Einrichtung: nachsehen und bei Bedarf installieren." },
       ].filter(Boolean),
     });
     if (pick === "translate") await translate(to);
     else if (pick === "last") swap(to);
     else if (pick === "new") swap(to, starter(to));
     else if (pick === "gallery") UI.openGallery(exampleLists(), to, loadExample, exampleThumb);
+    else if (pick === "setup") Setup.open("einrichtung", SETUP[to]);
   }
   $("lang").onchange = () => changeLang($("lang").value);
   $("convertPde").onclick = () => translate("python");

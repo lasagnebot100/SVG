@@ -194,7 +194,7 @@ def _import_error(exc, ns):
     if isinstance(exc, ModuleNotFoundError) and name:
         # Der Name eines Imports ist nicht immer der Name des Pakets, deshalb kein fertiger Befehl zum Abtippen
         if os.environ.get("PLOTART_APP") == "1":     # Windows-Programm: hier gibt es keine Kommandozeile
-            return (f"Das Paket „{name}“ ist nicht installiert. Du kannst es im Datei-Menü unter „Python-Paket hinzufügen“ "
+            return (f"Das Paket „{name}“ ist nicht installiert. Du kannst es in den Einstellungen unter „Python-Pakete“ "
                     f"laden; prüf vorher, ob das Paket wirklich so heißt.")
         return (f"Das Paket „{name}“ ist nicht installiert. Meist hilft „pip install {name}“; "
                 f"prüf vorher, ob das Paket wirklich so heißt.")

@@ -153,6 +153,22 @@ class FolderTest(unittest.TestCase):
     def save(self, name, text="x = 1"):
         return self.f.save(name, text, None)
 
+    def test_numbers_stay_with_their_sketch(self):
+        nr = lambda: {x["name"]: x["nr"] for x in self.f.list()}
+        self.save("a")
+        self.assertEqual(nr(), {"a.py": 1})
+        self.save("b")
+        self.assertEqual(nr(), {"a.py": 1, "b.py": 2})
+        self.f.move("a", "Serie/c")
+        self.assertEqual(nr(), {"Serie/c.py": 1, "b.py": 2})
+        gone = self.f.trash("b")
+        self.save("b", "x = 2")                                  # same name, but another work
+        self.assertEqual(nr()["b.py"], 3)
+        restored = self.f.trash_restore(gone["id"])["name"]
+        self.assertEqual(nr()[restored], 2)
+        (self.f.dir / ".plotart/.nummern.json").write_text("kaputt")
+        self.assertEqual(sorted(nr().values()), [1, 2, 3])       # numbered anew instead of failing
+
     def test_subfolders_and_move(self):
         self.save("a")
         self.f.folder_new("Serie/Meer")

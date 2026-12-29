@@ -4,6 +4,40 @@ Diese Datei ist die einzige Quelle für „Was ist neu“ im Studio und für die
 Versionen: **2.x.0** neue Funktionen, **2.0.x** nur Korrekturen, **3.0.0** ein großer Schritt.
 Neue Einträge schreibt `python tools/release.py`, die Regeln stehen in `CLAUDE.md`.
 
+## 2.2.0 – Eigene Bereiche, Plotter und Einrichtung (29. Dezember 2026)
+
+### Neu
+- **Einrichtung:** plotart prüft deinen Computer und zeigt, was für welche Funktion noch fehlt, etwa Java für Kotlin oder R für ggplot2. Fehlendes installierst du mit einem Klick, plotart kontrolliert danach, ob es passt. Auch die Grafikkarte wird geprüft.
+- **Python-Pakete finden:** Suche nach Name oder Zweck („Karte“, „MIDI“), Vorschläge nach Themen, und für die offene Skizze steht gleich da, welches Paket ihr fehlt.
+- **Startseite:** Beim Öffnen wählst du, ob du lernen oder arbeiten willst. Das offene Werk und deine letzten Werke liegen gleich bereit. Wer lieber direkt loslegt, schaltet die Seite ab.
+- **Bereiche:** Start, Kurse, Arbeiten und Plotter stehen oben nebeneinander. Beim Wechseln bleibt alles offen, wie es war.
+- **Einstellungen:** Das Zahnrad ganz links öffnet einen eigenen Bereich für alles, was plotart betrifft: Aussehen, Speichern, Tastenkürzel, Codebausteine. Das Menü daneben gehört nur noch dem Werk.
+- **Nummern:** Jedes Beispiel und jedes gespeicherte Werk hat eine Nummer, nach der du auch suchen kannst. Sie bleibt beim Umbenennen und Verschieben gleich.
+- **Erklärzeile:** Ganz unten steht zu allem, worüber die Maus fährt, was es ist und was es macht.
+- **p5.js nach Python übersetzen:** Einfache p5.js-Werke lassen sich beim Wechsel der Sprache übertragen. Was sich nicht übersetzen lässt, steht als Hinweis im Code.
+- **Eigener Bereich „Plotter“:** In sechs Schritten vom Werk zum fertigen Blatt (Werk, Blatt, Stifte, Linien, Gerät, Prüfen), mit einer Vorschau in echter Größe.
+- **Papier und Ränder:** Jedes Werk lässt sich auf A6 bis A1 oder ein eigenes Format einpassen, verschieben und vergrößern. Was über den Rand ragt, wird abgeschnitten und gemeldet.
+- **Stifte einzeln einstellen:** Reihenfolge, Name, Farbe, Tempo, Stifthöhe und Wiederholungen je Stift. Mehrere Farben können sich einen Stift teilen, Ebenen bekommen auf Wunsch eigene Durchgänge.
+- **Prüfen vor dem Zeichnen:** plotart sagt dir, was am Papier anders wird, zum Beispiel Flächen ohne Füllung, winzige Striche oder zu viel Tinte, und führt dich zur passenden Einstellung.
+- **Testblätter:** Maßstab, Stiftbreite, Tempo und Stifthöhe ausprobieren, bevor das erste Werk aufs Papier kommt.
+- **SVG-Dateien plotten:** auch Zeichnungen aus Inkscape, Illustrator oder Figma.
+- **Bilder in Linien übersetzen:** Fotos und Shader werden zu Schraffur, deutlich als Annäherung gekennzeichnet.
+- **Eine SVG je Stift** und eigene **Vorlagen** für Papier, Stifte und Gerät.
+
+### Verbessert
+- **Pakete hinzufügen:** Vor dem Laden siehst du, was das Paket macht, wie groß es ist und ob es zu plotart passt. Danach probiert plotart es aus. Pakete, die etwas Mitgeliefertes durcheinanderbringen würden, werden abgelehnt.
+- **Verbindungen:** Jedes Programm wird einmal in den Einstellungen eingerichtet. Dort steht, wofür die Verbindung gut ist, was du brauchst und wie es geht. Rechts neben dem Bild bleibt, was das offene Werk betrifft.
+- **Sprache wechseln:** Vor dem Wechsel sagt das Studio, ob sich das Werk übersetzen lässt, und bietet das letzte Werk in dieser Sprache, eine Vorlage oder Beispiele an. Regler, Seed und Datei sind beim Zurückwechseln wieder da.
+- **Weniger Leerfahrt:** Wege werden stärker verkürzt, doppelte Linien nur einmal gezeichnet und überflüssige Punkte entfernt, ohne dass sich das Bild sichtbar ändert.
+- **Befehlszeile:** `plotart plot` kennt Papier, Rand, Testblätter, SVG-Dateien und SVG-Ausgabe.
+
+### Behoben
+- **Suche in den Beispielen:** Das Suchfeld filtert wieder.
+- **Beispiel öffnen:** Titel, Regler, Ebenen und Bild gehören ab dem Klick zum neuen Werk. Bisher blieben sie vom alten stehen, solange gerechnet wurde oder wenn ein Fehler auftrat, und im Interaktiv-Modus lief sogar das alte Werk weiter.
+- **Bausteine:** Der Knopf lädt kein fremdes Beispiel mehr. Hat ein Werk keine Bausteine, ist er ausgegraut und erklärt, warum.
+- **Vorlagen:** Eine unveränderte Vorlage fragt nicht mehr, ob du Änderungen verwerfen willst.
+- **Kleine Kreise und Bögen** waren in Plotter- und Laserdateien sichtbar eckig. Jetzt weichen sie höchstens 0,02 mm von der echten Rundung ab.
+
 ## 2.1.0 – Windows-App, Stiftzeichnungen, Welten, TypeScript und Three.js (29. Dezember 2026)
 
 ### Neu

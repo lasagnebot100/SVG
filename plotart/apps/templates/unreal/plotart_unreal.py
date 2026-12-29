@@ -81,7 +81,7 @@ def _osc(address, value):
 
 
 def sliders(**values):
-    """Dafür muss in plotart unter „Verbinden“ der OSC-Empfang eingeschaltet sein."""
+    """Dafür muss in plotart unter „Einstellungen > Verbindungen“ der OSC-Empfang eingeschaltet sein."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         for name, value in values.items():
             s.sendto(_osc("/param/" + urllib.parse.quote(name), value), OSC)

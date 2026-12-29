@@ -1,7 +1,7 @@
 """Verbinden: Blätter in Ebenen, für Inkscape, Illustrator, Affinity und Figma
 Eine Wiese aus klaren Flächen in wenigen Farben. In einem Zeichenprogramm liegt jede Farbe in einer eigenen Ebene. Was du dort verschiebst, umfärbst, löschst oder dazuzeichnest, kommt nach dem Speichern hierher zurück, und die Regler funktionieren weiter.
 """
-# Rechts „Verbinden“ > „Inkscape, Illustrator, Affinity“ öffnen und die Zeichnung im Programm öffnen.
+# Rechts „Verbinden“ > „Im Zeichenprogramm bearbeiten“ öffnen und die Zeichnung im Programm öffnen.
 # Dort ein Blatt verschieben und speichern: plotart hängt unten apply_edits(...) an.
 size(900, 1200)
 pal = palette(param("Palette", "bauhaus", options=palettes()))

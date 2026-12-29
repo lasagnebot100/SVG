@@ -448,7 +448,7 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1
   body:not(.phone-code) .editor-col, body.phone-code .side { display: none; }
   body.no-editor .editor-col, body.no-side .side { visibility: visible; }
   .bar { flex-wrap: nowrap; overflow-x: auto; } .bar > * { flex-shrink: 0; } .consolebox { --h-console: 84px !important; } .split { display: none; }
-  .rail { flex-direction: row; border: 0; border-top: 1px solid var(--line); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); } .rail button { flex: 1; } .rail .phone-only { display: grid; }
+  .rail { flex-direction: row; border: 0; border-top: 1px solid var(--line); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); } .rail { overflow-x: auto; scrollbar-width: none; } .rail button { flex: 1 0 auto; min-width: 46px; } .rail .phone-only { display: grid; }
   body.phone-code .rail button:not(.phone-only) { background: none; color: var(--muted); }
   select, input:is([type=number], [type=text], [type=search]) { font-size: 16px; } #seed { width: 72px; }
   .overlay > header { padding: 12px; } #galSearch { width: 100%; order: 3; } .gal { display: flex; flex-direction: column; }
@@ -463,5 +463,5 @@ dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 1
 .connected.on { color: var(--ink); } .connected p { display: flex; justify-content: space-between; gap: 10px; margin: 0; } .connected p + p { margin-top: 6px; } .connected small { color: var(--muted); }
 .steps { margin: 4px 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.55; } .steps li + li { margin-top: 4px; }
 .copyrow { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; } .copyrow code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 11.5px/1.5 var(--mono); color: var(--ink); }
-.appbtns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .appbtns .btn:not(.small) { flex: 1 1 100%; } #connectApps .btn.wide { margin-top: 6px; }
+.appbtns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .appbtns .btn:not(.small) { flex: 1 1 100%; } #connectWork > .btn.wide { margin-top: 12px; }
 #connectApps code { font: 11.5px var(--mono); color: var(--ink); } #connectApps .field:has(> label > input) input { width: 84px; }

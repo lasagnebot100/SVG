@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 
 from ..core import Drawing
+from ..optimize import sort_paths
 from . import MachineError
 from .motion import Plan, clean
-from .profiles import EBB_MAX_STEP_RATE, EBB_STEPS_PER_MM, Machine
+from .profiles import EBB_MAX_STEP_RATE, EBB_STEPS_PER_MM, Machine, check as check_machine
 
 DOT = 0.05               # mm; a single point becomes a tiny stroke
 EPS = 0.01               # mm; tolerated beyond the edge of the work area (rounding)
@@ -24,6 +26,8 @@ class Layer:
     passes: int | None = None
     number: int = 0                  # number of the pen in the drawing, whatever the order
     first: int = 0                   # strokes left out at the start, because they are already on the paper
+    down: float | None = None        # pen height while drawing, None = value of the machine
+    change: bool = True              # False: goes on with the pen of the layer before
     draw_mm: float = 0.0
     travel_mm: float = 0.0
     seconds: float = 0.0
@@ -40,6 +44,7 @@ class Job:
     pen_width: float = 0.45
     paper: str = "#ffffff"
     warnings: list[str] = field(default_factory=list)
+    report: dict = field(default_factory=dict)      # from prepare.py: findings, sheet, saved
 
     # ------------------------------------------------------------- figures
     @property
@@ -49,6 +54,9 @@ class Job:
 
     def speed(self, layer: Layer) -> float:
         return layer.speed or self.machine.draw_speed
+
+    def down(self, layer: Layer | None) -> float:
+        return self.machine.pen_down if layer is None or layer.down is None else layer.down
 
     def passes(self, layer: Layer) -> int:
         return int(layer.passes or self.machine.laser_passes) if self.machine.tool == "laser" else 1
@@ -64,11 +72,11 @@ class Job:
         return {"machine": self.machine.key, "machine_title": self.machine.title, "tool": self.machine.tool,
                 "width": round(self.width, 2), "height": round(self.height, 2), "rotated": self.rotated,
                 "pen_width": self.pen_width, "paper": self.paper,
-                "seconds": round(self.seconds, 1), "time": clock(self.seconds), "warnings": list(self.warnings),
+                "seconds": round(self.seconds, 1), "time": clock(self.seconds), "warnings": list(self.warnings), **self.report,
                 "bounds": [round(v, 2) for v in self.bounds()],
                 "layers": [{"name": la.name, "number": la.number, "color": la.color, "paths": len(la.paths),
                             "draw_mm": round(la.draw_mm, 1), "travel_mm": round(la.travel_mm, 1),
-                            "seconds": round(la.seconds, 1), "time": clock(la.seconds),
+                            "seconds": round(la.seconds, 1), "time": clock(la.seconds), "change": la.change,
                             **({"power": self.power(la), "speed": self.speed(la), "passes": self.passes(la)}
                                if self.machine.tool == "laser" else {})} for la in self.layers]}
 
@@ -145,6 +153,33 @@ def clock(seconds: float) -> str:
     return f"{s // 3600} h {s % 3600 // 60:02d} min"
 
 
+PEN_SETTINGS = ("name", "color", "speed", "down", "repeat", "with")
+
+
+def _pen_settings(pens, machine: Machine) -> dict:
+    """Settings per pen, checked: {number: {…}}."""
+    out = {}
+    for n, s in (pens or {}).items():
+        if not isinstance(s, dict) or set(s) - set(PEN_SETTINGS):
+            raise MachineError(f"Einstellungen für Stift {n}: möglich sind {', '.join(PEN_SETTINGS)}")
+        s = {k: v for k, v in s.items() if v not in (None, "")}
+        for k in ("speed", "down", "repeat", "with"):
+            if k in s and (isinstance(s[k], bool) or not isinstance(s[k], (int, float))):
+                raise MachineError(f"Stift {n}: {k} muss eine Zahl sein")
+        if "repeat" in s and (s["repeat"] != int(s["repeat"]) or not 1 <= s["repeat"] <= 5):
+            raise MachineError(f"Stift {n}: 1 bis 5 Durchgänge sind möglich")
+        if "speed" in s or "down" in s:
+            check_machine(replace(machine, draw_speed=s.get("speed", machine.draw_speed), pen_down=s.get("down", machine.pen_down)))
+        if "color" in s and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(s["color"])):
+            raise MachineError(f"Stift {n}: Die Farbe muss so aussehen: #1a2b3c")
+        if "name" in s:
+            s["name"] = " ".join(str(s["name"]).split())[:60]
+        if "repeat" in s:
+            s["repeat"] = int(s["repeat"])
+        out[int(n)] = s
+    return out
+
+
 def _again(path, times: int) -> list:
     """The same line several times without lifting the pen: rings go round again, open lines there and back."""
     out, way = list(path), list(path)
@@ -198,13 +233,15 @@ def _soaked(layers, pen_width: float) -> tuple[float, float, float] | None:
 
 def build_job(d: Drawing, machine: Machine, rotate: bool | None = None, offset=(0.0, 0.0), only=None,
               settings: dict | None = None, title: str = "plotart", light_first: bool = False, marks: bool = False,
-              repeat: int = 1, first_line: int = 1) -> Job:
+              repeat: int = 1, first_line: int = 1, order=None, pens: dict | None = None) -> Job:
     """Drawing (mm) → Job. rotate: None = only if the sheet does not fit otherwise; offset: sheet on the table.
 
     only: numbers of the pens to draw (1 = first). settings: {layer number: {"power", "speed", "passes"}}.
     light_first: begin with the brightest pen, so that its tip never picks up dark ink. marks: every pen draws
     registration crosses in the corners. repeat: every line there and back again (covers better with gel pens).
     first_line: go on at this line of the first pen, e.g. after a stop; the lines before are left out.
+    order: numbers of the pens in the order of drawing, the others follow. pens: {number: {"name", "color", "speed",
+    "down", "repeat", "with": number of another pen that draws these lines as well}}.
     Raises MachineError if anything would lie outside the work area – nothing is cut off silently.
     """
     numbers = [n for n in sorted(d.layers) if d.layers[n]]
@@ -221,10 +258,20 @@ def build_job(d: Drawing, machine: Machine, rotate: bool | None = None, offset=(
         raise MachineError("„Ab Linie“ muss eine ganze Zahl ab 1 sein")
     if light_first and pen:
         numbers.sort(key=lambda n: -light(d.colors.get(n, "#000000")))
+    if order and pen:
+        place = {n: i for i, n in enumerate(order)}
+        numbers.sort(key=lambda n: place.get(n, len(place)))
+    pens = _pen_settings(pens, machine) if pen else {}
+    joined = {}                                                 # pen → pens whose lines it draws, too
+    for n in numbers:
+        to = pens.get(n, {}).get("with")
+        if to in numbers and to != n and not pens.get(to, {}).get("with"):
+            joined.setdefault(to, []).append(n)
+    numbers = [n for n in numbers if not any(n in g for g in joined.values())]
     layers = []
     for n in numbers:
         paths = []
-        for p in d.layers[n]:
+        for p in (q for k in (n, *joined.get(n, ())) for q in d.layers[k]):
             if not all(math.isfinite(c) for q in p for c in q):
                 raise MachineError("Die Zeichnung enthält ungültige Koordinaten (nan oder unendlich)")
             q = clean(p)
@@ -233,9 +280,11 @@ def build_job(d: Drawing, machine: Machine, rotate: bool | None = None, offset=(
             if q:
                 paths.append(q)
         if paths:
-            s = dict((settings or {}).get(n) or {})
+            if n in joined:
+                paths = sort_paths(paths)
+            s = {**((settings or {}).get(n) or {}), **{k: v for k, v in pens.get(n, {}).items() if k in ("name", "speed", "down") and v}}
             name = s.pop("name", None) or f"{'Vorgang' if machine.tool == 'laser' else 'Stift'} {n}"
-            layers.append(Layer(name, d.colors.get(n, "#000000"), paths, number=n, **s))
+            layers.append(Layer(name, pens.get(n, {}).get("color") or d.colors.get(n, "#000000"), paths, number=n, **s))
     if not layers:
         raise MachineError("Es gibt keine Linien zum Zeichnen. Bilder und Shader haben keine Linien; "
                            "Flächen brauchen einen Umriss oder eine Füllung")
@@ -251,9 +300,11 @@ def build_job(d: Drawing, machine: Machine, rotate: bool | None = None, offset=(
         if first_line > len(la.paths):
             raise MachineError(f"{la.name} hat nur {len(la.paths)} Linien, ab Linie {first_line} ist nichts mehr zu zeichnen")
         la.paths, la.first = la.paths[first_line - 1:], first_line - 1
-    if pen and repeat > 1:
+    if pen:
         for la in layers:
-            la.paths = [_again(p, repeat) for p in la.paths]
+            times = pens.get(la.number, {}).get("repeat") or repeat
+            if times > 1:
+                la.paths = [_again(p, times) for p in la.paths]
     if rotate is None:
         fits = w <= machine.width + EPS and h <= machine.height + EPS
         rotate = not fits and h <= machine.width + EPS and w <= machine.height + EPS
@@ -269,7 +320,14 @@ def build_job(d: Drawing, machine: Machine, rotate: bool | None = None, offset=(
     if dx or dy:
         for la in layers:
             la.paths = [[(x + dx, y + dy) for x, y in p] for p in la.paths]
-    job = Job(machine, w, h, layers, title, bool(rotate), d.pen_width, d.meta.get("paper") or "#ffffff")
+    report = dict(d.report)
+    if report.get("sheet"):                        # the drawing area as it lies on the machine
+        x0, y0, x1, y1 = report["sheet"]["area"]
+        if rotate:
+            (x1, y0), (x0, y1) = _rotate([[(x0, y0), (x1, y1)]], d.height)[0]
+        report["sheet"] = {**report["sheet"], "area": [x0 + dx, y0 + dy, x1 + dx, y1 + dy]}
+    job = Job(machine, w, h, layers, title, bool(rotate), d.pen_width, d.meta.get("paper") or "#ffffff",
+              report=report)
     _check(job)
     soaked = _soaked(layers, d.pen_width) if pen else None
     if soaked:
@@ -288,7 +346,7 @@ def _check(job: Job) -> None:
     if x0 < -EPS or y0 < -EPS or x1 > m.width + EPS or y1 > m.height + EPS:
         raise MachineError(f"Die Zeichnung passt nicht auf das Gerät: Sie reicht vom Nullpunkt gemessen von "
                            f"({x0:.1f}, {y0:.1f}) bis ({x1:.1f}, {y1:.1f}) mm, der Arbeitsbereich von „{m.title}“ "
-                           f"ist {m.width:g} × {m.height:g} mm")
+                           f"ist {m.width:g} × {m.height:g} mm. Unter „Blatt“ ein kleineres Papier wählen oder ein größeres Gerät nehmen")
     if m.tool == "laser":
         for la in job.layers:
             if not 0 < job.power(la) <= 100:
@@ -300,5 +358,5 @@ def _check(job: Job) -> None:
                             "dabei entsteht giftiges und ätzendes Gas.")
     if m.protocol == "ebb":
         limit = EBB_MAX_STEP_RATE / EBB_STEPS_PER_MM / math.sqrt(2)      # one motor does all the work on diagonals
-        if max(m.draw_speed, m.travel_speed) > limit:
+        if max(m.travel_speed, *(job.speed(la) for la in job.layers)) > limit:
             raise MachineError(f"Zu schnell für die AxiDraw-Platine: höchstens {limit:.0f} mm/s")

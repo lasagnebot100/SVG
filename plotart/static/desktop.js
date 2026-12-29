@@ -15,6 +15,7 @@ const Desktop = (() => {
     const KEY = "plotart-skizzen-ordner", before = localStorage.getItem(KEY);
     if (before && before !== info.skizzen) { state.file = null; state.savedSource = null; updateFileLabel(); persist(); toast(`Skizzen-Ordner: ${info.skizzen}`, 5000); }
     localStorage.setItem(KEY, info.skizzen);
+    Settings.add({ id: "app", label: "Updates und Ordner", icon: "folder", order: 16, text: "Neue Versionen und der Platz für deine Skizzen und Exporte.", build, show: refreshApp });
     host?.addEventListener("message", (e) => { if (e.data === "close") close(); });
     const b = document.createElement("button");
     b.id = "newsUpdate"; b.className = "btn"; b.textContent = "Nach Updates suchen"; b.onclick = () => { $("news").close(); look(true); };
@@ -29,7 +30,7 @@ const Desktop = (() => {
     let r;
     try { r = await backend.call("desktop_update_check", {}); } catch (e) { if (asked) toast(e.message, 5000); return; }
     news = r.newer ? r : null;
-    showButton();
+    showButton(); refreshApp();
     if (!asked) return;
     if (news) install(); else toast(`Version ${r.current} ist die neueste`, 4000);
   }
@@ -46,7 +47,7 @@ const Desktop = (() => {
     if (!await follow("desktop_update_load", {}, (t) => t.total ? `Update wird geladen: ${Math.round(100 * t.done / t.total)} %` : "Update wird geladen …")) return;
     if (await ready("Trotzdem aktualisieren")) { leaving = true; toast("plotart startet gleich neu …", 60000); send("install"); }
   }
-  // startet eine Aufgabe im Hintergrund und zeigt den Fortschritt; true, wenn sie geklappt hat
+  // startet eine Aufgabe im Hintergrund und zeigt den Fortschritt; das Ergebnis, wenn sie geklappt hat, sonst false
   async function follow(cmd, body, text) {
     if (busy) { toast("Es läuft gerade schon ein Download"); return false; }
     busy = true;
@@ -58,7 +59,7 @@ const Desktop = (() => {
         t = await backend.call("desktop_task", {}).catch((e) => ({ state: "error", error: e.message }));
       }
       if (t.state !== "done") throw new Error(t.error || "Unbekannter Fehler");
-      return true;
+      return t;
     } catch (e) { toast(e.message, 8000); return false; } finally { busy = false; }
   }
 
@@ -98,18 +99,19 @@ const Desktop = (() => {
   async function changeFolder() {
     if (await ready("Trotzdem wechseln")) { leaving = true; send("folder"); setTimeout(() => { leaving = false; }, 1000); }
   }
-  async function addPackage() {
-    const name = await ask({ title: "Python-Paket hinzufügen", text: "Name des Pakets auf pypi.org, zum Beispiel scipy. Pakete führen Code auf deinem Computer aus: Nimm nur solche, die du kennst.",
-      ok: "Laden", input: "", placeholder: "scipy" });
-    if (!name || !await follow("desktop_package_add", { name }, () => `„${name}“ wird geladen …`)) return;
-    try { await backend.call("desktop_packages_reload", {}); } catch (e) { toast(e.message, 5000); return; }
-    toast(`„${name}“ ist da und bleibt auch nach Updates`, 4000); run(0);
+  let box = null;
+  function build(el) {
+    box = el;
+    const acts = (...b) => { const d = document.createElement("div"); d.className = "su-acts"; d.append(...b); return d; };
+    el.append(Settings.row("Version", "…", Settings.button("Nach Updates suchen", () => look(true))),
+      Settings.row("Skizzen", info.skizzen, acts(Settings.button("Öffnen", () => show("skizzen")), Settings.button("Anderer Ordner …", changeFolder))),
+      Settings.row("Exporte", info.exporte, Settings.button("Öffnen", () => show("exporte"))));
   }
-  const fileItems = () => on() ? ["-", { label: "Skizzen-Ordner öffnen", icon: "folder-open", fn: () => show("skizzen") },
-    { label: "Anderer Skizzen-Ordner …", icon: "folder", fn: changeFolder },
-    { label: "Exporte öffnen", icon: "download", fn: () => show("exporte") },
-    { label: "Python-Paket hinzufügen …", icon: "package", fn: addPackage }] : [];
-  const commands = () => on() ? [...fileItems().slice(1).map(i => ({ ...i, words: "windows explorer pip bibliothek ordner" })),
+  function refreshApp() {
+    if (box) box.querySelector("small").textContent = `${info.version}. ` + (news ? `Version ${news.latest} ist da.` : "Neue Versionen meldet plotart von selbst.");
+  }
+  const commands = () => on() ? [{ label: "Skizzen-Ordner öffnen", icon: "folder-open", fn: () => show("skizzen"), words: "windows explorer ordner" },
+    { label: "Exporte öffnen", icon: "download", fn: () => show("exporte"), words: "windows explorer ordner" },
     { label: "Nach Updates suchen", icon: "sparkles", fn: () => look(true), words: "version aktualisieren neu" }] : [];
-  return { start, opened, fileItems, commands, leaving: () => leaving };
+  return { start, opened, commands, follow, app: on, leaving: () => leaving };
 })();

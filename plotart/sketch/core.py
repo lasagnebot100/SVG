@@ -1443,7 +1443,7 @@ class Sketch:
 
     @api("Ton & Interaktion")
     def leds(self, colors, brightness=1.0):
-        """Farben an einen LED-Streifen schicken, eine je LED: leds([hsb(i * 6) for i in range(60)]). Ziel im Bereich „Verbinden“."""
+        """Farben an einen LED-Streifen schicken, eine je LED: leds([hsb(i * 6) for i in range(60)]). Ziel unter Einstellungen > Verbindungen."""
         k = max(0.0, min(1.0, float(brightness)))
         out = []
         for c in colors:

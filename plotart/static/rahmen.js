@@ -1,6 +1,6 @@
 /* plotart Studio – der Rahmen: Bereiche (Start, Kurse, Arbeiten, Plotter, Einstellungen) und die Einstellungen.
    Areas.go("plotter") wechselt, Areas.go("einstellungen/verbindungen") öffnet einen Abschnitt; die Adresse geht mit (#plotter).
-   Areas.register("plotter", { open(sub), close() }) meldet einen Bereich an, sein Behälter ist #areaPlotter.
+   Areas.register("plotter", { open(sub), close(), opened() }) meldet einen Bereich an, sein Behälter ist #areaPlotter.
    Settings.add({ id, label, icon, text, order, build(el), show(el) }) meldet einen Abschnitt der Einstellungen an.
    „Arbeiten“ bleibt immer aufgebaut, die anderen Bereiche liegen darüber: Nichts wird neu geladen, nichts geht verloren. */
 const Areas = (() => {
@@ -9,15 +9,11 @@ const Areas = (() => {
   const pages = {};
   let now = "arbeiten", sub = "", last = "arbeiten", resume = false, begun = false;
 
-  /** Solange ein Bereich noch keine eigene Seite hat, führt sein Knopf an die Stelle im Studio, wo es das heute gibt */
-  const FALLBACK = { plotter: () => openExport("exPlot") };
-
   function register(id, page) { pages[id] = page; if (now === id) page.open?.(sub); }
   function go(target, rest) {
     let [id, ...more] = String(target).split("/");
     const to = rest ?? more.join("/");
     if (!(id in NAMES)) id = "start";
-    if (!pages[id] && FALLBACK[id]) { go("arbeiten"); FALLBACK[id](); return; }
     if (id === now) { if (to !== sub) { sub = to; pages[id]?.open?.(sub); address(); } return; }
     UI.closeMenu(); UI.closeGallery();
     pages[now]?.close?.();
@@ -52,7 +48,7 @@ const Areas = (() => {
   /** Verdeckt spielt keine Animation: Sie läuft weiter, sobald „Arbeiten“ wieder zu sehen ist */
   function waits() { if (now === "arbeiten" || live.on) return false; resume = true; return true; }
   /** Ein anderes Werk ist offen (Werke.fresh): zeigen, außer der Bereich arbeitet selbst mit dem Werk */
-  function opened() { if (begun && now !== "plotter") go("arbeiten"); }
+  function opened() { if (begun && now !== "plotter") go("arbeiten"); else if (begun) pages.plotter?.opened?.(); }
   const back = () => go(last === "einstellungen" ? "arbeiten" : last);
 
   /** Nach dem Laden: Adresse, sonst die Startseite, wenn sie nicht abgeschaltet ist */
@@ -193,6 +189,8 @@ Settings.add({ id: "speichern", label: "Speichern", icon: "save", order: 30, tex
 
 Settings.add({ id: "tasten", label: "Tastenkürzel", icon: "keyboard", order: 40, text: "Jede Funktion kann eine andere Taste bekommen.", build() {}, show(el) { Werkbank.tuneInto(el, "keys"); } });
 Settings.add({ id: "codebausteine", label: "Codebausteine", icon: "braces", order: 45, text: "Eigene Textstücke, die du beim Schreiben mit Strg + J einfügst.", build() {}, show(el) { Werkbank.tuneInto(el, "snips"); } });
+if (DESKTOP) Settings.add({ id: "verbindungen", label: "Verbindungen", icon: "arrow-left-right", order: 50, text: "plotart mit anderen Programmen und Geräten verbinden.",
+  build(el) { el.append(Connect.setup); }, show() { Connect.refresh(); } });
 Settings.add({ id: "ueber", label: "Über plotart", icon: "info", order: 90, text: "Version, Neuerungen und Lizenzen.", build(el) {
   el.append(
     Settings.row("Version", $("version").textContent.replace("Version ", "") || "–", Settings.button("Was ist neu?", () => openNews())),

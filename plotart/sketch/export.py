@@ -400,8 +400,24 @@ def _place_text(it, f: float, font: str):
     return [[tuple(c * f for c in mat_apply(m, x, y)) for x, y in p] for p in paths]
 
 
-def _share_pens(d: Drawing, pens) -> None:
-    """Put layers of similar colours together: into a number of pens, or into given colours."""
+def _join_runs(d: Drawing) -> None:
+    """Passes that follow each other with the same pen are one pass."""
+    out, colors, names = {}, {}, {}
+    for n in sorted(k for k, paths in d.layers.items() if paths):
+        k = len(out)
+        if k and colors[k] == d.colors[n] and names.get(k) == d.names.get(n):
+            out[k] = out[k] + d.layers[n]
+            continue
+        out[k + 1], colors[k + 1] = d.layers[n], d.colors[n]
+        if n in d.names:
+            names[k + 1] = d.names[n]
+    d.layers, d.colors, d.names = out, colors, names
+
+
+def _share_pens(d: Drawing, pens, merge: bool = True) -> None:
+    """Put layers of similar colours together: into a number of pens, or into given colours.
+
+    merge=False: the passes stay as they are and only take over the colour of their pen."""
     def rgb(c):
         c = to_color((c,))
         return c.r, c.g, c.b
@@ -429,6 +445,9 @@ def _share_pens(d: Drawing, pens) -> None:
         for n in length:
             found[min(colors, key=lambda c: far(rgb(c), rgb(d.colors[n])))].append(n)
         groups = [(c, g) for c, g in found.items() if g]
+    if not merge:
+        d.colors.update({n: c for c, g in groups for n in g})
+        return
     d.layers = {i: [p for n in g for p in d.layers[n]] for i, (_c, g) in enumerate(groups, 1)}
     d.colors = {i: c for i, (c, _g) in enumerate(groups, 1)}
 
@@ -437,7 +456,8 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
                optimize: bool = True, hidden_lines: bool = False, fill: str | None = None,
                fill_spacing: float | None = None, fill_angle: float = 45.0, fills: dict | None = None,
                text_font: str | None = None, pens: int | list | None = None,
-               pen_colors: list | None = None) -> Drawing:
+               pen_colors: list | None = None, scale: float = 1.0, clip: bool = True,
+               by_layer: bool = False, in_order: bool = False) -> Drawing:
     """Stroke geometry as a plotter Drawing (mm), one layer per colour.
 
     Shapes without outline get their outline drawn (outline_fills). By default a plotter draws everything,
@@ -450,10 +470,14 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
     "#00ff00": None}. text_font: draw text() in this single-line font (strokefont.py); None = leave text out.
     pens: at most this many pens (similar colours share one), or the list of colours that are at hand.
     pen_colors: afterwards every layer takes the closest of these colours (a box of pens, see pens.py).
+    scale: enlarge the work; pen width and spacing of fillings stay in mm. clip=False keeps what lies off the canvas.
+    by_layer: one pass per layer() of the sketch and colour, bottom layer first, instead of one per colour.
+    in_order: a new pass whenever the colour changes, so that later colours really lie on top of earlier ones.
     """
-    f = 1.0 if sk.unit == "mm" else MM_PER_PX
+    f = (1.0 if sk.unit == "mm" else MM_PER_PX) * scale
     d = Drawing(sk.width * f, sk.height * f, margin=0, pen_width=pen_width)
-    layers: dict[str, int] = {}
+    layers: dict = {}                                  # colour, or whatever else makes a pass → its number
+    last: list = [None, 0]                             # with in_order: the pass so far, and how many there were
     special = {to_color((k,)).hex: v for k, v in (fills or {}).items()}
     if (fill or special) and any(isinstance(v, str) for v in (fill, *special.values())):
         for v in (fill, *special.values()):
@@ -471,6 +495,15 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
             d.add(line, layer)
 
     paper = None                                           # colour of the background
+
+    def pass_for(it, color):
+        key = (str(it.layer or ""), color) if by_layer else ("", color)
+        if in_order:
+            if last[0] != key:
+                last[:] = [key, last[1] + 1]
+            key = (*key, last[1])
+        return layers.setdefault(key, len(layers) + 1)
+
     for it in sk.items:
         if it.kind == "background":
             paper = None if isinstance(it.style.fill, Gradient) or it.style.fill is None else it.style.fill.hex
@@ -485,11 +518,11 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
             paint = st.fill.average() if isinstance(st.fill, Gradient) else st.fill
             if text_font and paint is not None and paint.a > 0:
                 for line in _place_text(it, f, text_font):
-                    put(line, layers.setdefault(paint.hex, len(layers) + 1))
+                    put(line, pass_for(it, paint.hex))
             continue
         subs = None
         if occ is not None and _opaque(st.fill) and st.blend in ("normal", "blend"):
-            subs = flatten(it, sk.width, sk.height, tol=0.05 / f, scale=f)
+            subs = flatten(it, sk.width, sk.height, tol=0.02, scale=f)
             occ.occlude([pts for pts, _ in subs], evenodd=bool(it.data.get("evenodd")))
         if (fill or special) and st.fill is not None:
             inner = st.fill.average() if isinstance(st.fill, Gradient) else st.fill
@@ -497,8 +530,8 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
             how = {"style": how} if isinstance(how, str) else dict(how or {})
             space = (how.get("spacing") or fill_spacing or spacing_for(inner, pen_width)) if how else None
             if space and inner.a > 0:
-                subs = subs if subs is not None else flatten(it, sk.width, sk.height, tol=0.05 / f, scale=f)
-                layer = layers.setdefault(inner.hex, len(layers) + 1)
+                subs = subs if subs is not None else flatten(it, sk.width, sk.height, tol=0.02, scale=f)
+                layer = pass_for(it, inner.hex)
                 for line in fill_paths([pts for pts, _ in subs], how.get("style") or fill or "schraffur", space,
                                        how.get("angle", fill_angle), pen_width / 2, sk.seed + len(layers)):
                     put(line, layer)
@@ -511,18 +544,21 @@ def to_plotter(sk: Sketch, pen_width: float = 0.45, outline_fills: bool = True,
             continue
         if occ is not None and paint is st.fill and paint.hex == paper:
             continue                                       # a patch of paper without outline only covers
-        layer = layers.setdefault(paint.hex, len(layers) + 1)
-        for pts, closed in subs if subs is not None else flatten(it, sk.width, sk.height, tol=0.05 / f, scale=f):
+        layer = pass_for(it, paint.hex)
+        for pts, closed in subs if subs is not None else flatten(it, sk.width, sk.height, tol=0.02, scale=f):
             put(pts + [pts[0]] if closed else pts, layer)
     if occ is not None:
         for line, layer in occ.polylines():
             d.add(line, layer)
-    d.colors = {layer: col for col, layer in layers.items()}
-    d.clip_to_box()
-    if pens is not None:
-        _share_pens(d, pens)
-    if pen_colors:
-        _share_pens(d, pen_colors)
+    d.colors = {layer: key[1] for key, layer in layers.items()}
+    d.names = {layer: key[0] for key, layer in layers.items() if key[0]}
+    if clip:
+        d.clip_to_box()
+    for wish in (pens, pen_colors or None):
+        if wish is not None:
+            _share_pens(d, wish, merge=not (by_layer or in_order))
+    if in_order:
+        _join_runs(d)
     if optimize:
         d.optimize(merge_tol=max(0.02, pen_width * 0.1))
     return d

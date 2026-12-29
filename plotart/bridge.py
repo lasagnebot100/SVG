@@ -67,16 +67,20 @@ def plot_options(req: dict) -> dict:
     from .sketch.fills import STYLES
     from .sketch.pens import PEN_SETS
     from .sketch.strokefont import fonts
+    from .core import PAPER_SIZES
+    from .machines.prepare import FITS
+    from .machines.testsheet import SHEETS
     return {"machines": [m.to_json() for m in MACHINES.values()], "fills": STYLES, "fonts": fonts(),
+            "papers": PAPER_SIZES, "fits": FITS, "tests": SHEETS,
             "pen_sets": [p.to_json() for p in PEN_SETS.values()]}
 
 
 def sketch_plot(req: dict) -> dict:
-    """Job for a machine: {"options": …} (see machines/setup.py), "format": summary | timeline | html | gcode | drawing."""
+    """Job for a machine: {"options": …} (see machines/setup.py), "format": summary | timeline | html | gcode | drawing | svg | svg-stifte."""
     from .machines import MachineError
     from .machines.gcode import to_gcode
     from .machines.player import player_html
-    from .machines.setup import drawing_for, drawing_to_json, job_for, machine_for
+    from .machines.setup import drawing_for, drawing_to_json, job_for, machine_for, pen_drawing
     sk, log, err, _ = _execute(req)
     if err:
         return {"sketch_error": err}
@@ -86,8 +90,13 @@ def sketch_plot(req: dict) -> dict:
         d, settings = drawing_for(sk, machine.tool, options)
         if fmt == "drawing":                       # the server builds the job itself, see web.py
             return {"drawing": drawing_to_json(d), "settings": settings}
+        if fmt in ("svg", "svg-stifte"):
+            sheet = pen_drawing(d, settings, machine, options)
+            return {"svg": to_svg(sheet)} if fmt == "svg" else {"zip_base64": base64.b64encode(_svg_per_pen(sheet)).decode()}
         job = job_for(d, settings, machine, options, str(req.get("title") or "plotart"))
-        out = {"summary": job.summary()}
+        out = {"summary": job.summary(),            # pens: all of the work, also those left out or drawn with another
+               "pens": [{"number": n, "color": d.colors.get(n, "#000000"), "name": d.names.get(n, ""), "paths": len(d.layers[n])}
+                        for n in sorted(d.layers) if d.layers[n]]}
         if fmt == "timeline":
             out["timeline"] = job.timeline()
         elif fmt == "html":
@@ -99,6 +108,21 @@ def sketch_plot(req: dict) -> dict:
         return out
     except MachineError as exc:
         return {"error": str(exc)}
+
+
+def _svg_per_pen(sheet) -> bytes:
+    """One SVG per pen, all with the same sheet, so that they fit on top of each other."""
+    import io
+    import re
+    import zipfile
+    from .core import Drawing
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, paths in sheet.layers.items():
+            d = Drawing(sheet.width, sheet.height, margin=0, pen_width=sheet.pen_width)
+            d.layers, d.colors, d.names, d.meta = {n: paths}, {n: sheet.colors[n]}, {n: sheet.names[n]}, sheet.meta
+            z.writestr(f"{n:02d}_{re.sub(r'[^0-9A-Za-zÄÖÜäöüß]+', '-', sheet.names[n]).strip('-') or 'Stift'}.svg", to_svg(d))
+    return buf.getvalue()
 
 
 def sketch_laser(req: dict) -> dict:

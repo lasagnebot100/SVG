@@ -6,18 +6,22 @@ import signal
 import sys
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 
+from ..core import PAPER_SIZES
 from . import MachineError
 from .gcode import to_gcode
 from .player import player_html
 from .profiles import MACHINES
 from .runner import ENDED, PlotRunner
-from .setup import OPERATIONS, read_machine_file, sketch_job
+from .prepare import DUPLICATES, FITS, ORDERS
+from .setup import OPERATIONS, drawing_for, job_for, machine_for, pen_drawing, read_machine_file
+from .testsheet import SHEETS
 
 
 def add_arguments(sp) -> None:
-    sp.add_argument("file", nargs="?", help="Skizzen-Datei oder Name eines Beispiels (z. B. 180)")
+    sp.add_argument("file", nargs="?", help="Skizzen-Datei, SVG-Datei oder Name eines Beispiels (z. B. 180)")
     sp.add_argument("-s", "--seed", type=int, default=1)
     sp.add_argument("-p", "--param", action="append", metavar="NAME=WERT", help="Regler-Wert setzen")
     dev = sp.add_argument_group("Gerät")
@@ -38,11 +42,23 @@ def add_arguments(sp) -> None:
     lay.add_argument("--versatz", nargs=2, type=float, metavar=("X", "Y"), help="Verschiebung vom Nullpunkt in mm")
     lay.add_argument("--drehen", choices=["auto", "ja", "nein"], default="auto", help="um 90° drehen (Standard: nur wenn nötig)")
     lay.add_argument("--stifte", metavar="1,3", help="nur diese Stifte")
+    page = sp.add_argument_group("Blatt (ohne --papier gilt die Größe des Werks)")
+    page.add_argument("--papier", metavar="A4", help="Papierformat, z. B. A4, A3 oder 300x400 in mm; auto: Werke in mm behalten ihre Größe, andere kommen auf A4")
+    page.add_argument("--rand", type=float, metavar="MM", help="Rand, den der Stift frei lässt (Standard mit --papier: 15)")
+    page.add_argument("--format", choices=["hoch", "quer"], help="Ausrichtung des Papiers (Standard: wie das Werk)")
+    page.add_argument("--einpassen", choices=list(FITS), default="blatt", help="blatt: ganzes Werk, zeichnung: nur die Linien, original: Originalgröße")
+    page.add_argument("--groesse", type=float, default=100.0, metavar="PROZENT")
+    page.add_argument("--testblatt", choices=list(SHEETS), help="statt einer Skizze ein Testblatt für Gerät und Stifte")
+    tidy = sp.add_argument_group("Linien aufräumen")
+    tidy.add_argument("--reihenfolge", choices=list(ORDERS), default="kurz", help="kurz: wenig Leerfahrt, werk: genau wie gezeichnet")
+    tidy.add_argument("--doppelte", choices=list(DUPLICATES), help="behalten, gleiche linien nur einmal oder auch gemeinsame kanten nur einmal (Standard: linien)")
+    tidy.add_argument("--vereinfachen", type=float, metavar="MM", help="so weit dürfen Linien vom Original abweichen (Standard 0,02)")
     pen = sp.add_argument_group("Stift")
     pen.add_argument("--pen", type=float, metavar="MM", help="Stiftbreite (Standard: 0,45 oder nach --stiftset)")
     pen.add_argument("--stiftset", metavar="NAME", help="Stiftbreite aus einem Set übernehmen, z. B. stabilo-88")
     pen.add_argument("--stiftsets", action="store_true", help="alle Stift-Sets anzeigen")
     pen.add_argument("--set-farben", action="store_true", help="nur die Farben aus --stiftset verwenden")
+    pen.add_argument("--ebenen", action="store_true", help="eigener Stiftdurchgang für jede Ebene des Werks")
     pen.add_argument("--hell-zuerst", action="store_true", help="mit dem hellsten Stift beginnen, damit keine Spitze dunkle Tinte aufnimmt")
     pen.add_argument("--passkreuze", action="store_true", help="jeder Stift zeichnet Kreuze in die Ecken: So siehst du, ob nach dem Wechsel alles passt")
     pen.add_argument("--durchgaenge", type=int, default=1, metavar="N", help="jede Linie N-mal, hin und zurück (1 bis 5)")
@@ -62,6 +78,7 @@ def add_arguments(sp) -> None:
     las.add_argument("--linienabstand", type=float, metavar="MM", help="Abstand beim Gravieren von Flächen (Standard 0,15)")
     out = sp.add_argument_group("Ausgabe statt Start")
     out.add_argument("--vorschau", metavar="DATEI.html", help="Simulation Strich für Strich als Web-Seite")
+    out.add_argument("--svg", metavar="DATEI.svg", help="SVG in Millimetern, eine Ebene je Stift")
     out.add_argument("--gcode", metavar="DATEI.gcode", help="G-Code-Datei (GRBL)")
     out.add_argument("--rahmen", action="store_true", help="nur den Umriss abfahren, Stift oben bzw. Laser aus")
 
@@ -89,10 +106,32 @@ def _options(args) -> dict:
         raise MachineError(f"--stifte {args.stifte}: erwartet werden Nummern wie 1,3") from None
     if args.set_farben and not args.stiftset:
         raise MachineError("--set-farben braucht ein Set, z. B. --stiftset stabilo-88")
-    return {"device": args.geraet, "machine": _changes(args), "offset": args.versatz, "only": only,
+    more = {}
+    if args.papier or args.rand is not None or args.einpassen != "blatt" or args.groesse != 100 or args.format:
+        paper, sizes = args.papier or "werk", {}
+        known = {k.lower(): k for k in ("auto", "werk", "eigen", *PAPER_SIZES)}
+        if "x" in paper.lower() and paper.lower() not in known:
+            try:
+                w, h = (float(v.replace(",", ".")) for v in paper.lower().split("x"))
+            except ValueError:
+                raise MachineError(f"--papier {paper}: erwartet wird ein Format wie A4 oder 300x400") from None
+            paper, sizes = "eigen", {"width": w, "height": h}
+        more["sheet"] = {"paper": known.get(paper.lower(), paper), **sizes, "fit": args.einpassen, "scale": args.groesse,
+                         "margin": args.rand if args.rand is not None else 15.0 if args.papier else 0.0,
+                         "landscape": {"hoch": False, "quer": True}.get(args.format)}
+    if args.testblatt:
+        more["test"] = args.testblatt
+    if args.file and args.file.lower().endswith(".svg"):
+        try:
+            more["source"] = {"kind": "svg", "text": Path(args.file).read_text(encoding="utf-8")}
+        except (OSError, UnicodeDecodeError) as exc:
+            raise MachineError(f"{args.file} lässt sich nicht lesen: {exc}") from None
+    return {**more, "tidy": {"order": args.reihenfolge, "duplicates": args.doppelte or "linien", "simplify": args.vereinfachen},
+            "device": args.geraet, "machine": _changes(args), "offset": args.versatz, "only": only,
             "light_first": args.hell_zuerst, "marks": args.passkreuze, "repeat": args.durchgaenge, "first_line": args.ab_linie,
             "rotate": {"auto": None, "ja": True, "nein": False}[args.drehen],
             "pens": {"pen_width": args.pen, "pen_set": args.stiftset, "set_colors": args.set_farben, "fill": args.fuellung, "fill_spacing": args.abstand, "fill_angle": args.winkel,
+                     "by_layer": args.ebenen, "in_order": args.reihenfolge == "werk",
                      "fills": fills or None, "text_font": args.schrift, "hidden_lines": args.verdeckt,
                      "pens": pens or None}, "laser": laser}
 
@@ -118,7 +157,6 @@ def _show_pens() -> None:
 
 
 def _save_machine(args) -> None:
-    from .setup import machine_for
     machine_for({"device": args.geraet, "machine": _changes(args)})             # refuses impossible values
     basis, own = read_machine_file(args.geraet) if args.geraet.lower().endswith(".json") else (args.geraet, {})
     target = Path(args.geraet_speichern)
@@ -147,6 +185,11 @@ def _print_summary(job) -> None:
         print(f"  … und {len(s['layers']) - 12} weitere Stifte")
         print("  Tipp: --stiftfarben 4 legt ähnliche Farben auf vier Stifte zusammen.")
     print(f"  Geschätzte Zeit: {s['time']}" + (", ohne Stiftwechsel" if len(s["layers"]) > 1 and s["tool"] == "stift" else ""))
+    if s.get("saved"):
+        before, after = (s["saved"][k]["travel_mm"] / 1000 for k in ("before", "after"))
+        print(f"  Leerfahrt: {before:.1f} m → {after:.1f} m".replace(".", ","))
+    for f in s.get("findings", []):
+        print(("ℹ " if f["level"] == "hinweis" else "⚠ ") + f["text"])
     for w in s["warnings"]:
         print(f"⚠ {w}")
 
@@ -171,24 +214,35 @@ def run_command(args, load, parse_sets) -> int:
         if args.geraet_speichern:
             _save_machine(args)
             return 0
-        if not args.file:
+        if not args.file and not args.testblatt:
             raise MachineError("Bitte eine Skizze angeben, z. B.: plotart plot 180 --anschluss simulation")
         from ..sketch import execute
-        source, stem = load(args.file)
+        options = _options(args)
+        if "test" in options or "source" in options:
+            source, stem = 'size("A4")\n', "Testblatt" if "test" in options else Path(args.file).stem
+        else:
+            source, stem = load(args.file)
         sk, log, err, _ms = execute(source, parse_sets(args.param), args.seed)
         if log:
             print(log, end="" if log.endswith("\n") else "\n")
         if err:
             raise MachineError((f"Zeile {err['line']}: " if err.get("line") else "") + err["message"])
-        job = sketch_job(sk, _options(args), stem)
+        machine = machine_for(options)
+        d, settings = drawing_for(sk, machine.tool, options)
+        if args.svg and not (args.vorschau or args.gcode):              # a file may be larger than the machine
+            machine = replace(machine, title="SVG-Datei", width=1e5, height=1e5)
+        job = job_for(d, settings, machine, options, stem)
         _print_summary(job)
         if args.vorschau:
             _write(args.vorschau, player_html(job))
+        if args.svg:
+            from ..svg import to_svg
+            _write(args.svg, to_svg(pen_drawing(d, settings, machine, options)))
         if args.gcode:
             if job.machine.protocol == "ebb":
                 raise MachineError("AxiDraw-Geräte verstehen keinen G-Code, sie werden direkt angesteuert")
             _write(args.gcode, to_gcode(job))
-        if args.vorschau or args.gcode:
+        if args.vorschau or args.gcode or args.svg:
             return 0
         return _plot(job, args)
     except (MachineError, ValueError, ImportError) as exc:

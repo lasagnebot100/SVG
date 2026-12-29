@@ -34,6 +34,8 @@ class Drawing:
         self.pen_width = float(pen_width)
         self.layers: dict[int, list[Path]] = {}
         self.colors: dict[int, str] = {1: "#1f5fbf", 2: "#d2412f"}
+        self.names: dict[int, str] = {}  # of the layers, where they have one
+        self.report: dict = {}           # what preparing it for a pen plotter changed (machines/prepare.py)
         self.meta: dict = {}             # "paper": colour of the sheet, for previews
 
     # --- geometry of the sheet -------------------------------------------------

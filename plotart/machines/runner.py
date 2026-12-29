@@ -18,8 +18,9 @@ ENDED = ("fertig", "gestoppt", "fehler")
 
 class PlotRunner:
     def __init__(self, job: Job, port: str = "", mode: str = "alles", driver: Driver | None = None):
-        """mode: "alles" draws the job, "rahmen" only moves around it with the pen up / the beam off."""
-        if mode not in ("alles", "rahmen"):
+        """mode: "alles" draws the job, "rahmen" only moves around it with the pen up / the beam off,
+        "stift" lowers the pen where it stands and lifts it again after resume(), to adjust its height."""
+        if mode not in ("alles", "rahmen", "stift") or mode == "stift" and job.machine.tool != "stift":
             raise MachineError(f"Unbekannter Modus {mode!r}")
         self.job, self.port, self.mode = job, port, mode
         self.driver = driver
@@ -137,6 +138,8 @@ class PlotRunner:
             d.prepare()
             if self.mode == "rahmen":
                 self._frame(d)
+            elif self.mode == "stift":
+                self._try_pen(d)
             else:
                 self._draw(d)
             d.finish()
@@ -177,7 +180,7 @@ class PlotRunner:
         job, m = self.job, self.job.machine
         for i, la in enumerate(job.layers):
             self.layer, self.stroke = i, 0
-            if i and m.tool == "stift":
+            if i and m.tool == "stift" and la.change:
                 d.settle()
                 self._hold("stiftwechsel", f"Bitte {la.name} ({la.color}) einsetzen")
             d.begin_layer(la)
@@ -195,6 +198,13 @@ class PlotRunner:
             d.end_layer()
             self._speed = m.travel_speed
             d.follow([pos, job.zero], la, False)
+
+    def _try_pen(self, d: Driver):
+        d.begin_layer(self.job.layers[0])
+        d.pen(True)
+        d.settle()
+        self._hold("pausiert", "Der Stift ist unten. Jetzt im Halter so festschrauben, dass die Spitze das Papier gerade berührt.")
+        d.pen(False)
 
     def _frame(self, d: Driver):
         x0, y0, x1, y1 = self.job.bounds()
