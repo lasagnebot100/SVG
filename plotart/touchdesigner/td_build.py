@@ -1,6 +1,6 @@
 # plotart → TouchDesigner: baut den Baustein „plotart“ samt Innenleben.
 #
-# In TouchDesigner den Textport öffnen (Alt+T) und die Zeile einfügen, die plotart anzeigt.
+# In TouchDesigner im Menü Dialogs den Textport öffnen (oder F4) und die Zeile einfügen, die plotart anzeigt.
 # Ein zweiter Aufruf erneuert nur das Programm im Baustein; Kabel und Einstellungen bleiben.
 # Gebaut nach der Dokumentation von Derivative und an einer Nachbildung geprüft.
 # Klappt ein Schritt nicht, geht es mit dem nächsten weiter, und der Textport nennt ihn.

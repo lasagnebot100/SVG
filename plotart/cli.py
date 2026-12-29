@@ -499,6 +499,9 @@ def main(argv=None):
     td = sub.add_parser("touchdesigner", aliases=["td"],
                         help="Callbacks-Datei für einen Script TOP in TouchDesigner schreiben")
     td.add_argument("-o", "--out", default=os.path.join("output", "plotart_script_top.py"))
+    td.add_argument("--live", action="store_true",
+                    help="stattdessen das Skript für den verbundenen Baustein anlegen (Bild, Regler, Linien, Körper)")
+    td.add_argument("--port", type=int, default=8765, help="Port von plotart (Standard 8765)")
 
     re_ = sub.add_parser("react", help="React-Projekt mit deinem Werk und einer 3D-Szene (React Three Fiber) anlegen")
     re_.add_argument("file", nargs="?", default="25_3d_saeulenstadt",
@@ -586,6 +589,13 @@ def main(argv=None):
         print(f"✓ {path}\n  In Blender: Bearbeiten › Einstellungen › Erweiterungen › ▾ (oben rechts) › "
               "„Von Datenträger installieren …“ → diese ZIP wählen.\n"
               "  Danach im 3D-Viewport die Seitenleiste (Taste N) öffnen › Reiter „plotart“.")
+        return
+
+    if args.cmd in ("touchdesigner", "td") and args.live:
+        from .live.kit import write_kit
+        kit = write_kit("touchdesigner", os.path.dirname(args.out) or ".", args.port)
+        print(f"✓ {kit['open']}\n  In TouchDesigner: Menü Dialogs › Textport, diese Zeile einfügen, Enter:\n\n  {kit['command']}\n\n"
+              "  Anleitung: docs/touchdesigner.md")
         return
 
     if args.cmd in ("touchdesigner", "td"):

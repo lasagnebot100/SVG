@@ -54,7 +54,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - `tools.py`: Helfer, registriert mit `@tool(kategorie, needs_rng)`
   - `algorithms/`: growth.py, simulation.py, patterns.py, mathart.py, material.py, life.py, ornament.py, glitch.py, physics.py, organic.py, motion.py, analog.py, layout.py, textile.py, engrave.py, technical.py, scenery.py, meshes.py, emergence.py, databend.py, rigid.py, lettering.py, compose.py
   - `three.py` (3D), `shader.py` (GLSL über moderngl bzw. WebGL2), `gpu.py` (WebGPU-Partikel: wgpu am Computer, navigator.gpu im Browser, sonst numpy), `audio.py`, `occlusion.py` (verdeckte Linien), `geometry2d.py` (Schraffur, shapely)
-  - `examples/01–162`, `180–185` (frei: 118, 119, 125–129, 163–179; davon 170–175 für cables und TouchDesigner vorgemerkt): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
+  - `examples/01–162`, `170–175`, `180–185` (frei: 118, 119, 125–129, 163–169, 176–179): die Beispiel-Skizzen; der Docstring ist das „Konzept“, seine erste Zeile der Titel
 - **`plotart/bridge.py`:** gemeinsame JSON-Befehle für Server, Worker-Prozess und Pyodide. Befehle mit Nutzer-Code gehören in `USER_CODE_COMMANDS`.
 - **`plotart/web.py`:** lokaler Server mit Skizzen-Worker-Prozess, Export-Jobs, OSC und SSE.
 - **`plotart/static/`** – das Studio:
@@ -70,7 +70,10 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
 - **Dateien für Maschinen:** `sketch/fills.py`, `sketch/strokefont.py` + `hershey.json` (Lizenzhinweis muss dabei bleiben), `sketch/laser.py`, `sketch/stl.py`.
 - **Weitere Module:**
   - `plotart/blender/`: Brücke zu Blender
-  - `plotart/touchdesigner/`: Script-TOP-Renderer
+  - `plotart/live/`: Live-Verbindung über WebSocket auf dem Studio-Port. `websocket.py` (RFC 6455, reines Python), `hub.py` (wer verbunden ist, wer was bekommt, wer darf), `stream.py` (Linien, Körper), `kit.py` (Ordner und Patches für cables, Skript für TouchDesigner; veränderte Patches nie überschreiben). Protokoll: `docs/live-verbindung.md`, nur zusammen mit `cables/ops/` und `touchdesigner/td_core.py` ändern. Verbundene Programme können nie Code schicken; `do_POST` in `web.py` weist fremde Web-Seiten ab
+  - `plotart/cables/ops/`: acht Ops für cables 0.9.0. Kern-Ops in den Patches (`CORE_OPS` in `kit.py`) müssen in der veröffentlichten Version existieren
+  - `plotart/touchdesigner/`: `td_core.py` (Logik) und `td_build.py` (baut den Baustein „plotart“), getestet nur an `tests/td_mock.py`; dazu der Script-TOP-Renderer
+  - `plotart/static/connect.js` (`Connect`): Bereich „Verbinden“ im Studio
   - `plotart/osc.py`: OSC über UDP
   - `plotart/tempo.py`: Ableton Link (im Server-Prozess); `plotart/videoout.py`: NDI/Spout (im Worker)
   - `plotart/static/ausgabe.html`: Ausgabefenster, bekommt die Bilder per BroadcastChannel vom Studio
@@ -126,6 +129,7 @@ python tools/build_web.py --out site        # Browser-Version (Pyodide)
   - **XXI Körper, Schrift & Farbharmonien:** Module `rigid.py`, `lettering.py`, `compose.py`, Beispiele 157–162, Spickzettel `docs/von-processing.md`
 - **A & G Plotten, Laser, 3D-Druck** (28. Dezember 2026, 1.28.0): Paket `machines`, Beispiele 180–185, Selbstbau-Seite `docs/plotter-selbstbau.md`. Bedienung im Studio seit 1.29.0. Offen: Test an echten Geräten.
 - **XXII Neue Studio-Oberfläche** (29. Dezember 2026, 1.29.0): Aufbau, Aussehen und Bedienung neu, Desktop zuerst; alle Funktionen und Kürzel bleiben. 1.29.0 führt auch Einbettung (1.27.0), neue Algorithmen und Plotten (beide 1.28.0) zusammen.
+- **XXIII Live-Verbindung mit cables und TouchDesigner** (29. Dezember 2026): Paket `live`, Beispiele 170–175, Bereich „Verbinden“. cables 0.9.0 echt getestet. Offen: Test in TouchDesigner auf dem Rechner des Nutzers.
 - **Zwei Reddit-Beiträge** aus r/generative waren in der Cloud nicht abrufbar. Der Nutzer soll sie beschreiben oder einen Screenshot schicken.
 - **Website-Plattform** des Nutzers noch unbekannt; sie entscheidet über die Website-Anbindung und die React-Komponente.
 - **Stufe 9 (Desktop-App mit Installer)** kommt bewusst später.

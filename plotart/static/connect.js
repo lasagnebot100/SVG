@@ -18,7 +18,7 @@ const Connect = (() => {
       <p class="empty">Ohne diesen Schalter dürfen sich nur Programme auf diesem Computer verbinden. Er gilt, bis plotart beendet wird.</p>`)}
     ${part("touchdesigner", "blocks", "TouchDesigner", "Bild, Regler, Linien und 3D", `
       <ol class="steps"><li>Skript anlegen und den Befehl kopieren.</li>
-        <li>In TouchDesigner <b>Alt + T</b> drücken (Textport), einfügen, Enter.</li>
+        <li>In TouchDesigner im Menü <b>Dialogs</b> den <b>Textport</b> öffnen (oder F4), einfügen, Enter.</li>
         <li>Der Baustein „plotart“ erscheint und verbindet sich selbst.</li></ol>
       <button class="btn primary wide" data-kit="touchdesigner">Skript für TouchDesigner anlegen</button>
       <div class="vidmsg" data-out="touchdesigner"></div>`)}
